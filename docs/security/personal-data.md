@@ -140,6 +140,7 @@ shop sets its own.
 | Form firewall records (they hold IP addresses) | `purification_form_firewall_days` | 1 day |
 | Identity of accounts that never ordered | `purification_customer_no_order_days` | `0`, off |
 | Identity of accounts whose last order is old | `purification_customer_after_last_order_days` | `0`, off |
+| Search log (terms typed by shoppers, see [Search Log](../features/search-log.md)) | `search_log_retention_days` | 90 days |
 
 ```shell
 php Thelia maintenance:purge --dry-run

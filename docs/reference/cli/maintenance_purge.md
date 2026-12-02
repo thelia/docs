@@ -3,7 +3,7 @@ title: maintenance:purge
 ---
 
 ## Description
-Purge old data from the database: carts without orders, anonymous carts, admin logs, form firewall records, and the identity of accounts nobody uses anymore.
+Purge old data from the database: carts without orders, anonymous carts, admin logs, form firewall records, the search log, and the identity of accounts nobody uses anymore.
 
 ## Usage
 ```shell
@@ -24,6 +24,7 @@ Every period is a configuration variable, so a shop sets its own. Read and write
 | Form firewall records | `purification_form_firewall_days` | 1 day |
 | Identity of accounts that never ordered | `purification_customer_no_order_days` | `0`, off |
 | Identity of accounts whose last order is old | `purification_customer_after_last_order_days` | `0`, off |
+| Search log (terms typed by shoppers, see [Search Log](../../features/search-log.md)) | `search_log_retention_days` | 90 days |
 
 Customer retention is off by default, on purpose: erasing an identity cannot be undone,
 and the shop is the only one that knows how long it is allowed to keep the data. When a
