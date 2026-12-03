@@ -15,7 +15,7 @@ In the back office, open **Reports** then **Conversion** (`/admin/reports/conver
 
 The period is one of the presets of the dashboard: today, 7 days, 30 days (the default), 90 days, this month, this year.
 
-A second tab, **Searches without result**, needs `admin.product`. It reads the search log of the TntSearch module and is separate from the funnel.
+The searches are no longer on this report: a link leads to the screens of the [search log](../features/search-log.md), under **Reports**.
 
 ## The six steps
 
