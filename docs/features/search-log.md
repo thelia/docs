@@ -25,8 +25,10 @@ One row of the `search_log` table per search the shopper submits:
 | `search_key` | A random key drawn for this search, used only to mark the conversion |
 | `created_at` | The date of the search |
 
-No address, session or customer identifier is written. The key is kept in the session only when
-the visit already has one, so a search never starts a session.
+No address, session or customer identifier is written. The key is kept in the session, which a
+logged search starts when the visit has none yet, so the first search of a new visitor counts too.
+A search left out of the log starts no session, and neither does a search made through the API,
+where only a session the client already holds keeps the key.
 
 A term is left out of the log when it holds an e-mail address, a phone number (international, or
 French without its country code), a card number or an IBAN, when it is longer than 1,000
@@ -89,10 +91,13 @@ Record this retention in the GDPR register. See
 Nothing is written while the page is served. The rows leave at the end of the request as
 `RecordSearch` and `MarkSearchConverted` messages on the `async` transport. When
 `MESSENGER_TRANSPORT_DSN` is empty they are handled at the end of the request; otherwise a worker
-writes them. A message that cannot be sent is logged and the search is served as usual.
+writes them. A message the transport refuses is written at once instead, and the search is served
+as usual.
 
-With several workers consuming `async`, a conversion can be handled before the search it marks is
-written, and is then lost.
+The search and its conversion may be handled in either order, with several workers or a message
+retried: a conversion handled first waits in a row with an empty term, which the search fills when
+it is written. Such a row is left out of every figure; when its search never comes (a search the
+per-client limit turned away), the purge removes it with the rest.
 
 ## Back-office screens
 
@@ -100,15 +105,15 @@ The default-twig back office shows the log under **Reports**:
 
 - **Searched terms** (`/admin/reports/search/terms`): each term of the period with its searches,
   average results, conversions, conversion rate and the searches of the previous period of the
-  same length, sortable by trend. The conversion rate is a lower bound: a conversion can be lost,
-  as described above.
+  same length, sortable by trend.
 - **Searches without results** (`/admin/reports/search/without-results`): the terms whose searches
   found nothing, from the most frequent. A term whose last search of the period found products
   leaves the list.
 
 Both screens export to CSV and filter by language and by part of the term. From a term, a shortcut
 opens the synonym or redirection form of the search dictionary, prefilled. The dashboard shows the
-terms without results of the last seven days.
+number of searches without results of the last seven days, counted over the terms the screen
+lists.
 
 Reading the screens takes the `admin.search.log` right. The update to 3.5 gives it, read only, to
 every profile that could read the products.
