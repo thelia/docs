@@ -28,7 +28,8 @@ One row of the `search_log` table per search the shopper submits:
 No address, session or customer identifier is written. The key is kept in the session, which a
 logged search starts when the visit has none yet, so the first search of a new visitor counts too.
 A search left out of the log starts no session, and neither does a search made through the API,
-where only a session the client already holds keeps the key.
+where only a session the client already holds keeps the key. A search the per-client limit turns
+away is not the last search of the visit: a cart addition that follows credits nothing.
 
 A term is left out of the log when it holds an e-mail address, a phone number (international, or
 French without its country code), a card number or an IBAN, when it is longer than 1,000
@@ -96,8 +97,8 @@ as usual.
 
 The search and its conversion may be handled in either order, with several workers or a message
 retried: a conversion handled first waits in a row with an empty term, which the search fills when
-it is written. Such a row is left out of every figure; when its search never comes (a search the
-per-client limit turned away), the purge removes it with the rest.
+it is written. Such a row is left out of every figure; when its search never comes, the purge removes it with
+the rest.
 
 ## Back-office screens
 
