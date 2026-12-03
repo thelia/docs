@@ -32,7 +32,7 @@ where only a session the client already holds keeps the key. A search the per-cl
 away is not the last search of the visit: a cart addition that follows credits nothing.
 
 A term is left out of the log when it holds an e-mail address, a phone number (international, or
-French without its country code), a card number or an IBAN, when it is longer than 1,000
+French, ten digits starting with 0), a card number or an IBAN, when it is longer than 1,000
 characters, or when it is not valid UTF-8. Phone numbers in other national formats, written
 without their country code, are not recognised.
 
@@ -97,8 +97,8 @@ as usual.
 
 The search and its conversion may be handled in either order, with several workers or a message
 retried: a conversion handled first waits in a row with an empty term, which the search fills when
-it is written. Such a row is left out of every figure; when its search never comes, the purge removes it with
-the rest.
+it is written. Such a row is left out of every figure; when its search never comes, the purge
+removes it with the rest.
 
 ## Back-office screens
 
@@ -113,8 +113,8 @@ The default-twig back office shows the log under **Reports**:
 
 Both screens export to CSV and filter by language and by part of the term. From a term, a shortcut
 opens the synonym or redirection form of the search dictionary, prefilled. The dashboard shows the
-number of searches without results of the last seven days, counted over the terms the screen
-lists.
+number of searches without results of the last seven days: the searches of the terms the
+**Searches without results** screen lists for the same period.
 
 Reading the screens takes the `admin.search.log` right. The update to 3.5 gives it, read only, to
 every profile that could read the products.
@@ -127,6 +127,10 @@ database and paged:
 - `terms()` returns the searched terms of a period, sorted by `SearchLogTermOrder` and filtered by
   `SearchLogFilter`.
 - `termsWithoutResults()` returns the terms whose searches found nothing.
+- `searchesWithoutResults()` returns the number of searches of those terms, which the dashboard
+  card shows.
+
+Both paged methods return a `SearchLogPage`.
 
 A term is counted per language. The index `idx_search_log_lang_term` covers these reads: on 500,000
 rows over 90 days, a page of terms answers in about 0.5 s.
