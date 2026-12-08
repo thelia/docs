@@ -164,8 +164,11 @@ default. Host and name are required.
 | `--admin_first_name` | `Admin` | Admin first name |
 | `--admin_last_name` | `Thelia` | Admin last name |
 | `--admin_email` | `admin@thelia.net` | Admin email |
+| `--url` | `DEFAULT_URI` | Address the shop is served on, such as `https://www.example.com`, written to `url_site` (since 3.4.1) |
 
 See [Install Reference](./install-reference) for what `--skip-demo-images` and `--strict-themes` do.
+
+The e-mails build their links (password reset, account confirmation, newsletter) on `url_site`. Without `--url`, `bin/install` takes `DEFAULT_URI` when it names more than the local machine, and leaves `url_site` empty with the `http://localhost` of `.env`: set it then with `php Thelia thelia:config set url_site "https://www.example.com"`.
 
 ### 4. Assets
 
