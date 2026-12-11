@@ -213,6 +213,81 @@ public function __construct(
 The attribute lives in the `default-twig` bundle and is autoconfigured only when that bundle is active. For listeners that must work regardless of the active template (front-office, e-mail, PDF, or another back-office theme), use the core `BaseHook` mechanism above.
 :::
 
+## Adding links to the back-office menu
+
+From Thelia 3.5, the `default-twig` back-office side menu is organised by merchant task. A module adds its links by listening to the block hook of the section where they belong. Each fragment is an array with `id`, `class`, `url` and `title`.
+
+| Menu section | Hook |
+|---|---|
+| Orders | `main.top-menu-order` |
+| Customers | `main.top-menu-customer` |
+| Catalog | `main.top-menu-catalog` |
+| Prices and promotions (new in Thelia 3.5) | `main.top-menu-pricing` |
+| Content and SEO | `main.top-menu-content` |
+| Statistics | `main.top-menu-reports` |
+| Tools | `main.top-menu-tools` |
+| Modules | `main.top-menu-modules` |
+| Module settings | `main.top-menu-configuration` |
+
+* `main.top-menu-configuration` fragments are not listed in the side menu. From Thelia 3.5 they are rendered as cards in the "Module settings" group of the Configuration page.
+* `main.in-top-menu-items` adds a first-level entry (a link of its own, outside the sections above). It is rendered after the Content and SEO section.
+
+### Choosing the section
+
+Put a link where a merchant would look for it, according to what the page does for the store:
+
+* a sales report goes in Statistics, a discount mechanism in Prices and promotions, a product or brand tool in Catalog, and so on;
+* use `main.top-menu-tools` only for imports, exports and technical utilities;
+* keep titles short, explicit and translated in your module domain.
+
+### Example
+
+```php
+<?php
+// local/modules/BestSellers/Hook/HookManager.php
+
+namespace BestSellers\Hook;
+
+use BestSellers\BestSellers;
+use Thelia\Core\Event\Hook\HookRenderBlockEvent;
+use Thelia\Core\Hook\BaseHook;
+use Thelia\Core\TheliaKernel;
+use Thelia\Tools\URL;
+
+class HookManager extends BaseHook
+{
+    public static function getSubscribedHooks(): array
+    {
+        // "Statistics" exists from Thelia 3.5; older versions keep the link in "Tools".
+        $hook = version_compare(TheliaKernel::THELIA_VERSION, '3.5.0', '>=')
+            ? 'main.top-menu-reports'
+            : 'main.top-menu-tools';
+
+        return [
+            $hook => [
+                ['type' => 'back', 'method' => 'onMainTopMenu'],
+            ],
+        ];
+    }
+
+    public function onMainTopMenu(HookRenderBlockEvent $event): void
+    {
+        $event->add([
+            'id' => 'bestsellers_menu_tags',
+            'class' => '',
+            'url' => URL::getInstance()->absoluteUrl('/admin/best-sellers'),
+            'title' => $this->trans('Best sellers', [], BestSellers::DOMAIN_NAME),
+        ]);
+    }
+}
+```
+
+### Compatibility with Thelia 3.4 and earlier
+
+* `main.top-menu-pricing` and the "Module settings" cards do not exist before Thelia 3.5. A hook name that no template renders is ignored, so the link silently disappears: check the version, as in the example above, to fall back to a section that exists.
+* On Thelia 3.4 and earlier (theme 1.4 and earlier), `main.top-menu-content` is rendered only when the Folders section is visible. A module that must stay reachable on those versions should use another hook for them.
+* The version check runs when hooks are registered, so keep it in `getSubscribedHooks()`.
+
 ## Legacy hook aliasing
 
 A few back-office hooks were renamed during the Smarty → Twig migration. To avoid breaking modules that listen on the old Smarty names, the Twig `HookExtension` replays each renamed hook under its legacy name on the same render event, via `BackOfficeDefaultTwigBundle\Service\Hook\LegacyHookAliases`.
