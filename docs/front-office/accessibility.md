@@ -78,6 +78,14 @@ Open an issue on [thelia-templates/flexy](https://github.com/thelia-templates/fl
 name the page, the browser and, when there is one, the assistive technology. A problem met on a
 shop goes to that shop first: its statement gives its own contact and the means of redress.
 
+### Editorial content
+
+Flexy prints descriptions, summaries and conclusions as the back office saves them. The Tiptap
+editor of the back office keeps, from version 1.1.2, the accessibility attributes written in the
+HTML source of a description: `lang`, `dir`, `role`, `id`, `title` and the `aria-*` attributes
+that name or hide an element, `scope` and `headers` on table cells, and the caption of a table.
+What the text says, the alternative of its images included, stays the shop's responsibility.
+
 ## Rules for a theme derived from Flexy
 
 What Flexy guarantees holds as long as a child theme does not undo it.
@@ -109,7 +117,7 @@ The `accessibility` workflow of `thelia/thelia` serves a demo shop and runs `tes
 - axe runs with the WCAG 2.1 A and AA rules, the base of RGAA 4.1. The spec fails on a serious or critical violation. It runs on the sign-in and sign-up forms, on the pages of `setup/audit/lighthouserc.default.yaml` and on each step of the checkout, up to the confirmation.
 - axe waits until Turbo has finished its visit and the live components have rendered again. Otherwise it would read a half-transparent text as a contrast failure.
 - A page where no rule reached its content fails. A URL of the sample that no longer exists, or that redirects elsewhere, fails too.
-- The same spec checks the skip link, places an order with the keyboard alone, and checks that nothing sticks out of a 320px viewport.
+- The same spec checks the skip link, places an order with the keyboard alone, checks that nothing sticks out of a 320px viewport, and checks that a refused form moves the focus to its errors: to the summary, which links to each field, when there are several; to the field when there is only one.
 
 The workflow starts PHP's built-in server with a router script, so that it hands rewritten URLs to Symfony. The page list of `lighthouserc.default.yaml` follows the routes Flexy serves.
 
