@@ -15,7 +15,7 @@ Thelia 3 keeps the Thelia model (Propel ORM, event-driven flow, modules) but reb
 |-------|----------|----------|
 | PHP | `>= 8.2` | `>= 8.3` |
 | Symfony | 6.4 | 7.4 LTS |
-| API Platform | 3.4 (`api-platform/core` metapackage) | 4.3 standalone (`api-platform/symfony`) |
+| API Platform | 3.4 (`api-platform/core` metapackage) | 4.4 standalone (`api-platform/symfony`) |
 | Front-office templates | Smarty | Twig (FlexyBundle) |
 | Back-office templates | Smarty (`default`) | Twig (`default-twig` bundle) |
 | Routing | `@Route` annotations + `routing.xml` | `#[Route]` PHP 8 attributes |
@@ -110,13 +110,13 @@ Fresh installs seed the message subjects in the database in Twig syntax too (`{{
 dompdf is LGPL-2.1, compatible with Thelia's GPL-3.0. It lays out from CSS 2.1, so a template ported from html2pdf must produce valid table and CSS markup. One known limit: dompdf 3.1 does not resolve `counter(pages)` (the page total), so the footer shows the current page without a total.
 :::
 
-## API Platform 3.4 → 4.3 standalone
+## API Platform 3.4 → 4.4 standalone
 
-Thelia 2 ships API Platform 3.4 with the Propel bridge (`PropelResourceInterface` and `ResourceAddonInterface` already exist there). The migration is the API Platform 4.3 upgrade, pulled in through the `api-platform/symfony` package (`^4.3`) instead of the legacy `api-platform/core` metapackage.
+Thelia 2 ships API Platform 3.4 with the Propel bridge (`PropelResourceInterface` and `ResourceAddonInterface` already exist there). The migration is the API Platform 4.4 upgrade, pulled in through the `api-platform/symfony` package (`^4.4.11`) instead of the legacy `api-platform/core` metapackage.
 
 If your module exposes or extends API resources, these breaking changes apply:
 
-| Change | Before (AP 3.4) | After (AP 4.3) |
+| Change | Before (AP 3.4) | After (AP 4.4) |
 |--------|-----------------|----------------|
 | IRI / resource-class / URL interfaces | `ApiPlatform\Api\IriConverterInterface` (and `ResourceClassResolverInterface`, `UrlGeneratorInterface`) | `ApiPlatform\Metadata\IriConverterInterface` (and `…\ResourceClassResolverInterface`, `…\UrlGeneratorInterface`) |
 | Exceptions | `ApiPlatform\Exception\InvalidArgumentException` / `RuntimeException` | `ApiPlatform\Metadata\Exception\…` |
@@ -130,7 +130,7 @@ new GetCollection(
     openapiContext: ['parameters' => [['name' => 'foo', 'in' => 'query']]]
 )
 
-// After (API Platform 4.3)
+// After (API Platform 4.4)
 use ApiPlatform\OpenApi\Model\Operation;
 use ApiPlatform\OpenApi\Model\Parameter;
 
