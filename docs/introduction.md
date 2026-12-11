@@ -6,7 +6,7 @@ sidebar_position: 1
 
 # Thelia 3
 
-Thelia is an open-source e-commerce platform built on **PHP 8.3 and 8.4**, **Symfony 7.4 LTS**, **API Platform 4.3** (standalone), and **Propel ORM**.
+Thelia is an open-source e-commerce platform built on **PHP 8.3 and 8.4**, **Symfony 7.4 LTS**, **API Platform 4.4** (standalone), and **Propel ORM**.
 
 Version 3 introduces a modern front-office powered by Twig and Symfony UX, a full REST API, and a domain-layer architecture. The back-office has been ported to a Twig bundle (`default-twig`) on the same stack.
 
@@ -16,7 +16,7 @@ Version 3 introduces a modern front-office powered by Twig and Symfony UX, a ful
 |-------|-----------|
 | Framework | Symfony 7.4 LTS |
 | ORM | Propel 2 (not Doctrine) |
-| API | API Platform 4.3 standalone (`api-platform/symfony`), JWT authentication |
+| API | API Platform 4.4 standalone (`api-platform/symfony`), JWT authentication |
 | Front-office | Twig, LiveComponents, TwigComponent, Stimulus |
 | Back-office | Twig (`default-twig` bundle), Repositories + UiComponents, Hooks |
 | Default front theme | Flexy (Tailwind CSS, ~50 components) |

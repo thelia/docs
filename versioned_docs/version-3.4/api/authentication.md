@@ -9,7 +9,7 @@ The Thelia 3 API uses JWT (JSON Web Token) authentication via the `lexik/jwt-aut
 
 The API layer relies on the standalone API Platform distribution rather than the full metapackage. The packages declared in `core/composer.json` are:
 
-- `api-platform/symfony` `^4.3` (standalone, not `api-platform/api-platform`)
+- `api-platform/symfony` `^4.4.11` (standalone, not `api-platform/api-platform`)
 - `lexik/jwt-authentication-bundle` `^3.0`
 - `nelmio/cors-bundle` `^2.2`
 

@@ -9,6 +9,16 @@ This page lists, release by release, what a module or a theme has to change when
 
 For the update procedure itself, see [Update](./update.md).
 
+## Thelia 3.4.2
+
+### API Platform 4.4
+
+`thelia/core` requires `api-platform/symfony` `^4.4.11` and no longer declares the Composer `conflict` with API Platform 4.4 that [3.2 introduced](#api-platform-pinned-to-43). Every 4.3 release is now refused by Composer because the security advisories are fixed in 4.4 only, and the conflict was lifted because API Platform 4.4.x loads its upgrade command only when `api-platform/doctrine-common` is installed, so the console works without Doctrine.
+
+- Run `composer update "api-platform/*"` in your project. A project that pinned API Platform to 4.3 (for instance `^4.3` in `composer.json`, as the 3.2 upgrade asked) lifts that pin.
+- A module that requires API Platform 4.4 can now be installed next to Thelia.
+- API Platform 4.4 deprecates `#[ApiFilter]` and `Operation::$filters` in favor of `#[QueryParameter]` and `parameters` (removal planned in API Platform 6.0). A module that still declares `#[ApiFilter]` keeps working; the deprecation shows in the logs when the metadata is built. Move to `#[QueryParameter]` when convenient. The core filters stay on `#[ApiFilter]` for now.
+
 ## Thelia 3.4
 
 These changes ship in a minor release, which departs from the [compatibility promise](./release-policy.md#compatibility-promise). They correct a price or a stock calculation, or close an access that the promise should not protect. No official module or theme depends on them. The exact signatures are in the "Breaking changes" of [`CHANGELOG.md`](https://github.com/thelia/thelia/blob/3.4.0/CHANGELOG.md), and [`UPGRADE-3.4.md`](https://github.com/thelia/thelia/blob/3.4.0/UPGRADE-3.4.md) says what to do for each entry. The update gestures are in [Updating from 3.3 to 3.4](./from-3.3-to-3.4.md).
@@ -230,4 +240,4 @@ The images and the videos of a product share one sequence of positions. Moving a
 
 ### API Platform pinned to 4.3
 
-`thelia/core` declares a Composer `conflict` with `api-platform/symfony` and the split packages `documentation`, `http-cache`, `hydra`, `json-schema`, `jsonld`, `metadata`, `openapi`, `serializer`, `state` and `validator` from 4.4.0 (`>=4.4.0 <5.0`). The line stays on API Platform 4.3.x: the upgrade command of 4.4 breaks the console in a project that does not use Doctrine. A project or a module that requires API Platform 4.4 or later cannot be installed next to Thelia 3.2.
+`thelia/core` declares a Composer `conflict` with `api-platform/symfony` and the split packages `documentation`, `http-cache`, `hydra`, `json-schema`, `jsonld`, `metadata`, `openapi`, `serializer`, `state` and `validator` from 4.4.0 (`>=4.4.0 <5.0`). The line stays on API Platform 4.3.x: the upgrade command of 4.4 breaks the console in a project that does not use Doctrine. A project or a module that requires API Platform 4.4 or later cannot be installed next to Thelia 3.2. This conflict is lifted in [Thelia 3.4.2](#api-platform-44).
