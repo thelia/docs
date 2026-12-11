@@ -251,26 +251,20 @@ namespace BestSellers\Hook;
 use BestSellers\BestSellers;
 use Thelia\Core\Event\Hook\HookRenderBlockEvent;
 use Thelia\Core\Hook\BaseHook;
-use Thelia\Core\TheliaKernel;
 use Thelia\Tools\URL;
 
 class HookManager extends BaseHook
 {
     public static function getSubscribedHooks(): array
     {
-        // "Statistics" exists from Thelia 3.5; older versions keep the link in "Tools".
-        $hook = version_compare(TheliaKernel::THELIA_VERSION, '3.5.0', '>=')
-            ? 'main.top-menu-reports'
-            : 'main.top-menu-tools';
-
         return [
-            $hook => [
-                ['type' => 'back', 'method' => 'onMainTopMenu'],
+            'main.top-menu-reports' => [
+                ['type' => 'back', 'method' => 'onMainTopMenuReports'],
             ],
         ];
     }
 
-    public function onMainTopMenu(HookRenderBlockEvent $event): void
+    public function onMainTopMenuReports(HookRenderBlockEvent $event): void
     {
         $event->add([
             'id' => 'bestsellers_menu_tags',
@@ -282,11 +276,50 @@ class HookManager extends BaseHook
 }
 ```
 
-### Compatibility with Thelia 3.4 and earlier
+### Supporting Thelia 3.4 and 3.5 in the same module version
 
-* `main.top-menu-pricing` and the "Module settings" cards do not exist before Thelia 3.5. A hook name that no template renders is ignored, so the link silently disappears: check the version, as in the example above, to fall back to a section that exists.
-* On Thelia 3.4 and earlier (theme 1.4 and earlier), `main.top-menu-content` is rendered only when the Folders section is visible. A module that must stay reachable on those versions should use another hook for them.
-* The version check runs when hooks are registered, so keep it in `getSubscribedHooks()`.
+A link that moves to another section from Thelia 3.5 (for example from Tools to Content and SEO) must be declared on both hooks, with the version check inside the methods:
+
+```php
+public static function getSubscribedHooks(): array
+{
+    return [
+        'main.top-menu-tools' => [
+            ['type' => 'back', 'method' => 'onMainTopMenuTools'],
+        ],
+        'main.top-menu-content' => [
+            ['type' => 'back', 'method' => 'onMainTopMenuContent'],
+        ],
+    ];
+}
+
+private static function hasContentMenu(): bool
+{
+    return version_compare(TheliaKernel::THELIA_VERSION, '3.5.0', '>=');
+}
+
+public function onMainTopMenuContent(HookRenderBlockEvent $event): void
+{
+    if (!self::hasContentMenu()) {
+        return;
+    }
+
+    $event->add([/* the link */]);
+}
+
+public function onMainTopMenuTools(HookRenderBlockEvent $event): void
+{
+    if (self::hasContentMenu()) {
+        return;
+    }
+
+    $event->add([/* the same link */]);
+}
+```
+
+* Do not choose the hook in `getSubscribedHooks()` according to the version. The core keeps the hook registrations of a module across an upgrade as long as the method still exists: after an upgrade from 3.4 to 3.5, the link would show in both sections.
+* On Thelia 3.4 and earlier (theme 1.4 and earlier), `main.top-menu-content` is rendered only when the Folders section is visible, hence the Tools fallback above.
+* `main.top-menu-pricing` and the "Module settings" cards do not exist before Thelia 3.5. On 3.4 the core logs an alert ("Hook main.top-menu-pricing is unknown") when it registers a module that declares this hook: declare it only in a module version that requires Thelia 3.5.
 
 ## Legacy hook aliasing
 
