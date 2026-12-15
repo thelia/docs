@@ -208,11 +208,9 @@ REWRITING_ENABLE=0
 
 The override happens when the value is read (`Config::getValue()`), so it applies to `ConfigQuery::read()` and to everything built on it, including the `{config}` Smarty function and the `config` loop. The database row is left untouched: remove the environment variable and the stored value applies again.
 
-One thing to know: the resolved values are kept in the shared configuration cache, so changing an environment variable is not enough on its own.
+The override is applied each time the value is read, and never kept in the shared configuration cache: a process started with the new variable reads it without a cache clear.
 
-```bash
-php Thelia cache:clear
-```
+A variable of the form `FEATURE_FLAG_<KEY>` switches a feature flag the same way: see [Feature flags](../architecture/feature-flags.md). Where secrets such as passwords and keys belong is described in [Where secrets go](../security/secrets.md).
 
 ## Caching
 
