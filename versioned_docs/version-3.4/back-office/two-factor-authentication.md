@@ -13,6 +13,10 @@ The feature covers both ways in: the back-office sign-in form and `POST /api/adm
 Only the `default-twig` back-office template ships the screens of the second factor. A shop still running the Smarty `default` template must not turn the [obligation](#requiring-it-for-every-administrator) on, and an administrator who enabled a second factor there cannot sign in until [`admin:two-factor:reset`](#lost-phone-and-lost-backup-codes) removes it.
 :::
 
+:::tip Merchant guide
+The back-office steps are explained for shop owners in the Academy: [Two-factor authentication](https://academy.thelia.net/en/getting-started/two-factor/).
+:::
+
 ## Enabling it for your account
 
 1. Open **Account security** from the top bar of the back office. The same entry is in the row menu of your own account in **Configuration > Administrators**.

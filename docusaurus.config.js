@@ -42,6 +42,7 @@ module.exports = {
           position: 'left',
         },
         {to: 'modules', label: 'Modules', position: 'left'},
+        {href: 'https://academy.thelia.net/en/', label: 'Academy', position: 'left'},
         {
           type: 'docsVersionDropdown',
           position: 'right',
@@ -64,6 +65,7 @@ module.exports = {
             { label: 'Discord', href: 'https://discord.gg/YgwpYEE3y3' },
             { label: 'Stack Overflow', href: 'https://stackoverflow.com/questions/tagged/thelia' },
             { label: 'Forum', href: 'https://forum.thelia.net/' },
+            { label: 'Academy', href: 'https://academy.thelia.net/en/' },
             { label: 'Twitter', href: 'https://twitter.com/theliaecommerce' },
           ],
         },

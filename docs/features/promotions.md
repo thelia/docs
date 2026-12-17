@@ -12,6 +12,10 @@ promotion can offer a product instead of taking money off the total. Both are bu
 coupon engine, so a promotion is created, conditioned, dated and counted exactly like a
 coupon.
 
+:::tip Merchant guide
+The back-office steps are explained for shop owners in the Academy: [Create a coupon](https://academy.thelia.net/en/marketing/create-coupon/).
+:::
+
 ## Automatic promotions
 
 A coupon carries a trigger mode, stored in `coupon.trigger_mode` and defaulting to `code`:

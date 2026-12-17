@@ -15,6 +15,10 @@ sees.
 Every customer belongs to exactly one group. A visitor who is not signed in, a console command and
 a guest account (checkout without an account) are all treated as members of the default group.
 
+:::tip Merchant guide
+The back-office steps are explained for shop owners in the Academy: [Customer groups](https://academy.thelia.net/en/customers/customer-groups/).
+:::
+
 ## What a group holds
 
 | Setting | Effect |
