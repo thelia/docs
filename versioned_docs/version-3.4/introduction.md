@@ -10,6 +10,10 @@ Thelia is an open-source e-commerce platform built on **PHP 8.3 and 8.4**, **Sym
 
 Version 3 introduces a modern front-office powered by Twig and Symfony UX, a full REST API, and a domain-layer architecture. The back-office has been ported to a Twig bundle (`default-twig`) on the same stack.
 
+:::tip Are you a merchant?
+This documentation is for developers and integrators. If you run a shop and use the back office, the [Thelia Academy](https://academy.thelia.net/en/) has step-by-step guides with no code.
+:::
+
 ## At a glance
 
 | Layer | Technology |
