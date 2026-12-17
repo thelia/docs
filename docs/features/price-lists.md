@@ -11,6 +11,10 @@ A price list is a named set of prices for chosen combinations. Use it for a whol
 negotiated price for one customer, or prices that drop with the quantity ordered. A list is
 assigned to customer groups or to single customers, and the customers who match it pay its prices.
 
+:::tip Merchant guide
+The back-office steps are explained for shop owners in the Academy: [Price lists](https://academy.thelia.net/en/catalog/price-lists/).
+:::
+
 ## What a list holds
 
 | Field | Meaning |

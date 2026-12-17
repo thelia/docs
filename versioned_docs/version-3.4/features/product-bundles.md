@@ -14,6 +14,10 @@ that moves, the parcel that leaves and the weight that is billed are the ones of
 A shop that has no bundle runs exactly as before. The feature only costs something once a product
 becomes a bundle.
 
+:::tip Merchant guide
+The back-office steps are explained for shop owners in the Academy: [Create a bundle](https://academy.thelia.net/en/catalog/create-bundle/).
+:::
+
 ## Set up a bundle in the back office
 
 1. Open the product, tab **General**, and tick **Product bundle** in the **Bundle** card.

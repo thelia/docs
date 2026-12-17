@@ -11,6 +11,10 @@ TheliaCMS (`thelia/cms-module`) is a module that turns a Thelia shop into a site
 
 It is not part of the skeleton. You install it on top of a Thelia 3.2 project, and the content slots and the back-office navigation hooks that 3.2 introduced are what let it plug into a theme without changing the theme.
 
+:::tip Merchant guide
+The back-office steps are explained for shop owners in the Academy: [Pages with TheliaCMS](https://academy.thelia.net/en/content/cms-pages/).
+:::
+
 ## Requirements
 
 | Requirement | Why |
