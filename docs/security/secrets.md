@@ -12,7 +12,7 @@ A shop holds a few secrets: the database password, `APP_SECRET`, the key that si
 - **Never in a file under version control.** The committed `.env` holds defaults and placeholders only. `.env.local`, `.env.*.local` and `config/jwt/*.pem` are ignored by Git in a Thelia project: keep it that way.
 - **Infrastructure secrets go in the environment.** Set them as environment variables of the server, or through the mechanism your host provides. On a host that offers neither, put them in `.env.local`.
 - **Files holding secrets are readable by the account the shop runs as, and no other.**
-- **No new secret in the store settings.** The `config` table is for settings. A secret already stored there by necessity, such as the SMTP password entered in the back office, stays there; do not add more.
+- **No new secret in the store settings.** The `config` table is for settings. The SMTP password entered in the back office is the exception: from Thelia 3.5 it is stored encrypted, see [Data protection at rest](./data-at-rest.md).
 
 ## Where each secret goes
 
@@ -20,11 +20,12 @@ A shop holds a few secrets: the database password, `APP_SECRET`, the key that si
 | --- | --- |
 | Database password (`DATABASE_PASSWORD`) | Environment, or `.env.local` |
 | `APP_SECRET` | Environment, or `.env.local`. The installer generates one when none is set. |
+| Key that encrypts the secrets kept in the database (`THELIA_ENCRYPTION_KEY`, Thelia 3.5) | Environment, or `.env.local`. The installer generates one when none is set. Keep a copy apart from the backups of the database: see [The encryption key](./data-at-rest.md#the-encryption-key). |
 | Mail server credentials (`MAILER_DSN`) | Environment, or `.env.local` |
 | Cache, queue and lock DSN with a password | Environment, or `.env.local` |
 | Private key signing the API tokens | `config/jwt/private.pem`, outside the public folder, mode 600 |
 | Passphrase of that key (`JWT_PASSPHRASE`) | Environment, or `.env.local` |
-| API keys of a module (payment, carrier, AI provider) | Where the module documents it. For a module you write: environment variables, or the encrypted vault below |
+| API keys of a module (payment, carrier, AI provider) | Where the module documents it. For a module you write: environment variables, the encrypted vault below or, when the shop owner types the key in the back office, a module setting named in `BaseModule::getSecretConfigNames()`, which Thelia 3.5 stores encrypted |
 
 ## File permissions
 
