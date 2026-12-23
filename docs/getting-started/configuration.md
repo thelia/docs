@@ -157,6 +157,8 @@ framework:
         log: true
 ```
 
+With `cookie_secure: auto`, the session cookie carries `Secure` when the request is served over HTTPS. If a proxy, a load balancer or a CDN ends TLS, declare it in `framework.trusted_proxies`: see [Behind a proxy or a load balancer](../api/rate-limiting.md#behind-a-proxy-or-a-load-balancer).
+
 ### Security
 
 `config/packages/security.yaml` ships with a minimal configuration:
