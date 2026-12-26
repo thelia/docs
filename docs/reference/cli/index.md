@@ -97,6 +97,7 @@ through `php Thelia`, and empties the Symfony cache only.
 | `currency:update-rates` | Update currency exchange rates. |
 | [`report:send-due`](./report_send_due.md) | Send the scheduled reports that are due, each period once. |
 | [`report:mail`](./report_mail.md) | Send one scheduled report now. |
+| [`order:unpaid-followup`](./order_unpaid_followup.md) | Remind the customers of unpaid orders, then cancel the orders, as the schedule of the shop says. |
 | `thelia:order:rounding-mode` | Show or switch how order line totals are rounded, freezing the orders already placed. |
 | `sequence:set` | Set a gapless sequence counter (`order_ref`, `invoice_ref_<year>`, ...) to a given value. |
 | `import-export:clean` | Delete the exports and imports whose handler class is no longer available. |

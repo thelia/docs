@@ -21,7 +21,7 @@ The page holds:
 Some rules decide what a figure means:
 
 - **Revenue** adds up the orders in the paid, processing and sent statuses. **Orders** counts every order created in the period, whatever its status. **Average order** is the revenue divided by that count.
-- The alert **unpaid orders over 48h** counts the orders still in the not paid status that were created at least 48 hours ago. The alert **orders awaiting shipment** counts the orders in the paid or processing status. Neither follows the period.
+- The alert on **unpaid orders** counts the orders still in the not paid status, or in a custom status equivalent to it, that are older than the first step of the [unpaid order follow-up](../features/unpaid-order-followup.md). An authorized payment that awaits its capture is not counted. Without a schedule, or when the payment module is excluded from the follow-up, the limit is 48 hours. The alert **orders awaiting shipment** counts the orders in the paid or processing status. Neither follows the period.
 - A third alert appears when [order returns](../features/order-returns.md) are enabled: return requests that have waited for an answer for more than 48 hours.
 - **Recent orders** shows the 8 latest orders, and the **Order status** chart counts every order, both whatever the period.
 - **Top selling products** ranks the products of the period by units sold and shows the first 5, with the units and the amount sold. The ranking counts the order lines of every status, unpaid and cancelled orders included.
