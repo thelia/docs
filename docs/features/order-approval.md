@@ -27,6 +27,12 @@ A module can add a rule.
 
 The Thelia scheduler expires and reminds requests every hour. A shop on a crontab adds `php Thelia order-approval:process`.
 
+## Quotes and reserved stock
+
+A quote is sent to the approvers once. A buyer who pays it again while their request waits, or is accepted and still matches the cart, is answered with that request. Two colleagues who pay the same quote open one request each, and the open requests are closed once the quote is ordered.
+
+When stock is reserved, following the link of an accepted request releases what the other carts of the buyer hold of the same articles. Those carts keep their lines. At a new sign-in the buyer does not get the approved cart back, the link of the e-mail gives it again.
+
 ## Known limits
 
 - A request closed while the buyer is on the payment page, on a cart that triggers no rule any more, gives an order without the frozen discount and without a message.
