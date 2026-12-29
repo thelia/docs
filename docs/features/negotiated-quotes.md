@@ -22,6 +22,8 @@ The Thelia scheduler expires quotes every day. A shop on a crontab adds `php The
 
 A first acceptance is refused when the stock cannot serve the quantities, while the quote can still be negotiated.
 
+When stock is reserved, taking a quote releases what the other carts of the buyer hold of the same articles. Those carts keep their lines, and the stock is checked again when they are paid. For a buyer whose orders are approved, see [Order approval](./order-approval.md#quotes-and-reserved-stock).
+
 One limit remains. A quote accepted earlier whose stock runs out before the order is refused at the order, and the back office does not warn you when you send a quote beyond the stock.
 
 ## Addresses and VAT
