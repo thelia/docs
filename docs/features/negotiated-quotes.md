@@ -22,7 +22,7 @@ The Thelia scheduler expires quotes every day. A shop on a crontab adds `php The
 
 A first acceptance is refused when the stock cannot serve the quantities, while the quote can still be negotiated.
 
-Two limits remain. A quote accepted earlier whose stock runs out before the order is refused at the order, and the back office does not warn when you send a quote beyond the stock. With stock reservation on, units held by the customer's own cart can make their acceptance refused until the reservation ends.
+One limit remains. A quote accepted earlier whose stock runs out before the order is refused at the order, and the back office does not warn you when you send a quote beyond the stock.
 
 ## Addresses and VAT
 
