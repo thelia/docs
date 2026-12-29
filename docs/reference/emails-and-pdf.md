@@ -180,6 +180,16 @@ Emails and PDF have no HTTP request behind them (they can be rendered from a wor
 | `hook('email-html.layout.css', {…})` | Render a hook, so modules can inject content | `{hook}` |
 | `hook_block('invoice.information', {…})` | Iterate a block hook's fragments | `{hookblock}` / `{forhook}` |
 
+Thelia 3.5 adds three functions for the amounts of the PDF documents.
+
+| Function | Returns |
+|----------|---------|
+| `order_fixed_taxes_in_base(order_id)` | The taxes of a fixed amount, such as an eco-contribution, that the bases of `order_tax_breakdown` hold. Print it under the table by rate |
+| `order_line_totals(order_id)` | The total without tax of each line, by order line id. They add up to the total of the items |
+| `credit_note_amounts(credit_note_id)` | The lines, rates and totals of a credit note of the CreditNote module, or `null` |
+
+`credit_note_amounts` returns `rates_before_discount: true` for a credit note issued before CreditNote 5.1.1 on a discounted order. Its amounts are the original ones and its rates come before the discount, so print them above the discount. A custom `credit-note.html.twig` that computes the taxes from the lines gives them before the discount.
+
 :::note `format_*` are functions, not filters
 `format_money`, `format_number`, `format_date` and `format_address` are registered as Twig **functions**. Symfony's `IntlExtension` already owns the `format_date` and `format_number` filter names with different (ICU) semantics, so registering filters would silently shadow them. The functions keep the Thelia semantics: the admin-configured language format, currency and decimals. See [Internationalization](./internationalization.md).
 :::
