@@ -99,13 +99,13 @@ Since 3.4 the front API no longer serves promotions. `GET /api/front/coupons`, `
     "firstname": "Ada",
     "lastname": "Lovelace",
     "email": "ada@example.com",
-    "password": "a long passphrase",
+    "password": "Secret-password-123",
     "langId": 1,
     "registrationToken": "optional-token-of-a-registration-link"
 }
 ```
 
-`firstname`, `lastname`, `email` and `password` are required. `langId` is optional and must be an existing language. `registrationToken` is optional: left out, the account joins the default customer group, and a token that opens no group is refused with nothing created. The fields `customerTitle` and `lang` (an IRI) are not read. The e-mail address must not belong to an account yet, and the password must reach the length set by `password.length`.
+`firstname`, `lastname`, `email` and `password` are required. `langId` is optional and must be an existing language. `registrationToken` is optional: left out, the account joins the default customer group, and a token that opens no group is refused with nothing created. The fields `customerTitle` and `lang` (an IRI) are not read. The e-mail address must not belong to an account yet, and the password must reach the length set by `password.length` (12 by default since 3.5) and hold a lowercase letter, an uppercase letter, a digit and a special character. Before 3.5, only the length was checked.
 
 An account read from `/api/front/account/customers/{id}` no longer carries `confirmationToken`. A client that read it must use the link sent by e-mail.
 
@@ -548,9 +548,11 @@ The checks that clients synchronising data, such as an ERP, run into most often:
 | `POST /api/admin/product_sale_elements`, `PUT /api/admin/product_sale_elements/{id}` | `product` or `ref` is left out or empty, or `quantity` is left out | `product`, `ref`, `quantity` |
 | `PUT` on another admin resource | a required property is left out (see [PUT replaces the whole resource](#put-replaces-the-whole-resource)) | the properties left out |
 
-Two customer checks answer in their own way: a password shorter than the `password.length`
-setting gives a violation with an empty `propertyPath`, and an email address another customer
-already uses is refused.
+Two customer checks answer in their own way. A customer password that misses a criterion gives
+one violation per criterion. `POST /api/front/customers` names them `password` in `propertyPath`.
+An email address another customer already uses is refused.
+
+Since 3.5, a price created without a promo price, or with a promo price of 0, takes its price as promo price. A `PATCH` that sends `promoPrice: 0` on an existing price still writes 0, and an article on sale is then sold at 0.
 
 Property names are the ones the resource declares: a payload sending
 `firstName` where the customer resource reads `firstname` is refused as a

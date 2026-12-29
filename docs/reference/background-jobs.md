@@ -28,6 +28,9 @@ hosting.
 | `THELIA_SCHEDULE_REPORT_MAILS` | `*/15 * * * *` | Cron expression of `report:send-due`. Empty disables the task. |
 | `THELIA_SCHEDULE_SUBSCRIPTION_BILLING` | `*/15 * * * *` | Cron expression of `subscription:bill-due`. Empty disables the task. |
 | `THELIA_SCHEDULE_ORDER_UNPAID_FOLLOWUP` | `20 * * * *` | Cron expression of `order:unpaid-followup`. Empty disables the task. |
+| `THELIA_SCHEDULE_ORDER_RETURN_EXPIRY` | `45 3 * * *` | Cron expression of `order-return:expire-unanswered`. Empty disables the task. |
+| `THELIA_SCHEDULE_ORDER_APPROVAL` | `10 * * * *` | Cron expression of `order-approval:process`. Empty disables the task. |
+| `THELIA_SCHEDULE_QUOTE_EXPIRY` | `50 3 * * *` | Cron expression of `quote:expire`. Empty disables the task. |
 | `LOCK_DSN` | `flock` in the `.env` of the core, `semaphore` in the `.env.dist` of `thelia-project` | The lock store that keeps two workers from running the same scheduled task. |
 
 `doctrine://default` is the only Doctrine connection name accepted: it is the shop database,
@@ -291,6 +294,9 @@ The `thelia` schedule runs these commands when a worker consumes `scheduler_thel
 | `report:send-due` | `THELIA_SCHEDULE_REPORT_MAILS` | every 15 minutes |
 | `subscription:bill-due` | `THELIA_SCHEDULE_SUBSCRIPTION_BILLING` | every 15 minutes |
 | `order:unpaid-followup` | `THELIA_SCHEDULE_ORDER_UNPAID_FOLLOWUP` | every hour, at twenty past |
+| `order-return:expire-unanswered` | `THELIA_SCHEDULE_ORDER_RETURN_EXPIRY` | 03:45 |
+| `order-approval:process` | `THELIA_SCHEDULE_ORDER_APPROVAL` | every hour, at ten past |
+| `quote:expire` | `THELIA_SCHEDULE_QUOTE_EXPIRY` | 03:50 |
 
 `currency:update-rates` is off because it overwrites every rate, including those set by hand.
 `sale:check-activation` switches a sale back on when it was turned off by hand inside its
