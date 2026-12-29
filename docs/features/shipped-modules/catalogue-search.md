@@ -163,6 +163,17 @@ Then build the index once:
 php Thelia thelia:search:reindex
 ```
 
+Run it again after you activate a language, or remove one from the `search_exclude_locales` variable,
+because the core does not index the existing catalogue in that language by itself. Until then, the
+engine answers with no result for the products that nobody has saved since:
+
+```bash
+php Thelia thelia:search:reindex --locale=fr_FR
+```
+
+An engine that knows it has no index for a language can throw an exception from `search()`, and the
+database then answers instead.
+
 Things to know:
 
 - Only one engine answers: the one with the highest tag priority.
