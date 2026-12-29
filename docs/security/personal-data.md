@@ -47,6 +47,7 @@ erases the identity and leaves the accounting record intact.
 | Erased | Kept |
 | --- | --- |
 | Account identity: last name, first name, email (replaced by `anonymous-<id>@anonymous.invalid`), password, remember-me and confirmation tokens, sponsor. The account is disabled. | Orders: reference, invoice number and date, amounts, taxes, coupons, status history |
+| Gift messages of the orders and their versions (3.5) | |
 | Address book (`address`) and cart addresses (`cart_address`) | Country and state of the order address, which justify the VAT rate applied |
 | Identity frozen on the order addresses (`order_address`): title, company, SIRET, VAT number, name, address, postcode, city, phone numbers | The order itself, still attached to the now anonymous account |
 | Carts, newsletter subscription, account version history (`customer_version`) | Admin log entries: which administrator did what, and when |

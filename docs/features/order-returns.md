@@ -74,6 +74,8 @@ in, and whether it can be resold. That last answer is what the `resellable` rest
 before putting anything back in stock. The stock is incremented atomically, in the same
 transaction as the reception.
 
+Since 3.5, a returned item put back in stock is not put back a second time when the order is then refunded or cancelled, and an item received as not resellable stays out of stock. The return settings screen (`/admin/configuration/order-returns`) is opened by the right on the return reasons.
+
 The refund amount is computed from the order rather than typed: the taxed unit price of each
 line, times the quantity (requested, or received once the parcel arrived), plus the postage and
 its tax when the request includes it, with the order discount pro-rated over the lines.

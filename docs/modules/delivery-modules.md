@@ -277,6 +277,8 @@ private function getWeightBasedPrice($cart, Country $country): float
 }
 ```
 
+A tax of a fixed amount applied to the postage is not converted when the cart is in another currency: the module quotes the postage, and the core adds the amount as typed.
+
 ## Price tables
 
 Store pricing in the database for admin configuration:

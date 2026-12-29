@@ -63,6 +63,12 @@ instead of overwriting that change.
 An edit does not refund or charge anything. The merchant settles the difference with the customer
 through the payment module or by hand.
 
+Since 3.5, a customer who comes back to pay an unpaid order that the shop edited pays that order. It is no longer replaced by a new order at the prices of the cart, and the customer is told the new total before being charged. Three cases to know:
+
+- If a coupon of the order has expired since, the order is replaced at the price of the cart and the edit is lost.
+- A payment module that does not support retries and keeps its reference outside `order.transaction_ref` can be asked twice.
+- An edit that leaves the payment provider nothing to charge, when a gift card or a credit note covers the total, is refused.
+
 ### Why an edit is refused
 
 The service answers with an `OrderEditRefusedException`. Its `refusal` property is a case of

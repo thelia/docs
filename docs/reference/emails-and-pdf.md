@@ -72,6 +72,8 @@ The text body is a flat Twig file with no HTML. It is **not** auto-escaped, so t
 `TwigParser` resolves a template name ending in `.txt` to a `.txt.twig` file, and everything else to a `.html.twig` file (`getFileExtensions()` returns `['html.twig', 'txt.twig']`). The mailer asks for both bodies, so the text template is rendered on its own instead of falling back to the HTML one.
 :::
 
+The `order_shipped` e-mail receives a `parcels` variable (3.5): the carrier, tracking number and link of each parcel. It is always passed, and empty when there are fewer than two parcels.
+
 ### Parser selection by file extension
 
 The mailer renders through the `ParserResolver`, which picks a parser by asking each one whether it supports the template path and name. `TwigParser` (priority 10) claims `.html.twig` / `.txt.twig`; the legacy `SmartyParser` (priority 0) claimed `.html` / `.tpl`. Because the choice is made per file, a Twig theme and a Smarty theme can coexist during a migration without touching the core.
