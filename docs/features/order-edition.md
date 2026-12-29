@@ -63,11 +63,17 @@ instead of overwriting that change.
 An edit does not refund or charge anything. The merchant settles the difference with the customer
 through the payment module or by hand.
 
-Since 3.5, a customer who comes back to pay an unpaid order that the shop edited pays that order. It is no longer replaced by a new order at the prices of the cart, and the customer is told the new total before being charged. Three cases to know:
+Since 3.5, a customer who comes back to pay an unpaid order that the shop edited pays that order. It is no longer replaced by a new order at the prices of the cart, and the customer is told the new total before being charged: the first attempt is refused with the amount, and the next one goes through. An attempt made less than three seconds after that message is refused too, so that a button pressed twice does not charge.
+
+The message is remembered for the order, not for the person who read it, and for one hour. It is kept in `cache.app`, so a shop whose application cache cannot be written refuses every attempt. A fee or a deduction that a module adds at payment does not trigger it, but the amount announced includes it.
+
+Three cases to know:
 
 - If a coupon of the order has expired since, the order is replaced at the price of the cart and the edit is lost.
 - A payment module that does not support retries and keeps its reference outside `order.transaction_ref` can be asked twice.
 - An edit that leaves the payment provider nothing to charge, when a gift card or a credit note covers the total, is refused.
+
+On an order in another currency than the default one, a tax of a fixed amount on a line that an edit adds or changes is converted at the rate of the day of the edit, not at the rate of the order.
 
 ### Why an edit is refused
 

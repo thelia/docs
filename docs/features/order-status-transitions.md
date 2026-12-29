@@ -21,6 +21,8 @@ A status with no declared transition stays free. Nothing is forbidden until some
 allowed, so a fresh install and a shop updating from 3.0 behave exactly as they did: the graph
 is empty, and every move is permitted.
 
+Since 3.5, deleting the last status that a restricted status could move to keeps it restricted. Save its transitions with no status ticked to free it.
+
 A custom status follows the graph of the canonical status it stands for, through its
 `order_status.equivalent_code`, so a shop that renamed or duplicated a status does not have to
 redeclare its transitions.
