@@ -9,6 +9,21 @@ This page lists, release by release, what a module or a theme has to change when
 
 For the update procedure itself, see [Update](./update.md).
 
+## Thelia 3.5
+
+These changes ship in a minor release. The exact signatures are in [`UPGRADE-3.5.md`](https://github.com/thelia/thelia/blob/3.5.0/UPGRADE-3.5.md), and the update gestures in [Updating from 3.4 to 3.5](./from-3.4-to-3.5.md).
+
+- The CSRF token is refused in the URL. Send it in the `_token` field or the `X-CSRF-Token` header. `thelia.token.accept_query_string: true` accepts it again while you update.
+- The web installation wizard and `THELIA_SETUP_WIZARD_DIRECTORY` are removed.
+- The back-office theme translates in the `backoffice` domain, and its search log classes are gone.
+- `Customer::verifyPasswordLength()` and `CustomerRegistrationInput::validatePasswordLength()` are removed.
+- Several services take new constructor arguments, and several methods new optional arguments that a subclass declares too.
+- Flexy account actions take new required arguments.
+- `ReferenceQuantity::$quantity` and `QuickOrderLine::$quantity` are decimals.
+- `OrderEditRefusal` has a new case, `BelowInstantPayments`.
+- `bin/install` refuses a database that holds real data without `--erase-existing-data`.
+- `expectedQuantity` no longer counts drafts, and another customer's order or address answers 404 instead of 403.
+
 ## Thelia 3.4.2
 
 ### API Platform 4.4
