@@ -277,6 +277,8 @@ private function getWeightBasedPrice($cart, Country $country): float
 }
 ```
 
+Since 3.5, what a module stores with `setDeliveryData()` is erased once the order is placed. Keep elsewhere what has to outlive the order.
+
 A tax of a fixed amount applied to the postage is not converted when the cart is in another currency: the module quotes the postage, and the core adds the amount as typed.
 
 ## Price tables

@@ -21,6 +21,7 @@ These changes ship in a minor release. The exact signatures are in [`UPGRADE-3.5
 - Flexy account actions take new required arguments.
 - `ReferenceQuantity::$quantity` and `QuickOrderLine::$quantity` are decimals.
 - `OrderEditRefusal` has a new case, `BelowInstantPayments`.
+- `getAllDeliveryData()` and `clearDeliveryData()` now read the session, so the data a delivery module stores there is erased once the order is placed.
 - `bin/install` refuses a database that holds real data without `--erase-existing-data`.
 - `expectedQuantity` no longer counts drafts, and another customer's order or address answers 404 instead of 403.
 

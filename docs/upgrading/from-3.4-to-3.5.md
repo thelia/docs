@@ -12,7 +12,7 @@ This page lists what is specific to the move from 3.4 to 3.5. The procedure itse
 - Generate an encryption key with `openssl rand -base64 32` and declare it as `THELIA_ENCRYPTION_KEY`. After the update, run `php Thelia thelia:secrets:encrypt` once.
 - Update the four themes with the core, in the same `composer update`. The back-office theme moves to 2.0: the product sheet of the 1.4 theme fails on a 3.5 core.
 - A project created before 3.5 sets `templating: false` under `liip_imagine` in `config/packages/liip_imagine.yaml`.
-- Empty `var/propel` and the cache if the shop already ran a development version of 3.5, after running `setup/update/sql/3.5.0.sql` again.
+- Empty `var/propel` and the cache if the shop already ran a development version of 3.5, after running `setup/update/sql/3.5.0.sql` again. An instance whose `trade_terms` table lacks the `restricts_payment_modules` column is reinstalled.
 
 ## After the update script
 
@@ -24,6 +24,8 @@ Run `php Thelia module:refresh`. Without it, a screen of a module that gained a 
 - **Several currencies.** The amount of a coupon, the price of a gift wrapping and a fixed tax are now converted at the rate of the currency of the cart.
 - **Taxes by state.** Orders, postage and listings are taxed at the rate of the state of the address.
 - **Articles on sale at 0.** The update fixes the articles that are not on sale. Those on sale with a promo price of 0 are left as they are, because a sale at 100% off looks the same. `UPGRADE-3.5.md` gives the query that lists them.
+- **Credit notes issued before the update.** On a discounted order, a credit note issued before CreditNote 5.1.1 keeps its amounts when printed again, and its VAT differs from the one of the sales journal. Check with your accountant.
+- **Sales journal.** A new export of a period can differ from the one you already sent to your accountant, on credit notes with untaxed fees or a fixed tax.
 - **Passwords.** A new customer password needs 12 characters, a lowercase letter, an uppercase letter, a digit and a special character. Existing passwords still sign in.
 - **E-mails.** With `MAILER_DSN=null://null`, the test sends of the back office are now refused.
 
