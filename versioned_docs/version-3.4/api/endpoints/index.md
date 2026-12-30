@@ -34,9 +34,9 @@ Full CRUD operations requiring authentication.
 | Countries | `/api/admin/countries` | GET, POST, PUT, PATCH, DELETE |
 | Modules | `/api/admin/modules` | GET, POST, PUT, DELETE |
 | Sales | `/api/admin/sales` | GET (collection, item) |
-| Order returns | `/api/admin/order_returns` | GET, POST, PUT, PATCH, DELETE |
-| Order return lines | `/api/admin/order_return_lines` | GET, POST, PATCH |
-| Order return reasons | `/api/admin/order_return_reasons` | GET, POST, PUT, PATCH, DELETE |
+| Order returns | `/api/admin/order_returns` | GET, POST, PATCH, DELETE |
+| Order return lines | `/api/admin/order_return_lines` | GET, PATCH |
+| Order return reasons | `/api/admin/order_return_reasons` | GET, POST, PATCH, DELETE |
 | Order return statuses | `/api/admin/order_return_statutes` | GET (collection, item) |
 | Product relation types | `/api/admin/product_association_types` | GET, POST, PUT, PATCH, DELETE |
 | Product relations | `/api/admin/product_associations` | GET, POST, DELETE |
@@ -48,6 +48,8 @@ Full CRUD operations requiring authentication.
 | Payment journal of an order | `/api/admin/orders/{orderId}/payment_transactions` | GET (collection) |
 | Payment summary of an order | `/api/admin/orders/{orderId}/payment` | GET |
 | Capture of an order | `/api/admin/orders/{orderId}/capture` | POST |
+
+Writing the lines, coupons, discount, postage or currency of an order also needs the `admin.order.edit` right.
 
 ### Front endpoints (`/api/front/`)
 
@@ -74,10 +76,10 @@ Mostly read-only public access. A few operations write data (cart management, ac
 | Account subscriptions | `/api/front/account/subscriptions` | GET (collection, item), POST (`cancel`, `pause`, `resume`, `payment_method`) |
 | Subscription plans | `/api/front/subscription_plans` | GET (collection, item) |
 | Guest account conversion | `/api/front/guest-customers/{id}/convert` | POST |
-| Checkout | `/api/front/account/checkout/{cartId}` | POST (`delivery_address`, `invoice_address`, `delivery_module`, `payment_module`, `place`), GET (`validation`) |
+| Checkout | `/api/front/account/checkout/{cartId}` | POST (`delivery_address`, `invoice_address`, `delivery_module`, `delivery_date`, `payment_module`, `place`), GET (`validation`) |
 
 :::note
-The current-cart shortcut `/api/front/cart` returns the cart bound to the current session through a dedicated controller, so you do not need to know its `id`. The collection-style `/api/front/carts/{id}` operations require customer authentication.
+The current-cart shortcut `/api/front/cart` returns the cart bound to the current session through a dedicated controller, so you do not need to know its `id`. The `/api/front/carts/{id}` operations need the token of the cart's owner, a customer or a guest.
 :::
 
 :::caution
@@ -266,7 +268,7 @@ Content-Type: application/json
 | `403` | The administrator lacks the `admin.order.payment-capture` right. |
 | `404` | No such order. |
 | `409` | The same amount was captured on the order within the last minute, or another worker is writing its journal. A repeated call is not taken twice. |
-| `422` | The module takes the price at once, nothing is left to capture (a capture waiting for its answer counts as taken), the amount is not positive, has more decimals than the currency or exceeds the authorization, or the provider refused. |
+| `422` | The module takes the price at once, nothing is left to capture, the amount is not positive, has more decimals than the currency or exceeds the authorization, or the provider refused. A capture waiting for its answer counts as taken. |
 | `429` | The administrator account asked more captures than `THELIA_API_RATE_LIMIT_ORDER_CAPTURE` allows in a minute, 10 by default. The answer carries `Retry-After` and the module is not called. See [Rate limiting](../rate-limiting.md). |
 | `502` | The module could not reach its provider. The capture stays pending in the journal. |
 | `500` | Any other failure. It is a fault of the shop, not the silence of the provider. |
@@ -310,14 +312,14 @@ The product collection, both on `/api/admin/products` and on `/api/front/product
 | `updatedAt` | The date the product was last written |
 | `title` | The product title in the requested language |
 
-The two `productCategories` sorts need the `productCategories.category.id` filter in the same request (see [OrderFilter](../filters.md#orderfilter)). The newest arrivals of a category come with:
+The two `productCategories` sorts need the `productCategories.category.id` filter in the same request, as [OrderFilter](../filters.md#orderfilter) describes. The newest arrivals of a category come with:
 
 ```http
 GET /api/front/products?productCategories.category.id=10&order[productCategories.createdAt]=desc
 ```
 
 `order[title]` is a filter of its own rather than the generic one, because a title lives in the
-translation rows of the product: sorting through the plain relation path would multiply the rows
+translation rows of the product, and sorting through the plain relation path would multiply the rows
 of the collection. It takes the same `asc` and `desc` values as the others.
 
 Several keys can be combined, and they apply in the order they are written:
@@ -342,8 +344,10 @@ GET /api/front/products?order[position]=asc&order[title]=asc
             "ref": "PROD-001",
             "visible": true,
             "i18ns": {
-                "title": "Product Title",
-                "description": "..."
+                "en_US": {
+                    "title": "Product Title",
+                    "description": "..."
+                }
             }
         }
     ],
@@ -376,10 +380,12 @@ Accept: application/ld+json
     "position": 1,
     "createdAt": "2024-01-15T10:30:00+00:00",
     "i18ns": {
-        "title": "Product Title",
-        "description": "Full product description...",
-        "chapo": "Short description",
-        "postscriptum": "Additional notes"
+        "en_US": {
+            "title": "Product Title",
+            "description": "Full product description...",
+            "chapo": "Short description",
+            "postscriptum": "Additional notes"
+        }
     },
     "productCategories": [...],
     "productSaleElements": [...],
@@ -488,25 +494,12 @@ Authorization: Bearer {token}
 ## Error responses
 
 :::note
-Error responses use the Hydra format regardless of the `Accept` header you send.
+An error is sent as `application/problem+json`. With `Accept: application/ld+json` it also carries the Hydra keys shown below. With `Accept: application/json` it holds only `title`, `detail`, `status` and `type`.
 :::
 
 ### 400 Bad Request
 
-```json
-{
-    "@context": "/api/contexts/ConstraintViolationList",
-    "@type": "ConstraintViolationList",
-    "hydra:title": "An error occurred",
-    "hydra:description": "ref: This value should not be blank.",
-    "violations": [
-        {
-            "propertyPath": "ref",
-            "message": "This value should not be blank."
-        }
-    ]
-}
-```
+A request the API cannot read, such as a body that is not valid JSON, answers `400` with the same keys as the `404` below.
 
 ### 422 Unprocessable Entity
 
@@ -552,7 +545,7 @@ Two customer checks answer in their own way: a password shorter than the `passwo
 setting gives a violation with an empty `propertyPath`, and an email address another customer
 already uses is refused.
 
-Property names are the ones the resource declares: a payload sending
+Property names are the ones the resource declares, so a payload sending
 `firstName` where the customer resource reads `firstname` is refused as a
 customer without a first name. A `quantity` of `0` is accepted.
 
@@ -578,7 +571,11 @@ payload:
 ```json
 {
     "@context": "/api/contexts/Error",
+    "@id": "/api/errors/404",
     "@type": "hydra:Error",
+    "detail": "Not Found",
+    "status": 404,
+    "type": "/errors/404",
     "hydra:title": "An error occurred",
     "hydra:description": "Not Found"
 }
@@ -586,12 +583,12 @@ payload:
 
 ### 401 Unauthorized
 
+A missing or refused token is answered before the request reaches the API, so the body is the same whatever the `Accept` header:
+
 ```json
 {
-    "@context": "/api/contexts/Error",
-    "@type": "hydra:Error",
-    "hydra:title": "An error occurred",
-    "hydra:description": "Full authentication is required to access this resource."
+    "code": 401,
+    "message": "JWT Token not found"
 }
 ```
 
@@ -604,7 +601,7 @@ payload:
 | HTML | `text/html` | Serves the interactive OpenAPI documentation |
 
 :::note
-JSON-LD (`application/ld+json`) is the canonical format Thelia configures for its API and the one used throughout the examples below.
+JSON-LD (`application/ld+json`) is the canonical format Thelia configures for its API and the one used in the examples of this page.
 :::
 
 ## OpenAPI documentation

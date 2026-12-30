@@ -1,6 +1,6 @@
 ---
 title: Standard Installation
-sidebar_position: 2
+sidebar_position: 3
 ---
 
 # Standard Installation
@@ -25,10 +25,11 @@ Thelia 3 supports PHP 8.3, 8.4 and 8.5, and 8.3 is recommended. All three are co
 **Required extensions:**
 
 ```bash
-php -m | grep -E "pdo_mysql|openssl|intl|gd|curl|dom"
+php -m | grep -iE "pdo_mysql|openssl|intl|gd|curl|dom|fileinfo|mbstring|zip"
 ```
 
-All of these should be present: `pdo_mysql`, `openssl`, `intl`, `gd`, `curl`, `dom`.
+All of these should be present: `pdo_mysql`, `openssl`, `intl`, `gd`, `curl`, `dom`, `fileinfo`,
+`mbstring`, `zip`.
 
 **PHP configuration** (`php.ini`):
 
@@ -49,7 +50,7 @@ composer --version
 
 Thelia publishes its Symfony Flex recipes in the `thelia/thelia-recipes` repository, and Composer
 reads them through the GitHub API. Without a token that API answers with a rate limit. Flex then
-falls back on auto-generated recipes without reporting anything: the `config/packages/*.yaml` files
+falls back on auto-generated recipes without reporting anything. The `config/packages/*.yaml` files
 the recipes carry are never written, and the theme bundles they register never reach
 `config/bundles.php`. The install fails much later, on a message that says nothing about recipes:
 
@@ -61,13 +62,13 @@ That message comes from `lexik/jwt-authentication-bundle`, whose configuration f
 recipes that never ran.
 
 Create a token on [github.com/settings/tokens](https://github.com/settings/tokens). No scope is
-needed, the recipes are public. Give it to Composer once, before installing anything:
+needed, because the recipes are public. Give it to Composer once, before installing anything:
 
 ```bash
 composer config --global github-oauth.github.com <your-token>
 ```
 
-The value is written to your global `auth.json`. After `composer install`, check that
+The value is written to your global `auth.json`. Once the dependencies are installed, check that
 `config/packages/lexik_jwt_authentication.yaml` exists. If it does not, the recipes did not run.
 
 ### Database
@@ -101,6 +102,8 @@ cd my-shop
 
 ### 2. Install dependencies
 
+`composer create-project` has already installed them. In a clone of the repository, run:
+
 ```bash
 composer install
 ```
@@ -116,6 +119,10 @@ php bin/install --database_host=localhost --database_name=thelia \
 ```
 
 #### With demo data and admin user
+
+Run this command instead of the one above to get the demo
+data and the admin account at install time. Running `bin/install` a
+second time drops and recreates the shop tables.
 
 ```bash
 php bin/install \
@@ -160,15 +167,17 @@ default. Host and name are required.
 | `--with-admin` | - | Create admin user |
 | `--strict-themes` | - | Remove the bundles of the templates you did not select |
 | `--admin_login` | `thelia` | Admin username |
-| `--admin_password` | `thelia` | Admin password |
+| `--admin_password` | generated | Admin password. Without it, a random one is generated and printed once at the end |
 | `--admin_first_name` | `Admin` | Admin first name |
 | `--admin_last_name` | `Thelia` | Admin last name |
 | `--admin_email` | `admin@thelia.net` | Admin email |
 | `--url` | `DEFAULT_URI` | Address the shop is served on, such as `https://www.example.com`, written to `url_site` (since 3.4.1) |
 
-See [Install Reference](./install-reference) for what `--skip-demo-images` and `--strict-themes` do.
+An option `bin/install` does not know stops it before anything is written, and `--help` lists
+them all. See [Install Reference](./install-reference) for what `--skip-demo-images` and
+`--strict-themes` do.
 
-The e-mails build their links (password reset, account confirmation, newsletter) on `url_site`. Without `--url`, `bin/install` takes `DEFAULT_URI` when it names more than the local machine, and leaves `url_site` empty with the `http://localhost` of `.env`: set it then with `php Thelia thelia:config set url_site "https://www.example.com"`.
+The e-mails build their links (password reset, account confirmation, newsletter) on `url_site`. Without `--url`, `bin/install` takes `DEFAULT_URI` when it names more than the local machine, and leaves `url_site` empty with the `http://localhost` of `.env`. Set it then with `php Thelia thelia:config set url_site "https://www.example.com"`.
 
 ### 4. Assets
 
@@ -223,6 +232,7 @@ APP_DEBUG=0
 ```bash
 php Thelia cache:clear --env=prod
 php Thelia cache:warmup --env=prod
+php Thelia asset-map:compile --env=prod
 ```
 
 ## Useful commands
@@ -264,4 +274,4 @@ FLUSH PRIVILEGES;
 
 - [Configuration](./configuration): configure your store
 - [First steps](./first-steps): create products and customize
-- [Architecture](/docs/architecture): understand Thelia 3 internals
+- [Architecture](../architecture/index.md): understand Thelia 3 internals

@@ -62,7 +62,6 @@ namespace CustomerFamily\Api\Resource;
 use Propel\Runtime\ActiveRecord\ActiveRecordInterface;
 use Propel\Runtime\Map\TableMap;
 use Symfony\Component\Serializer\Annotation\Groups;
-use Symfony\Component\Serializer\Annotation\Ignore;
 use Thelia\Api\Resource\Customer as CustomerResource;
 use Thelia\Api\Resource\Order as OrderResource;
 use Thelia\Api\Resource\PropelResourceInterface;
@@ -86,13 +85,11 @@ class CustomerCustomerFamily implements ResourceAddonInterface
     ])]
     public ?string $code = null;
 
-    #[Ignore]
     public static function getResourceParent(): string
     {
         return CustomerResource::class;
     }
 
-    #[Ignore]
     public static function getPropelRelatedTableMap(): ?TableMap
     {
         return new CustomerCustomerFamilyTableMap();
@@ -190,10 +187,10 @@ class MyAddon implements ResourceAddonInterface
 The trait uses Propel virtual columns for automatic mapping:
 
 1. **extendQuery()** - Adds LEFT JOIN and virtual columns based on `getPropelRelatedTableMap()`
-2. **buildFromModel()** - Maps virtual columns to addon properties
-3. **doSave() / doDelete()** - Uses reflection to persist via Propel relations
+2. **buildFromModel()** - Fills the addon properties that bear the name of a column
+3. **doSave() / doDelete()** - Writes or deletes the row of the related table whose `id` is the one of the parent, from the getters of the addon
 
-Override these methods when you need custom logic.
+Override `doSave()` and `doDelete()` when the row has an `id` of its own, as in the example above.
 
 ## Static methods
 
@@ -241,7 +238,7 @@ public static function extendQuery(
 
 ## Computed data (no database)
 
-For computed properties without a database table, return `null` from `getPropelRelatedTableMap()` and **override `extendQuery()`** (the trait's default throws an exception when the table map is null):
+For computed properties without a database table, return `null` from `getPropelRelatedTableMap()` and **override `extendQuery()`**, because the trait's default throws an exception when the table map is null:
 
 ```php
 class ProductStockAddon implements ResourceAddonInterface
@@ -277,9 +274,10 @@ class ProductStockAddon implements ResourceAddonInterface
         $totalStock = ProductSaleElementsQuery::create()
             ->filterByProductId($activeRecord->getId())
             ->withColumn('SUM(quantity)', 'total')
+            ->select(['total'])
             ->findOne();
 
-        $this->totalStock = (int) $totalStock?->getVirtualColumn('total');
+        $this->totalStock = (int) $totalStock;
 
         return $this;
     }
@@ -303,13 +301,13 @@ class ProductStockAddon implements ResourceAddonInterface
 
 ## Auto-discovery
 
-Addons are auto-discovered from `Api/Resource/` inside any activated module's directory. Discovery is driven by the database: only modules registered and activated via `ModuleQuery::getActivated()` are scanned.
+Addons are auto-discovered from `Api/Resource/` inside any activated module's directory. Discovery is driven by the database, and only modules registered and activated via `ModuleQuery::getActivated()` are scanned.
 
 They are registered via the `thelia.api.resource.addon` tag.
 
 ## API response
 
-Addon fields appear at the root level of the resource:
+Addon fields are nested under the class name of the addon, and a write sends them under the same key:
 
 ```json
 {
@@ -317,35 +315,38 @@ Addon fields appear at the root level of the resource:
     "email": "customer@example.com",
     "firstname": "John",
     "lastname": "Doe",
-    "code": "FAMILY_A"  // From CustomerCustomerFamily addon
+    "CustomerCustomerFamily": {
+        "code": "FAMILY_A"
+    }
 }
 ```
 
 ## Multiple addons
 
-A resource can have multiple addons. Each addon's properties are merged into the response:
+A resource can have several addons, each under its own key:
 
 ```json
 {
     "id": 1,
     "ref": "PROD-001",
-    "title": "Product",
-    "code": "FAMILY_A",      // From addon 1
-    "totalStock": 42,         // From addon 2
-    "customField": "value"    // From addon 3
+    "ProductStockAddon": {
+        "totalStock": 42
+    },
+    "ProductLabelAddon": {
+        "label": "value"
+    }
 }
 ```
 
 ## Best practices
 
 1. **Use parent's groups** - Addon properties should use the parent resource's groups
-2. **Mark static methods with #[Ignore]** - Prevents serialization errors
-3. **Handle null gracefully** - Related data may not exist
-4. **Keep addons focused** - One addon per concern
-5. **Override only what you need** - Use trait defaults when possible
+2. **Handle null gracefully** - Related data may not exist
+3. **Keep addons focused** - One addon per concern
+4. **Override only what you need** - Use trait defaults when possible
 
 ## Next steps
 
 - [Resources](./resources) - Creating standalone resources
 - [Serialization Groups](./serialization-groups) - Controlling field visibility
-- [Module Development](/docs/modules) - Creating modules with API resources
+- [Module Development](../modules/index.md) - Creating modules with API resources

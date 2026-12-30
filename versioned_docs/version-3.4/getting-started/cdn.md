@@ -22,9 +22,9 @@ URLs do not change, the back office works as before, and Thelia needs three sett
 
 ### 1. Cache headers on the origin
 
-Add to the shop's server block (see the [nginx page](./nginx-configuration.md), which extends
-the `/assets/` location below with `gzip_static` and `brotli_static`: keep a single `/assets/`
-location):
+Add these locations to the server block of the shop. The [nginx page](./nginx-configuration.md)
+extends the `/assets/` location below with `gzip_static` and `brotli_static`, so keep a single
+`/assets/` location:
 
 ```nginx
 # Theme files: the name carries a digest of the content.
@@ -61,9 +61,9 @@ php Thelia thelia:config set url_site "https://shop.example.com"
 SYMFONY_TRUSTED_HOSTS='^shop\.example\.com$'
 ```
 
-Set `url_site` first: console commands that build a request (`tntsearch:indexes`, for one) take
-its host, and fail with `Untrusted Host "localhost"` while it is empty. Any other host now gets a
-`400`. Keep the variable out of the test suites, which use `localhost`.
+Set `url_site` first. Console commands that build a request, such as `tntsearch:indexes`, take
+its host, and fail with `Untrusted Host "localhost"` while it is empty. Any other host now gets
+a `400`. Keep the variable out of the test suites, which use `localhost`.
 
 The CDN must send the shop's own host to the origin ("host header = origin host").
 
@@ -79,7 +79,7 @@ When the CDN ends TLS, Thelia must trust it to see the visitor's address and `ht
 To serve files from `cdn.example.com` while pages stay on the shop domain, Thelia must write
 that domain in the URLs. With the variable empty, the files below change nothing for a shop at
 the root of its domain, so they can be committed. A shop installed in a subdirectory loses its
-base path as soon as `assets_cdn.yaml` exists, the variable empty or not: there, add that file
+base path as soon as `assets_cdn.yaml` exists, the variable empty or not. There, add that file
 only where `ASSETS_CDN_URL` is set.
 
 **Theme files**, `config/packages/assets_cdn.yaml`:
@@ -94,14 +94,14 @@ framework:
 ```
 
 This rewrites `asset()`, the importmap, the `modulepreload` tags and the `Link` header. The
-`Access-Control-Allow-Origin` header of step 1 is then mandatory: without it the browser blocks
+`Access-Control-Allow-Origin` header of step 1 is then mandatory. Without it the browser blocks
 every theme script (`... has been blocked by CORS policy`).
 
 :::warning The default back office theme breaks
-Up to 1.2.2 and in its development version, `default-twig` loads its entry script from the CDN
+The `default-twig` theme loads its entry script from the CDN
 domain but keeps its importmap on the shop domain: the browser requests
 `/assets/frontOffice/flexy/backoffice/bootstrap.js` (404) and the back office loses its
-JavaScript. Do not set `ASSETS_CDN_URL` with this theme; use the recommended setup.
+JavaScript. Do not set `ASSETS_CDN_URL` with this theme. Use the recommended setup.
 :::
 
 **Catalogue images**, `config/packages/liip_imagine_cdn.yaml`:
@@ -123,19 +123,19 @@ liip_imagine:
     cache: cdn
 ```
 
-Images and their WebP variants are then linked on `MEDIA_CDN_URL`; a new image shows without
+Images and their WebP variants are then linked on `MEDIA_CDN_URL`. A new image shows without
 purge. With the variable empty, image URLs become relative and no longer depend on the `Host`
 of the request. A separate domain never receives the shop's cookies, and keeps uploaded SVG off
 the shop domain.
 
 ## Pitfalls
 
-- A deploy needs no purge: a changed theme file gets a new name. Run
-  `php Thelia asset-map:compile` on each deploy (`bin/install` does not), again after
-  `thelia:cache:clear` (it empties `public/assets` unless `--without-assets`), and
-  `importmap:install` after updating the theme package. In production, this command also
-  writes the minified CSS and the precompressed `.br`, `.zst` and `.gz` files.
-- Never set `liip_imagine.webp.generate: true`: every image then goes through a
+- A deploy needs no purge, because a changed theme file gets a new name. Run `php Thelia
+  asset-map:compile` on each deploy, since `bin/install` does not. Run it again after
+  `thelia:cache:clear`, which empties `public/assets` unless `--without-assets` is given, and
+  run `importmap:install` after updating the theme package. In production, `asset-map:compile`
+  also writes the minified CSS and the precompressed `.br`, `.zst` and `.gz` files.
+- Never set `liip_imagine.webp.generate: true`. Every image would then go through a
   private `302` that no CDN caches. To check, the second load of a product page must show no
   `/media/cache/resolve/` in `src` or `srcset` (the zoom link `data-zoom-src` may keep one):
 
@@ -144,19 +144,18 @@ the shop domain.
   curl -s https://shop.example.com/<product page> | grep -oE '[[:space:]](src|srcset)="[^"]*/media/cache/resolve/' | wc -l
   ```
 
-- Protected files are sent `private`, the guest download route included: Thelia starts a session
-  on every front request, and Symfony then marks the response `private`, even a
-  `BinaryFileResponse`, which is public by default. They must stay so: no "cache everything" rule on
-  `/account/*`, `/order/*`, `/admin*`, `/api/*`, `/_components/*`, `/media/cache/resolve/*` or HTML.
-  Virtual product downloads (`/account/order/download/{id}`, `/order/track/{token}/download/{id}`)
-  require the customer's paid order or the guest token.
+- The CDN must never keep a protected file. Bypass the cache for `/account/*`, `/order/*`,
+  `/admin*`, `/api/*`, `/_components/*` and `/media/cache/resolve/*`, whatever the headers of
+  the answer say, and add no "cache everything" rule on these paths or on HTML. Virtual product
+  downloads (`/account/order/download/{id}`, `/order/track/{token}/download/{id}`) require the
+  customer's paid order or the guest token.
 - The subscription pages of the account (`/account/subscriptions` and the detail of a subscription)
-  show a customer's own subscriptions and payment method. They are sent `Cache-Control: no-store`: a
+  show a customer's own subscriptions and payment method. They are sent `Cache-Control: no-store`. A
   CDN rule must not override it, and they stay under the `/account/*` exclusion above.
-- HTML is `private` with a session cookie, so no CDN caches it by default. From Thelia 3.3,
+- HTML is not marked as public by default, so no CDN that honours the origin's headers keeps it. From Thelia 3.3,
   read [Reverse proxy cache](./reverse-proxy-cache.md) before letting a CDN keep pages.
 - While the visitor country detection is on, the shop shares no page, whatever its source. A CDN that
-  sets a country header (`CF-IPCountry`, for example) has nothing to key on for it. See
+  sets a country header, `CF-IPCountry` for example, has nothing to key on for it. See
   [Visitor country detection](../features/visitor-country.md#caching).
 
 ## Checking the setup

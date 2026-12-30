@@ -41,10 +41,8 @@ Each script calls PHPUnit with the matching test suite:
 ```
 
 :::note
-The Composer scripts wrap PHPUnit with `env -u DATABASE_HOST -u DATABASE_PORT -u DATABASE_NAME -u DATABASE_USER -u DATABASE_PASSWORD APP_ENV=test`. This matters under DDEV, where `DATABASE_*` are injected into the shell environment and would otherwise override `.env.test`. Prefer the Composer scripts over calling `./vendor/bin/phpunit` directly.
+The Composer scripts wrap PHPUnit with `env -u DATABASE_HOST -u DATABASE_PORT -u DATABASE_NAME -u DATABASE_USER -u DATABASE_PASSWORD -u MESSENGER_TRANSPORT_DSN -u MESSENGER_FAILURE_TRANSPORT_DSN APP_ENV=test`. This matters under DDEV, where `DATABASE_*` are injected into the shell environment and would otherwise override `.env.test`. Prefer the Composer scripts over calling `./vendor/bin/phpunit` directly.
 :::
-
-As a guideline the suite currently holds around 706 tests across the 5 suites. The source of truth is always the output of `composer test`.
 
 ## Test suites
 
@@ -108,7 +106,7 @@ final class ProductCreationTest extends IntegrationTestCase
 Every test runs inside a database transaction that is rolled back in `tearDown()`. No test leaks data into another, and you never write manual cleanup.
 
 :::caution Never hardcode IDs
-Auto-increment values are not rolled back by the transaction. A row inserted in one test still bumps the sequence for the next. Read IDs from the objects the factory returns; never assume a product will get id `1`.
+Auto-increment values are not rolled back by the transaction. A row inserted in one test still bumps the sequence for the next. Read IDs from the objects the factory returns and never assume a product will get id `1`.
 :::
 
 ### `IntegrationTestCase`
@@ -118,12 +116,13 @@ Auto-increment values are not rolled back by the transaction. A row inserted in 
 `setUp()` does, in order:
 
 1. Boots the Symfony kernel.
-2. Calls `TheliaKernel::isInstalled()` and skips the test if the test database is not installed (so missing `bin/test-prepare` produces a clear skip, not a fatal error).
+2. Calls `TheliaKernel::isInstalled()` and skips the test if the test database is not installed. A missing `bin/test-prepare` run therefore produces a clear skip rather than a fatal error.
 3. Initializes the `Translator` and `URL` singletons that legacy business code reads statically.
 4. Pushes a minimal `Request` (with a `Session`) onto the request stack so listeners reading the request don't crash.
-5. If `$useTransaction` is `true`, opens the `TheliaMain` Propel connection and starts a transaction. It also calls `Propel::disableInstancePooling()` so reads always hit the database.
+5. If `$useTransaction` is `true`, opens the `TheliaMain` Propel connection and starts a transaction.
+6. Calls `Propel::disableInstancePooling()`, with or without the transaction, so reads always hit the database.
 
-`tearDown()` rolls the transaction back when `$useTransaction` is `true`.
+`tearDown()` rolls the transaction back when `$useTransaction` is `true`. It also fails the test if the code under test committed or rolled back a transaction it did not open.
 
 Helper methods available to your tests:
 
@@ -208,7 +207,7 @@ Two families of methods:
 - **Reference entities** use *find-or-create*: called with no overrides they reuse seeded data when it exists, otherwise they create a row.
 - **Other entities** always create a new row.
 
-Every method takes an optional `array $overrides = []` as its last argument. Methods with hard dependencies (a product needs a category, a tax rule and a currency) take them as explicit typed parameters before the overrides.
+The methods listed below take an optional `array $overrides = []` as their last argument. Methods with hard dependencies (a product needs a category, a tax rule and a currency) take them as explicit typed parameters before the overrides.
 
 ```php
 $factory = $this->createFixtureFactory();
@@ -254,11 +253,14 @@ $product = $factory->product($category, $taxRule, $currency, [
 | `productSaleElement` | `productSaleElement(Product $product, array $overrides = [])` |
 | `cart` | `cart(?Customer $customer = null, array $overrides = [])` |
 | `order` | `order(?Customer $customer = null, array $overrides = [])` |
+| `orderProduct` | `orderProduct(Order $order, array $overrides = [])` |
+
+The class also builds customer groups, restricted administrators, cart lines, product prices and images, sales, catalog price rules, sale units and tags.
 
 :::note
 `productSaleElement()` creates an additional PSE. `product()` already creates the default sale element and its price through `Product::create()`, so never call `productSaleElement()` for the default one.
 
-`order()` builds a minimal order with its mandatory dependencies (customer, invoice and delivery addresses, cart, payment and delivery modules) and puts it in the `not_paid` status. It does not add products, so create your own `OrderProduct` rows when a test needs revenue.
+`order()` builds a minimal order with its mandatory dependencies (customer, invoice and delivery addresses, cart, payment and delivery modules) and puts it in the `not_paid` status. It does not add products, so add them with `orderProduct()` when a test needs revenue.
 :::
 
 ## How the test database is prepared
@@ -272,12 +274,12 @@ It performs the following:
 3. Applies the core Propel schema and seed data via `DatabaseSetup`.
 4. Registers the installed modules and applies their SQL.
 5. Wipes `var/propel/test/` so the Propel runtime regenerates with the correct DSN. A stale cache here is the usual cause of tests hitting the wrong database.
-6. Runs `module:post-activate-all` so modules that create their tables in `postActivation()` (for example `CustomDelivery`, `ShortCode`) get them in the test database.
+6. Empties the application cache pools of the test environment, then runs `module:post-activate-all` so modules that create their tables in `postActivation()` (for example `CustomDelivery`, `ShortCode`) get them in the test database.
 7. Generates the JWT key pair with `lexik:jwt:generate-keypair --skip-if-exists`, required by the `/api/admin/login` and `/api/front/login` endpoints the API tests use.
 
 It does not set templates, create an admin, or import demo data. It is the minimal setup a test run needs.
 
-Tests always run without a queue: `tests/bootstrap.php` empties `MESSENGER_TRANSPORT_DSN` and `MESSENGER_HEAVY_TRANSPORT_DSN` after the `.env` files are read, so every background job runs at once, whatever queue the machine is configured with. A message dispatched through the bus of the shop in a test is therefore handled at once, by its real handler. To test a module that queues work (the dispatch with an in-memory transport, the handler and its replay with the test database), see [Testing a message, its handler and its dispatch](../reference/background-jobs.md#testing-a-message-its-handler-and-its-dispatch).
+Tests always run without a queue: `tests/bootstrap.php` empties `MESSENGER_TRANSPORT_DSN` and `MESSENGER_HEAVY_TRANSPORT_DSN` after the `.env` files are read, so every background job runs at once, whatever queue the machine is configured with. A message dispatched through the bus of the shop in a test is therefore handled at once, by its real handler. To test a module that queues work, see [Testing a message, its handler and its dispatch](../reference/background-jobs.md#testing-a-message-its-handler-and-its-dispatch).
 
 :::caution Stale Propel cache
 If tests suddenly hit the wrong database after switching branches or environments, delete `var/propel/test/` and re-run `composer test:prepare`. Step 5 above does this automatically, but a manual run is the quickest fix when a cache survives.
