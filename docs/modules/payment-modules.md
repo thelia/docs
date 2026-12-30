@@ -31,13 +31,23 @@ declare(strict_types=1);
 
 namespace MyPayment;
 
+use Symfony\Component\DependencyInjection\Loader\Configurator\ServicesConfigurator;
+use Symfony\Component\HttpFoundation\Response;
 use Thelia\Model\Order;
 use Thelia\Module\AbstractPaymentModule;
-use Symfony\Component\HttpFoundation\Response;
+use Thelia\Tools\URL;
 
 final class MyPayment extends AbstractPaymentModule
 {
     public const DOMAIN_NAME = 'mypayment';
+
+    public static function configureServices(ServicesConfigurator $servicesConfigurator): void
+    {
+        $servicesConfigurator->load(self::getModuleCode().'\\', __DIR__)
+            ->exclude([__DIR__.'/I18n/*'])
+            ->autowire()
+            ->autoconfigure();
+    }
 
     /**
      * Check if this payment method is available.
@@ -127,7 +137,7 @@ final class MyPayment extends AbstractPaymentModule
 
     private function getCallbackUrl(): string
     {
-        return $this->getBaseUrl() . '/mypayment/callback';
+        return URL::getInstance()->absoluteUrl('/mypayment/callback');
     }
 
     private function generateSignature(array $params): string
@@ -140,9 +150,9 @@ final class MyPayment extends AbstractPaymentModule
 ```
 
 :::note Framework methods vs. your helpers
-Only `generateGatewayFormResponse()`, `getPaymentSuccessPageUrl()`, `getPaymentFailurePageUrl()` and `manageStockOnCreation()` come from `AbstractPaymentModule`. `pay()` and `isValidPayment()` come from `PaymentModuleInterface`. `getCurrentOrderTotalAmount()`, `getRequest()`, `getDispatcher()` and `getContainer()` come from `BaseModule`.
+Only `generateGatewayFormResponse()`, `getPaymentSuccessPageUrl()`, `getPaymentFailurePageUrl()` and `manageStockOnCreation()` come from `AbstractPaymentModule`, which answers `true` to the last one. `pay()` and `isValidPayment()` come from `PaymentModuleInterface`. `getCurrentOrderTotalAmount()`, `getRequest()`, `getDispatcher()` and `getContainer()` come from `BaseModule`.
 
-The methods `getApiKey()`, `getMerchantId()`, `getGatewayUrl()`, `getCallbackUrl()`, `getBaseUrl()` and `refund()` are your own helpers in this example. The framework does not provide them. In particular there is no `refund()` in `AbstractPaymentModule` or `PaymentModuleInterface`; implement it yourself if your gateway supports refunds.
+The methods `getApiKey()`, `getMerchantId()`, `getGatewayUrl()`, `getCallbackUrl()` and `generateSignature()` are your own helpers in this example. The framework does not provide them. Refunds have [their own interface](#refunds).
 :::
 
 :::caution getPaymentFailurePageUrl() signature
@@ -156,7 +166,7 @@ public function getPaymentFailurePageUrl(int $order_id, ?string $message): strin
 :::
 
 :::tip No routing.xml, no service declaration
-The payment module is auto-wired through `configureServices()` (with autoconfigure enabled). Its controllers' routes are declared with PHP 8 `#[Route]` attributes, so you don't need a `routing.xml`.
+The payment module is auto-wired through `configureServices()`, with autoconfigure enabled. Its controllers' routes are declared with PHP 8 `#[Route]` attributes, so you don't need a `routing.xml`.
 :::
 
 ### module.xml
@@ -172,6 +182,9 @@ The payment module is auto-wired through `configureServices()` (with autoconfigu
         <title>My Payment Gateway</title>
         <description>Accept payments via My Payment</description>
     </descriptive>
+    <languages>
+        <language>en_US</language>
+    </languages>
     <version>1.0.0</version>
     <type>payment</type>
     <thelia>2.5.0</thelia>
@@ -261,7 +274,8 @@ use Thelia\Model\OrderStatusQuery;
 public function pay(Order $order): ?Response
 {
     try {
-        $result = $this->paymentApi->createPayment([
+        // PaymentApi is a public service of your module (#[Autoconfigure(public: true)])
+        $result = $this->getContainer()->get(PaymentApi::class)->createPayment([
             'amount' => $order->getTotalAmount(),
             'currency' => $order->getCurrency()->getCode(),
             'order_ref' => $order->getRef(),
@@ -272,7 +286,9 @@ public function pay(Order $order): ?Response
         if ($result['status'] === 'success') {
             // Mark the order as paid - the same pattern the core FreeOrder module uses
             $event = new OrderEvent($order);
-            $event->setStatus(OrderStatusQuery::getPaidStatus()->getId());
+            $event
+                ->setStatus(OrderStatusQuery::getPaidStatus()->getId())
+                ->setSourceModuleCode('MyPayment');
             $this->getDispatcher()->dispatch($event, TheliaEvents::ORDER_UPDATE_STATUS);
 
             return new RedirectResponse($this->getPaymentSuccessPageUrl($order->getId()));
@@ -292,7 +308,9 @@ public function pay(Order $order): ?Response
 :::caution Module methods vs controller methods
 `AbstractPaymentModule` gives you `generateGatewayFormResponse()`, `getPaymentSuccessPageUrl()`, `getPaymentFailurePageUrl()`, plus `getRequest()` and `getDispatcher()` from `BaseModule`. It does **not** give you `generateRedirect()`, `getLog()`, `confirmPayment()` or `cancelPayment()`. Those live on the controllers (`BaseController`, `BasePaymentModuleController`). Inside `pay()`, return a plain Symfony `RedirectResponse` and dispatch `TheliaEvents::ORDER_UPDATE_STATUS` yourself, as shown above.
 
-In your callback controller (which extends `BasePaymentModuleController`), prefer the `confirmPayment(EventDispatcherInterface $eventDispatcher, int $orderId)` and `cancelPayment()` helpers instead.
+The examples that call `$this->paymentApi` stand for the same service, read from the container, because the module class takes no constructor arguments.
+
+In your callback controller, which extends `BasePaymentModuleController`, prefer the `confirmPayment(EventDispatcherInterface $eventDispatcher, int $orderId)` and `cancelPayment()` helpers instead.
 :::
 
 ### Pattern 3: hosted payment page
@@ -316,7 +334,7 @@ public function pay(Order $order): ?Response
 
 ### Pattern 4: no gateway
 
-A payment that happens outside the shop (cheque, bank transfer) has nothing to redirect to. `pay()` returns `null`, and the order stays unpaid until the merchant sets it to paid.
+A payment that happens outside the shop, by cheque or bank transfer, has nothing to redirect to. `pay()` returns `null`, and the order stays unpaid until the merchant sets it to paid.
 
 ```php
 public function pay(Order $order): ?Response
@@ -325,7 +343,7 @@ public function pay(Order $order): ?Response
 }
 ```
 
-With the Flexy theme, a `null` answer sends the buyer to the confirmation page, which says "Your order has been placed" and empties the cart. The page declares the theme hook `order-placed.additional-payment-info` (since Flexy 1.3) with the placed order as `order`. Answer it to tell the buyer what is left to do: the payee and address of a cheque, the account of a transfer.
+With the Flexy theme, a `null` answer sends the buyer to the confirmation page, which says "Your order has been placed" and empties the cart. The page declares the theme hook `order-placed.additional-payment-info` (since Flexy 1.3) with the placed order as `order`. Answer it to tell the buyer what is left to do, such as the payee and address of a cheque or the account of a transfer.
 
 ```php
 final readonly class InstructionsThemeHook implements ThemeHookInterface
@@ -348,7 +366,7 @@ final readonly class InstructionsThemeHook implements ThemeHookInterface
             return '';
         }
 
-        return $this->twig->render('@MyPayment/theme-hook/instructions.html.twig', ['order' => $order]);
+        return $this->twig->render('@MyPaymentModule/theme-hook/instructions.html.twig', ['order' => $order]);
     }
 }
 ```
@@ -370,6 +388,7 @@ namespace MyPayment\Controller;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Module\BasePaymentModuleController;
 
 final class CallbackController extends BasePaymentModuleController
@@ -380,7 +399,7 @@ final class CallbackController extends BasePaymentModuleController
     }
 
     #[Route('/mypayment/callback', name: 'mypayment.callback', methods: ['POST'])]
-    public function callbackAction(Request $request): Response
+    public function callbackAction(Request $request, EventDispatcherInterface $eventDispatcher): Response
     {
         // Log incoming callback
         $this->getLog()->info('Payment callback received', [
@@ -408,13 +427,13 @@ final class CallbackController extends BasePaymentModuleController
         switch ($status) {
             case 'paid':
             case 'captured':
-                $this->confirmPayment($this->getDispatcher(), $order->getId());
+                $this->confirmPayment($eventDispatcher, $order->getId());
                 $this->getLog()->info('Payment confirmed for order: ' . $orderRef);
                 break;
 
             case 'cancelled':
             case 'failed':
-                $this->cancelPayment($this->getDispatcher(), $order->getId());
+                $this->cancelPayment($eventDispatcher, $order->getId());
                 $this->getLog()->info('Payment cancelled for order: ' . $orderRef);
                 break;
 
@@ -432,9 +451,14 @@ final class CallbackController extends BasePaymentModuleController
 
     private function verifySignature(Request $request): bool
     {
-        $receivedSignature = $request->headers->get('X-Signature');
+        $receivedSignature = (string) $request->headers->get('X-Signature');
         $payload = $request->getContent();
         $secretKey = \Thelia\Model\ConfigQuery::read('mypayment_secret_key', '');
+
+        // Anyone can compute a signature made with an empty key
+        if ('' === $secretKey) {
+            return false;
+        }
 
         $expectedSignature = hash_hmac('sha256', $payload, $secretKey);
 
@@ -502,35 +526,69 @@ public function manageStockOnCreation(): bool
 }
 ```
 
+## Split payments
+
+A buyer can settle part of an order inside the shop, with a gift card, a credit note or a wallet, and the rest with a payment module. Two optional interfaces cover this:
+
+- `Thelia\Module\InstantPaymentModuleInterface` is for the module that pays a part. `getAmountAppliedToCart()` says how much it applied to the cart, `settlePart()` spends it and `releasePart()` gives it back.
+- `Thelia\Module\BalanceChargingPaymentModuleInterface` is a marker for the module that charges the rest. Its `pay()` sends `getAmountToCharge($order)` to the provider, never `Order::getTotalAmount()`. Without the marker, the core refuses to combine instant parts with the module. Such a module confirms a payment with its code as the source, through `confirmPayment()` or `OrderEvent::setSourceModuleCode()`.
+
+## Stored payment methods
+
+A module that keeps a customer's payment method at its provider implements `Thelia\Module\PaymentModuleWithStoredMethodsInterface`:
+
+- `supportsStoredMethods(): bool` says whether the module offers stored methods right now.
+- `payWithStoredMethod(Order $order, CustomerPaymentMethod $method): ?Response` follows the contract of `pay()`.
+- `forgetStoredMethod(CustomerPaymentMethod $method): void` asks the provider to drop the method. Throw `StoredMethodRefusedException` when the provider refuses, and the shop keeps the method.
+
+Once the provider has answered, record the method with `Thelia\Domain\Payment\CustomerPaymentMethodService::register()`. Give it the opaque reference of the provider and a label the customer recognizes. Never store a card number or a security code.
+
+The anonymization and the deletion of a customer drop the methods first and call the provider afterwards. A module that needs data deleted with the row implements `DeferredStoredMethodForgettingPaymentModuleInterface`, whose `prepareToForgetStoredMethod()` reads that data and returns the closure to run later.
+
 ## Refunds
 
-Refunds are **not** part of the payment module contract. Neither `AbstractPaymentModule` nor `PaymentModuleInterface` declares a `refund()` method. The example below is a helper you write yourself and call from your own back-office action or callback handler.
+Added in Thelia 3.5. A module that gives money back through its provider implements `Thelia\Module\PaymentModuleWithRefundInterface`. Without it, the merchant can only [record a refund](../features/payment-journal.md#refunding-an-order) made another way.
+
+Before calling the module, the core checks the amount against what the [journal](#journal-and-deferred-capture) says was collected and not yet given back, then writes the refund as pending. Your module calls the provider and reports the outcome:
+
+- a refusal is returned as `PaymentOperationResult::failed()` or thrown as a `PaymentRefusedException`
+- any other exception means the provider did not answer, so the line stays pending until its notification settles it
 
 ```php
-public function refund(Order $order, float $amount): bool
+use Thelia\Domain\Payment\DTO\PaymentOperationResult;
+use Thelia\Domain\Payment\Enum\RefundReason;
+use Thelia\Model\Order;
+use Thelia\Model\OrderPaymentTransaction;
+
+public function supportsRefund(): bool
 {
-    try {
-        $result = $this->paymentApi->createRefund([
-            'payment_id' => $order->getTransactionRef(),
-            'amount' => $amount,
-            'reason' => 'Customer request',
-        ]);
+    return '' !== (string) self::getConfigValue('api_key');
+}
 
-        if ($result['status'] === 'success') {
-            // Log refund
-            $this->logRefund($order, $amount, $result['refund_id']);
-            return true;
-        }
+public function refund(Order $order, float $amount, OrderPaymentTransaction $transaction, RefundReason $reason, ?string $comment): PaymentOperationResult
+{
+    $result = $this->getContainer()->get(PaymentApi::class)->createRefund([
+        'payment_id' => $order->getTransactionRef(),
+        'amount' => $amount,
+        'reason' => $reason->value,
+    ]);
 
-        $this->getLog()->error('Refund failed', $result);
-        return false;
-
-    } catch (\Exception $e) {
-        $this->getLog()->error('Refund exception: ' . $e->getMessage());
-        return false;
-    }
+    return 'success' === $result['status']
+        ? PaymentOperationResult::succeeded($result['refund_id'])
+        : PaymentOperationResult::failed($result['code'] ?? null, $result['message'] ?? null);
 }
 ```
+
+A provider that, for some orders, only gives the payment back in full is declared with `PaymentModuleRefundingInFullInterface`. Its `refundsOnlyInFull(Order $order)` method is read when the order page is shown, so it must not call the provider or throw.
+
+## Payment on account and deferred payment
+
+Added in Thelia 3.5. Two marker interfaces describe a module that takes no payment when the order is placed:
+
+- `Thelia\Module\DeferredPaymentModuleInterface`, for a payment collected later. With the setting `impersonation_payment_mode` set to `deferred`, these are the only modules an administrator can pay with when [acting on behalf](../features/acting-on-behalf.md) of a customer.
+- `Thelia\Module\OnAccountPaymentModuleInterface`, which extends the first one. The core counts the order in the customer's outstanding and sets its due date.
+
+Neither declares a method, so the module keeps writing only `pay()` and `isValidPayment()`. See [trade terms and credit](../features/trade-terms-and-credit.md) for the credit limit and the `PayOnAccount` module.
 
 ## Logging
 
@@ -549,15 +607,23 @@ $this->getLog()->error('Payment failed', [
 ]);
 ```
 
-Logs are stored in `log/mypayment.log`.
+Logs are stored in `var/log/mypayment.log`.
 
 ## Admin configuration
 
 **Controller/Admin/ConfigController.php**:
 ```php
-#[Route('/admin/module/MyPayment', name: 'mypayment.admin.config')]
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
+use Thelia\Model\ConfigQuery;
+
+#[Route('/admin/module/MyPayment', name: 'mypayment.admin.config', methods: ['GET'])]
 public function indexAction(): Response
 {
+    if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyPayment', AccessManager::VIEW)) {
+        return $response;
+    }
+
     return $this->render('module-config', [
         'api_key' => ConfigQuery::read('mypayment_api_key', ''),
         'merchant_id' => ConfigQuery::read('mypayment_merchant_id', ''),
@@ -568,6 +634,10 @@ public function indexAction(): Response
 #[Route('/admin/module/MyPayment', name: 'mypayment.admin.config.save', methods: ['POST'])]
 public function saveAction(): Response
 {
+    if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyPayment', AccessManager::UPDATE)) {
+        return $response;
+    }
+
     // Validate and save configuration
     $form = $this->createForm(ConfigurationForm::getName());
 
@@ -578,10 +648,13 @@ public function saveAction(): Response
         ConfigQuery::write('mypayment_merchant_id', $data['merchant_id']);
         ConfigQuery::write('mypayment_test_mode', $data['test_mode'] ? '1' : '0');
 
-        return $this->generateSuccessRedirect($form);
+        // null when the submitted form carries no success_url
+        return $this->generateSuccessRedirect($form)
+            ?? $this->generateRedirectFromRoute('mypayment.admin.config');
     } catch (\Exception $e) {
         $this->setupFormErrorContext('Configuration', $e->getMessage(), $form);
-        return $this->render('module-config');
+
+        return $this->indexAction();
     }
 }
 ```
@@ -595,7 +668,7 @@ Always verify webhook signatures:
 ```php
 private function verifyWebhookSignature(Request $request): bool
 {
-    $signature = $request->headers->get('X-Webhook-Signature');
+    $signature = (string) $request->headers->get('X-Webhook-Signature');
     $payload = $request->getContent();
     $timestamp = $request->headers->get('X-Webhook-Timestamp');
 
@@ -604,10 +677,17 @@ private function verifyWebhookSignature(Request $request): bool
         return false;
     }
 
+    $secret = (string) $this->getWebhookSecret();
+
+    // Anyone can compute a signature made with an empty secret
+    if ('' === $secret) {
+        return false;
+    }
+
     $expectedSignature = hash_hmac(
         'sha256',
         $timestamp . '.' . $payload,
-        $this->getWebhookSecret()
+        $secret
     );
 
     return hash_equals($expectedSignature, $signature);
@@ -616,7 +696,18 @@ private function verifyWebhookSignature(Request $request): bool
 
 ### Secure configuration
 
-Store sensitive data securely:
+Since Thelia 3.5, a setting saved with `setConfigValue()` is encrypted in the database when the module names it in `getSecretConfigNames()`. The admin API never reads it back, and `getConfigValue()` still returns it in clear. The shop needs a [`THELIA_ENCRYPTION_KEY`](../security/data-at-rest.md#the-encryption-key) to save it.
+
+```php
+public static function getSecretConfigNames(): array
+{
+    return ['api_key', 'secret_key'];
+}
+```
+
+The examples of this page that call `ConfigQuery::write()` store the value in clear.
+
+Keep card data out of the logs:
 
 ```php
 // Never log full card numbers or CVV
@@ -659,7 +750,7 @@ Test Cards (Sandbox):
 
 ## Thelia 3.2
 
-Thelia 3.2 changes what a payment module sees when the buyer pays a second time, and which cart and amount it works on. A module that extends `AbstractPaymentModule` keeps working without a line changed; the sections below say when to act.
+Thelia 3.2 changes what a payment module sees when the buyer pays a second time, and which cart and amount it works on. A module that extends `AbstractPaymentModule` keeps working without a line changed. The sections below say when to act.
 
 ### Payment retries
 
@@ -673,6 +764,8 @@ A buyer whose card was declined, or who closed the gateway tab, comes back to th
 
 A cart never carries more than one live unpaid order.
 
+Since Thelia 3.5, an unpaid order that the shop [edited](../features/order-edition.md) is not replaced, because a new order would take the prices of the cart and lose the edit. The core asks its payment module again when the buyer pays with the same one and the module supports retries or wrote no reference on the order. Otherwise the buyer is told to contact the shop. A module without retries that keeps the provider reference in its own table can therefore be asked to charge twice. Write the reference in `order.transaction_ref`, or support retries.
+
 `PaymentModuleInterface` declares the method, and `AbstractPaymentModule` answers `false`:
 
 ```php
@@ -681,8 +774,8 @@ public function supportsPaymentRetry(): bool;
 
 Return `true` only when both conditions hold:
 
-- the provider reference varies at each attempt (a new session or payment intent per `pay()` call);
-- your callback finds the order back by the order's own reference, not by a single provider key stored on the order.
+- the provider reference varies at each attempt, with a new session or payment intent per `pay()` call
+- your callback finds the order back by the order's own reference, not by a single provider key stored on the order
 
 A module that writes one provider key on the order and overwrites it at each attempt must keep the default. With a retry, a late notification of the first attempt would land on the wrong transaction, or on none.
 
@@ -708,10 +801,10 @@ For your module this means that `pay()` now runs with the cart the shopper fille
 
 `BaseModule::getCurrentOrderTotalAmount()` prices the cart the payment is about:
 
-- while a module is asked whether it accepts the payment, the cart carried by `MODULE_PAYMENT_IS_VALID`;
-- while it is asked to pay, the cart the order is built from, held by `Thelia\Domain\Module\Payment\PaymentCartContext`;
-- the session cart only when no payment is under way;
-- `0` outside any request (a console command, a worker), instead of an exception.
+- while a module is asked whether it accepts the payment, the cart carried by `MODULE_PAYMENT_IS_VALID`
+- while it is asked to pay, the cart the order is built from, held by `Thelia\Domain\Module\Payment\PaymentCartContext`
+- the session cart only when no payment is under way
+- `0` outside any request, such as in a console command or a worker, instead of an exception
 
 The cart is taxed in the country of its delivery address, or in the country of its customer's default address when it has no delivery address yet. The amount includes the postage when `$with_postage` is `true`, which is the default:
 
@@ -728,7 +821,7 @@ public function within(Cart $cart, callable $call): mixed;
 public function cart(): ?Cart;
 ```
 
-You rarely call them: the core wraps `MODULE_PAY` in `within()`. If you instantiate `Thelia\Action\Order` or `Thelia\Action\Payment` yourself, pass the context to the constructor.
+You rarely call them, because the core wraps `MODULE_PAY` in `within()`. If you instantiate `Thelia\Action\Order` or `Thelia\Action\Payment` yourself, pass the context to the constructor.
 
 ### Cancelling an order
 
@@ -752,7 +845,7 @@ try {
 }
 ```
 
-Match the class instead of the wording of the message to tell a shortage from any other order failure. A shortage is a conflict with the state of the shop, a retry may succeed; any other `TheliaProcessException` is a defect.
+Match the class instead of the wording of the message to tell a shortage from any other order failure. A shortage is a conflict with the state of the shop, so a retry may succeed. Any other `TheliaProcessException` is a defect.
 
 See [Breaking changes](../upgrading/breaking-changes.md#thelia-32) for the constructors that changed.
 
@@ -762,7 +855,7 @@ Added in Thelia 3.4.
 
 Every money movement of an order is written to the payment journal (`order_payment_transaction`).
 See [Payment journal and deferred capture](../features/payment-journal.md) for what the merchant
-sees. A module that takes the price at once needs no change: when its order reaches a paid status,
+sees. A module that takes the price at once needs no change. When its order reaches a paid status,
 the core writes a succeeded capture of the total, authored by the module.
 
 A module that reserves the amount first and takes it later implements optional interfaces.
@@ -817,12 +910,12 @@ The recorder has one method per movement: `recordAuthorization()`, `recordCaptur
 
 `capture()` and `voidAuthorization()` call the provider and return a `PaymentOperationResult`:
 
-- `PaymentOperationResult::succeeded(?string $pspReference)`;
-- `PaymentOperationResult::failed(?string $errorCode, ?string $errorMessage, ?string $pspReference)`;
+- `PaymentOperationResult::succeeded(?string $pspReference)`
+- `PaymentOperationResult::failed(?string $errorCode, ?string $errorMessage, ?string $pspReference)`
 - `PaymentOperationResult::pending(?string $pspReference)`, when the outcome comes later. The
   module then reports it through the recorder under the same reference, which settles the line.
 
-A `PaymentRefusedException` thrown by the module is a refusal: the line is settled as failed. Build
+A `PaymentRefusedException` thrown by the module is a refusal, so the line is settled as failed. Build
 it with `PaymentRefusedException::withProviderCode($message, $code)` to keep the provider's code
 on the line. Any other exception, a timeout for instance, leaves the line pending, because the
 call may have reached the provider. The caller receives a `PaymentProviderUnreachableException`,

@@ -7,7 +7,7 @@ sidebar_position: 2
 
 This page describes every component of a Thelia 3 module and how each one is wired into the application.
 
-The key point up front: Thelia 3 modules contain almost no XML. Services, controllers, commands, event subscribers, hooks, loops and forms are all discovered automatically from your PHP classes. The only XML you still write is the small set the core requires: `module.xml`, the Propel `schema.xml`, and a `config.xml` for a few legacy constructs.
+Thelia 3 modules contain almost no XML. Services, controllers, commands, event subscribers, hooks, loops and forms are all discovered automatically from your PHP classes. The XML that remains is `module.xml`, which is required, the Propel `schema.xml` when you add tables, and an optional `config.xml` for a few legacy constructs.
 
 ## Directory layout
 
@@ -29,7 +29,7 @@ local/modules/MyProject/
 │   │   └── MyFrontController.php
 │   └── Admin/
 │       └── MyAdminController.php
-├── EventListener/             # EventSubscriberInterface - auto-tagged
+├── EventListeners/            # EventSubscriberInterface - auto-tagged
 │   └── OrderEventListener.php
 ├── Service/                   # plain services - autowired
 │   └── MyService.php
@@ -59,7 +59,7 @@ local/modules/MyProject/
 ```
 
 :::note Modules are scanned by your `configureServices()`
-None of the auto-discovery above happens by magic. It is triggered by the `configureServices()` method on your module class, which calls Symfony's `load()->autowire()->autoconfigure()` over the module directory. If your module does not define `configureServices()`, nothing is registered: no services, no controllers, no hooks, no loops, no forms.
+The `configureServices()` method on your module class registers all these classes, except the API resources, which the core finds on its own. It calls Symfony's `load()->autowire()->autoconfigure()` over the module directory. Without `configureServices()`, the module has no services, controllers, hooks, loops or forms.
 :::
 
 ## The main module class
@@ -98,7 +98,7 @@ The main class must:
 - Extend `Thelia\Module\BaseModule` (or `AbstractDeliveryModule` / `AbstractPaymentModule`).
 - Be in a namespace matching the module name.
 
-`BaseModule::getModuleCode()` derives the module code from the last segment of the class FQCN, so for `MyProject\MyProject` it returns `MyProject`. There is no `MODULE_CODE` constant to declare; the only constant by convention is `DOMAIN_NAME`, the translation domain used by your `I18n/` files.
+`BaseModule::getModuleCode()` derives the module code from the last segment of the class FQCN, so for `MyProject\MyProject` it returns `MyProject`. There is no `MODULE_CODE` constant to declare. The only constant by convention is `DOMAIN_NAME`, the translation domain used by your `I18n/` files.
 
 :::note `DOMAIN_NAME` vs the module code
 `DOMAIN_NAME` is a convention, not a requirement enforced by `BaseModule`. It is the string you pass as the translation domain. The module code is always computed by `getModuleCode()` from the class name. Do not introduce a `MODULE_CODE` constant expecting the core to read it.
@@ -120,7 +120,7 @@ The main class must:
 | API resources | `#[ApiResource]` in `Api/Resource/` (added to `api_platform.mapping.paths`) | the resource class |
 | API addons | `ResourceAddonInterface` → `thelia.api.resource.addon` | the addon class |
 
-In other words, none of these need to be declared in `config.xml`. The registration is driven by the interface each class implements (or the base class it extends), combined with `autoconfigure()`.
+So none of these need to be declared in `config.xml`. The registration follows the interface each class implements (or the base class it extends), combined with `autoconfigure()`.
 
 ### Config/config.xml, for legacy constructs only
 
@@ -145,7 +145,7 @@ In other words, none of these need to be declared in `config.xml`. The registrat
 ```
 
 :::caution Do not declare hooks, forms or services in config.xml
-In Thelia 2 you declared `<hooks>`, `<forms>` and `<services>` in `config.xml`. In Thelia 3 those declarations are redundant: hooks, forms and services are auto-tagged through `configureServices()`. Keeping them in `config.xml` is unnecessary and likely to drift out of sync with your code.
+In Thelia 2 you declared `<hooks>`, `<forms>` and `<services>` in `config.xml`. In Thelia 3 those declarations are redundant, because hooks, forms and services are auto-tagged through `configureServices()`. Keeping them in `config.xml` is unnecessary and likely to drift out of sync with your code.
 :::
 
 ## Config/module.xml
@@ -201,7 +201,7 @@ This file holds module metadata for the back-office and dependency management. T
 ```
 
 :::note The `<thelia>` tag is a compatibility marker
-The `<thelia>` element states the minimum Thelia version your module targets; existing Thelia 3 modules still carry values such as `2.5.0` for backward compatibility. The `<type>` element selects the module kind (`classic`, `delivery` or `payment`) and determines which base class you extend.
+The `<thelia>` element states the minimum Thelia version your module targets. Existing Thelia 3 modules still carry values such as `2.5.0` for backward compatibility. The `<type>` element is `classic`, `delivery` or `payment`, and it goes with the base class you extend.
 :::
 
 ### Shipping a module inactive
@@ -220,9 +220,9 @@ Added in Thelia 3.2. The optional `<enabled-by-default>` element says whether th
 | absent or `1` | The module is registered active, as before. |
 | `0` | The module is registered inactive. It stays listed in the back-office and waits for the merchant to activate it. |
 
-A theme that requires the module does not activate it either. One exception: a module listed under `<required>` by a module that a theme brings and activates is activated with it, one level deep, whatever it declares. A module declared `0` that a theme brings activates none of its own required modules. An update never rewrites the state a merchant chose.
+A theme that requires the module does not activate it either. There is one exception. A module listed under `<required>` by a module that a theme brings and activates is activated with it, one level deep, whatever it declares. A module declared `0` that a theme brings activates none of its own required modules. An update never rewrites the state a merchant chose.
 
-Only the 2.2 descriptor format knows the element. The installers (`bin/install`, `thelia:install`, `bin/test-prepare`) check every descriptor before they create the database, and stop with a readable error on a value other than `0` or `1`, on the element placed anywhere but last, or on a descriptor still in the 2.1 format (a single `<author>` element instead of `<authors>`) that declares it.
+Only the 2.2 descriptor format knows the element. The installers (`bin/install`, `thelia:install`, `bin/test-prepare`) check every descriptor before they create the database, and stop with a readable error on a value other than `0` or `1`, on the element placed anywhere but last, or on a descriptor that declares it while still in the 2.1 format, with a single `<author>` element instead of `<authors>`.
 
 ## Routing
 
@@ -232,10 +232,16 @@ Define routes with the `#[Route]` PHP 8 attribute directly on your controller me
 // local/modules/MyProject/Controller/Admin/MyAdminController.php
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\HttpFoundation\Response;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
 
 #[Route('/admin/module/MyProject', name: 'myproject.admin.config')]
 public function indexAction(): Response
 {
+    if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyProject', AccessManager::VIEW)) {
+        return $response;
+    }
+
     return $this->render('module-config');
 }
 
@@ -257,7 +263,7 @@ public static function getRoutePrefix(): string
 ```
 
 :::note Legacy: routing.xml
-A `Config/routing.xml` file is still loadable but no longer recommended. New modules use `#[Route]` attributes exclusively. Do not use `getAnnotationRoutePrefix()`; it is deprecated in favor of `getRoutePrefix()`.
+A `Config/routing.xml` file is still loadable but no longer recommended. New modules use `#[Route]` attributes exclusively. Do not use `getAnnotationRoutePrefix()`, which is deprecated in favor of `getRoutePrefix()`.
 :::
 
 ## Config/schema.xml
@@ -267,7 +273,7 @@ Propel database schema for your custom tables:
 ```xml
 <!-- local/modules/MyProject/Config/schema.xml -->
 <?xml version="1.0" encoding="UTF-8"?>
-<database defaultIdMethod="native" name="thelia"
+<database defaultIdMethod="native" name="TheliaMain"
           namespace="MyProject\Model">
 
     <table name="my_project_data" namespace="MyProject\Model">
@@ -295,6 +301,9 @@ Propel database schema for your custom tables:
             <parameter name="i18n_columns" value="title, description"/>
         </behavior>
     </table>
+
+    <!-- Lets your foreign keys reference the core tables, such as product -->
+    <external-schema filename="local/config/schema.xml" referenceOnly="true"/>
 </database>
 ```
 
@@ -306,7 +315,7 @@ php Thelia module:generate:sql MyProject
 ```
 
 :::caution Propel is not Doctrine
-There is no `EntityManager` and no `flush()`. Each `->save()` persists immediately. Respect the native Propel types: use `string` for `decimal` columns and `int` (`0`/`1`) for `tinyint`/`BOOLEAN` setters. Passing PHP booleans will raise a `TypeError`.
+There is no `EntityManager` and no `flush()`. Each `->save()` persists immediately. Respect the native Propel types: a `DECIMAL` setter takes a `string` and a `TINYINT` setter takes an `int` (`0`/`1`), so passing a PHP boolean to it raises a `TypeError` under strict types. A `BOOLEAN` column accepts a boolean.
 :::
 
 ## composer.json
@@ -337,7 +346,7 @@ For distributing your module:
 
 ### Api/Resource/
 
-API Platform resources expose your data through REST endpoints. Any class carrying the `#[ApiResource]` attribute under `Api/Resource/` is discovered automatically: the core adds every activated module's `Api/Resource` directory to `api_platform.mapping.paths`, and API Platform scans it. This is independent of `configureServices()`:
+API Platform resources expose your data through REST endpoints. Any class carrying the `#[ApiResource]` attribute under `Api/Resource/` is discovered automatically. The core adds every activated module's `Api/Resource` directory to `api_platform.mapping.paths`, and API Platform scans it. This is independent of `configureServices()`.
 
 ```php
 // local/modules/MyProject/Api/Resource/MyResource.php
@@ -364,8 +373,32 @@ class MyResource implements PropelResourceInterface
 {
     use PropelResourceTrait;
 
-    public ?int $id = null;
-    public string $name;
+    protected ?int $id = null;
+    protected ?string $customField = null;
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function setId(?int $id): self
+    {
+        $this->id = $id;
+
+        return $this;
+    }
+
+    public function getCustomField(): ?string
+    {
+        return $this->customField;
+    }
+
+    public function setCustomField(?string $customField): self
+    {
+        $this->customField = $customField;
+
+        return $this;
+    }
 
     public static function getPropelRelatedTableMap(): ?TableMap
     {
@@ -373,6 +406,8 @@ class MyResource implements PropelResourceInterface
     }
 }
 ```
+
+The core fills a property from the getter of the same name on the Propel model, through the setter of the resource. A property without a setter stays empty.
 
 See [API Resources](../api/resources.md) for complete documentation.
 
@@ -400,7 +435,12 @@ class ProductCustomField implements ResourceAddonInterface
     #[Groups([Product::GROUP_ADMIN_READ, Product::GROUP_FRONT_READ])]
     public ?string $customField = null;
 
-    // Implementation...
+    public static function getResourceParent(): string
+    {
+        return Product::class;
+    }
+
+    // extendQuery(), buildFromModel(), doSave() and doDelete() depend on where the value is stored
 }
 ```
 
@@ -426,7 +466,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent(
     name: 'MyProject:MyComponent',
-    template: '@MyProject/live-component/my-component.html.twig'
+    template: '@MyProjectModule/frontOffice/flexy/live-component/my-component.html.twig'
 )]
 final class MyComponent
 {
@@ -439,13 +479,47 @@ final class MyComponent
 }
 ```
 
+The Twig namespace of a module is its code followed by `Module`, and it points to its `templates/` directory.
+
 See [LiveComponents](../front-office/live-components.md) for complete documentation.
+
+## Cart line supplements
+
+Added in Thelia 3.5. A module that sells a paid option on a product, such as an engraving, adds its price to the cart line by implementing `Thelia\Domain\Cart\Service\CartLineSupplementProviderInterface`. The service is picked up by autoconfiguration.
+
+```php
+use Thelia\Domain\Cart\Service\CartLineSupplementProviderInterface;
+use Thelia\Model\Currency;
+use Thelia\Model\Customer;
+
+final readonly class EngravingSupplement implements CartLineSupplementProviderInterface
+{
+    public function __construct(private EngravingRepository $engravings) {}
+
+    public function supplementsOf(array $lines, Currency $currency, ?Customer $customer): array
+    {
+        $supplements = [];
+
+        foreach ($lines as $key => $pricedLine) {
+            $price = $this->engravings->untaxedPriceOf($pricedLine->line, $currency);
+
+            if (null !== $price) {
+                $supplements[$key] = $price;
+            }
+        }
+
+        return $supplements;
+    }
+}
+```
+
+`EngravingRepository` is a service of your own module. The method receives all the lines of a pricing at once, as `PricedCartLine` objects, and returns the untaxed amount for one unit, in the given currency, under the key of each line concerned. It is also called to compare prices, so it only reads. A line not saved yet has no id and is asked about again once saved.
 
 ## Hooks
 
 ### Hook/
 
-Hooks inject content into front-office and back-office templates. A hook extends `Thelia\Core\Hook\BaseHook` and exposes a static `getSubscribedHooks()` method. The core's `RegisterHookListenersPass` calls `method_exists($class, 'getSubscribedHooks')` and wires one event listener per subscribed hook. There is no XML and no `config.xml` `<hooks>` block.
+Hooks inject content into templates. The Flexy front office declares [theme hooks](../front-office/theme-hooks.md) instead, so the hooks described here mainly serve the back office. A hook extends `Thelia\Core\Hook\BaseHook` and exposes a static `getSubscribedHooks()` method. The core's `RegisterHookListenersPass` calls `method_exists($class, 'getSubscribedHooks')` and wires one event listener per subscribed hook. There is no XML and no `config.xml` `<hooks>` block.
 
 ```php
 // local/modules/MyProject/Hook/BackHook.php
@@ -493,7 +567,7 @@ class BackHook extends BaseHook
 - `getCustomer()`, `getCart()`, `getOrder()`, `getCurrency()`, `getLang()` read the current session context.
 
 :::caution There is no `getRouteUrl()` on BaseHook
-`BaseHook` does not expose a route-generation helper. To build a URL inside a hook, inject the router or use `Thelia\Tools\URL` instead. Do not call `$this->getRouteUrl(...)`; the method does not exist.
+`BaseHook` does not expose a route-generation helper. To build a URL inside a hook, inject the router or use `Thelia\Tools\URL` instead. Do not call `$this->getRouteUrl(...)`, which does not exist.
 :::
 
 The bundled modules use this exact pattern, for example `CustomerFamily\Hook\ProductModuleHook` (subscribes to `product.tab-content`) and `SEOne\Hook\ConfigurationHook` (subscribes to `module.configuration`).
