@@ -8,8 +8,8 @@ sidebar_position: 2
 Thelia's form system is built on Symfony Forms. It handles validation, CSRF protection, and template rendering.
 
 :::info Context-specific documentation
-- **Front-Office Forms**: See [Front-Office Forms](/docs/front-office/forms) for LiveComponent-based forms with Twig
-- **Back-Office Forms**: See [Back-Office Development](/docs/back-office) for Twig form rendering
+- **Front-Office Forms**: See [Front-Office Forms](../front-office/forms.md) for LiveComponent-based forms with Twig
+- **Back-Office Forms**: See [Back-Office Development](../back-office/index.md) for Twig form rendering
 :::
 
 ## Creating a form
@@ -38,7 +38,7 @@ class MyForm extends BaseForm
                 'label' => 'Title',
                 'constraints' => [
                     new Constraints\NotBlank(),
-                    new Constraints\Length(['min' => 3, 'max' => 255]),
+                    new Constraints\Length(min: 3, max: 255),
                 ],
             ])
             ->add('quantity', IntegerType::class, [
@@ -78,7 +78,7 @@ $this->formBuilder
     ->add('quantity', IntegerType::class, [
         'constraints' => [
             new Constraints\NotBlank(),
-            new Constraints\Range(['min' => 1, 'max' => 100]),
+            new Constraints\Range(min: 1, max: 100),
         ],
     ]);
 ```
@@ -187,9 +187,9 @@ Forms include CSRF protection by default. Always include hidden fields in your t
 
 ### Session-bound or stateless tokens
 
-By default a `BaseForm` token is bound to the visitor's session: it is generated once, stored in the session and compared on submit. This is the right choice for forms that are always rendered fresh (account pages, checkout steps).
+By default a `BaseForm` token is bound to the visitor's session. It is generated once, stored in the session and compared on submit. This is the right choice for forms that are always rendered fresh (account pages, checkout steps).
 
-A form rendered inside a **cache** must not use a session token: a Turbo Drive snapshot, a Varnish page cache, a Twig fragment cache or an ESI block will replay a token that belongs to another session, and the submit fails with `The CSRF token is invalid`. For those forms, switch to Symfony's stateless validation, which checks the request origin (`Sec-Fetch-Site`, `Origin` or `Referer`) instead of a stored value. A stateless form renders a constant token, so the cached HTML stays valid for every visitor.
+A form rendered inside a **cache** must not use a session token, because a Turbo Drive snapshot, a Varnish page cache, a Twig fragment cache or an ESI block will replay a token that belongs to another session, and the submit fails with `The CSRF token is invalid`. For those forms, switch to Symfony's stateless validation, which checks the request origin (`Sec-Fetch-Site`, `Origin` or `Referer`) instead of a stored value. A stateless form renders a constant token, so the cached HTML stays valid for every visitor.
 
 Two ways to opt in:
 
@@ -212,10 +212,10 @@ Two ways to opt in:
               - thelia_coupon_code
   ```
 
-Session-bound tokens stay the default. `'csrf_protection' => false` still disables the protection entirely; prefer a stateless id over disabling it.
+Session-bound tokens stay the default. `'csrf_protection' => false` still disables the protection entirely, but prefer a stateless id over disabling it.
 
 ## Next steps
 
-- [Front-Office Forms](/docs/front-office/forms) - LiveComponent forms with real-time validation
-- [Back-Office Development](/docs/back-office) - Twig form rendering
-- [Events](/docs/reference/events) - Form-related events
+- [Front-Office Forms](../front-office/forms.md) - LiveComponent forms with real-time validation
+- [Back-Office Development](../back-office/index.md) - Twig form rendering
+- [Events](./events.md) - Form-related events

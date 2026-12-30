@@ -13,8 +13,8 @@ A period is sent once. The recipients a send failed for are kept and tried again
 the next runs, three tries in all over a period. A report that is being sent by another run is skipped, and the command says so.
 
 The command ends with `1` when a report could not be sent to everyone, so that a scheduler can
-alert. Its output holds ids and counts only: no amount, name or address, because a scheduler such as
-WebScheduler stores what a command prints.
+alert. Its output holds ids and counts only, with no amount, name or address, because a
+scheduler such as WebScheduler stores what a command prints.
 
 ## Usage
 ```shell
