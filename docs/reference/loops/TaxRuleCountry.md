@@ -2,12 +2,7 @@
 title: Tax Rule Country
 ---
 
-The tax rule country loop lists the taxes of a tax rule for a country.
-
-:::caution
-This loop returns no usable result in this version. To list the taxes of a tax rule for a country, use the [tax loop](./Tax) with its `tax_rule` and `country` arguments.
-:::
-
+The tax rule country loop lists the taxes of a tax rule for a country or a state, or the countries and states this rule taxes in the same way.  
 `{loop type="tax_rule_country" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments {#tax-arguments}
@@ -16,6 +11,7 @@ This loop returns no usable result in this version. To list the taxes of a tax r
 |-----------|:-------------------------------------------------------------------|:-------:|:----------------|
 | ask       | to choose the [function provided by the loop](#ask-expected-value) | taxes   | ask="countries" |
 | country * | the country where the tax applies                                  | null    | country="14"    |
+| state     | the state where the tax applies. Without it, the loop reads the taxes set for the whole country | null    | state="12"      |
 | tax_rule* | the tax rule                                                       | null    | tax_rule="2"    |
 
 Plus the [global arguments](./global_arguments)
@@ -40,5 +36,5 @@ Plus the [global outputs](./global_outputs)
 
 | Value         | Description                                                                                        |
 |:--------------|----------------------------------------------------------------------------------------------------|
-| countries     | list all country/state having the same taxes configuration (same tax rule, same taxes, same order) |
+| countries     | list the countries and states this rule taxes like the one asked, that one included. Only `$TAX_RULE`, `$COUNTRY` and `$STATE` are set |
 | taxes         | list taxes for this tax rule and country/state                                                     |

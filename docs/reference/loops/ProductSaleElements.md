@@ -88,7 +88,7 @@ I want to display all the product sale elements of the current product and all t
 | created         | created_reverse  | creation date        |
 | min_price       | max_price        | price                |
 | new             |                  | new products first   |
-| position        |                  | position             |
+| position        | position-reverse | position             |
 | promo           |                  | promo products first |
 | quantity        | quantity_reverse | quantity             |
 | random          |                  | pseudo-random        |

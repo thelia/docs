@@ -11,8 +11,8 @@ The associated content loop lists the contents associated with a product or a ca
 | --------------------------------------- |:-------------------------------------------------------------------------------------------------------------------------------| :----------------: | :--------------------------|
 | all [content loop](./Content) arguments |                                                                                                                                |                    | exclude_folder="1,2,9"     |
 | category \*\*                           | A single category id.                                                                                                          |                    | category="5"               |
-| exclude_category                        | A single or a list of category ids. If a content is in multiple categories which are not all excluded it will not be excluded. |                    | exclude_category="5"       |
-| exclude_product                         | A single or a list of product ids. If a content is in multiple products which are not all excluded it will not be excluded.    |                    | exclude_product="5"        |
+| exclude_category                        | A single or a list of category ids. The contents associated with one of them are left out.                                     |                    | exclude_category="5"       |
+| exclude_product                         | A single or a list of product ids. The contents associated with one of them are left out.                                      |                    | exclude_product="5"        |
 | order                                   | A list of values <br/> [Expected values](#ass-content-order-possible-values)                                                   | associated_content | order="associated_content" |
 | product \*\*                            | A single product id.                                                                                                           |                    | product="2"                |
 
