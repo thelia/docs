@@ -136,6 +136,7 @@ back-office, on the customer sheet, and both call the modules that declare perso
 | Command | Description |
 | --- | --- |
 | `template:set` | Set the active front-office, back-office, e-mail or PDF template. |
+| [`mail:check-messages`](./mail_check_messages.md) | List the messages edited in the back office that the store refuses to render. |
 | [`mail:render`](./mail_render.md) | Render a mail message to a file without sending it (preview or template work). |
 | [`pdf:render`](./pdf_render.md) | Render an order PDF (invoice or delivery) to a file without the HTTP flow. |
 | [`i18n:prune-overrides`](./i18n_prune_overrides.md) | List or remove local translation overrides whose base string no longer exists. |

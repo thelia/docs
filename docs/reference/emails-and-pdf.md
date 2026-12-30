@@ -74,6 +74,38 @@ The text body is a flat Twig file with no HTML. It is **not** auto-escaped, so t
 
 The `order_shipped` e-mail receives a `parcels` variable (3.5): the carrier, tracking number and link of each parcel. It is always passed, and empty when there are fewer than two parcels.
 
+### Messages edited in the back office
+
+A subject or a body typed in the back office is stored in the database, and its author is not always the developer of the store. Since TwigEngine 1.1.8, such a text uses an allow list of Twig tags, filters, functions and objects. The files of the e-mail theme are not concerned and keep everything.
+
+A stored text can use the conditions and the loops of Twig, the usual filters, `loop`, `loopCount`, `config`, `format_money`, `format_date`, `format_address`, `path` and `url`. It cannot use `include`, `extends`, `hook`, the `app` variable, the `trans` tag, nor the functions and filters of a module. The `trans` filter still works. `config` refuses the settings marked as protected, except the name and the contact details of the store.
+
+A message that uses something else is not sent, and the log says what to change. List these messages with [`mail:check-messages`](./cli/mail_check_messages.md), then move the text to a file of the e-mail theme, or allow what it needs with a service of the project:
+
+```php
+use TwigEngine\Template\Security\InlineTemplateAllowanceInterface;
+
+final class MessageAllowance implements InlineTemplateAllowanceInterface
+{
+    public function getAllowedFunctions(): iterable
+    {
+        return ['my_function'];
+    }
+
+    public function getAllowedFilters(): iterable
+    {
+        return [];
+    }
+
+    public function getAllowedClasses(): iterable
+    {
+        return [];
+    }
+}
+```
+
+The preview and the test e-mail ask for the rights on the data the message shows. An e-mail that is really sent does not check the rights of its author.
+
 ### Parser selection by file extension
 
 The mailer renders through the `ParserResolver`, which picks a parser by asking each one whether it supports the template path and name. `TwigParser` (priority 10) claims `.html.twig` / `.txt.twig`; the legacy `SmartyParser` (priority 0) claimed `.html` / `.tpl`. Because the choice is made per file, a Twig theme and a Smarty theme can coexist during a migration without touching the core.
