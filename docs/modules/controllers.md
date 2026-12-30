@@ -230,7 +230,7 @@ return $this->generateRedirectFromRoute(
 Admin controllers render back-office pages through the active back-office template (the `default-twig` bundle). Permission checks are **not** automatic, so call `checkAuth()` in each action that modifies data or exposes restricted resources.
 
 :::caution The `/admin` prefix protects nothing
-The core asks for a signed-in administrator only before a method of a controller that extends `BaseAdminController`. Any other controller on a `/admin/...` route is open to every visitor until it checks the right itself. So is a `BaseAdminController` reduced to an `__invoke()` method, but its `checkAuth()` call refuses that visitor too.
+The core asks for a signed-in administrator only before a controller that extends `BaseAdminController`, whether the route calls a method or `__invoke()`. Any other controller on a `/admin/...` route is open to every visitor until it checks the right itself. A route of a `BaseAdminController` that has to stay open to visitors sets the default `not-logged` to `'1'`.
 :::
 
 A controller that does not extend `BaseAdminController` checks the right with the `AdminAccessChecker` service of the `default-twig` bundle. It sends a visitor to the login page and answers 403 to an administrator who lacks the right:

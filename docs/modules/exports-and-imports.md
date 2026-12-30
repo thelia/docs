@@ -186,7 +186,7 @@ The right to run exports does not cover everything. These interfaces narrow a fi
 | `PurchasePriceScopedExportInterface` | Says whether the cost columns may be written | 3.5 |
 | `FilterableExportInterface` | Receives the filters of the screen the export is launched from | 3.5 |
 
-Implement `AdminScopedImportInterface` together with `ResourceRestrictedImportInterface`, as in the example, so that the import knows the administrator who launched it. The command line is not restricted.
+`ResourceRestrictedImportInterface` is enough for the right to be checked, against the administrator who launched the import. Add `AdminScopedImportInterface`, as in the example, when the import itself needs to know that administrator. The command line is not restricted.
 
 Thelia applies the two `ResourceRestricted` interfaces and `ShopWideExportInterface` by itself. The others only hand you a value, so `getData()` has to apply it. For `SaleUnitScopedExportInterface`, `null` means no restriction and an empty list means no order at all.
 

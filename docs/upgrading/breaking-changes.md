@@ -32,6 +32,8 @@ These changes ship in a minor release, which departs from the [compatibility pro
 ### Behaviors a module may rely on
 
 - `ReferenceQuantity::$quantity`, `QuickOrderLine::$quantity` and the column `customer_list_item.quantity` are decimals. Compare them with `QuantityScale::isTheSameQuantity()`.
+- A module that creates an attribute or a feature with `AttributeCreateEvent` or `FeatureCreateEvent` and wants it in every product template calls `setAddToAllTemplates(true)`. Without this call, it joins none.
+- A controller with an `__invoke()` method that extends `BaseAdminController` needs a signed-in administrator. Set the route default `not-logged` to `'1'` when it has to stay open.
 - `remember_me_token` and `password_renew_token` hold a fingerprint. Code that writes them writes `TokenFingerprint::of($token)`.
 - A coupon code may name the promotions of several sale units. Look one up with `CouponQuery::findOneByCodeForSaleUnit()` or `FacadeInterface::findOneCouponByCode()`.
 - `ORDER_GET_STOCK_UPDATE_OPERATION_ON_ORDER_STATUS_CHANGE` also runs for the simulations of the back office. A listener checks `isSimulation()` and writes nothing then.

@@ -156,7 +156,7 @@ The classes marked as deprecated since 2.4 have a counterpart of the same name i
 | `ATTRIBUTE_ADD_TO_ALL_TEMPLATES` | `action.addAttributeToAllTemplate` | `AttributeEvent` |
 
 - `AttributeEvent($attribute)`: `hasAttribute()`, `getAttribute()`. Deprecated since 2.4
-- `AttributeCreateEvent($attribute)`: `getLocale()`, `getTitle()`, `getAddToAllTemplates()`, plus `AttributeEvent`
+- `AttributeCreateEvent($attribute)`: `getLocale()`, `getTitle()`, `getAddToAllTemplates()`, plus `AttributeEvent`. The attribute joins every product template only after `setAddToAllTemplates(true)`
 - `AttributeUpdateEvent($attributeId)`: `getAttributeId()`, `getDescription()`, `getChapo()`, `getPostscriptum()`, plus `AttributeCreateEvent`
 - `AttributeDeleteEvent($attributeId)`: `getAttributeId()`, plus `AttributeEvent`
 
@@ -556,7 +556,7 @@ The classes marked as deprecated since 2.4 have a counterpart of the same name i
 | `FEATURE_ADD_TO_ALL_TEMPLATES` | `action.addFeatureToAllTemplate` | `FeatureEvent` |
 
 - `FeatureEvent($feature)`: `hasFeature()`, `getFeature()`. Deprecated since 2.4
-- `FeatureCreateEvent($feature)`: `getLocale()`, `getTitle()`, `getAddToAllTemplates()`, plus `FeatureEvent`
+- `FeatureCreateEvent($feature)`: `getLocale()`, `getTitle()`, `getAddToAllTemplates()`, plus `FeatureEvent`. The feature joins every product template only after `setAddToAllTemplates(true)`
 - `FeatureUpdateEvent($feature_id)`: `getFeatureId()`, `getDescription()`, `getChapo()`, `getPostscriptum()`, plus `FeatureCreateEvent`
 - `FeatureDeleteEvent($feature_id)`: `getFeatureId()`, plus `FeatureEvent`
 
@@ -683,7 +683,7 @@ The name of the form is added to the constant, so listen to `TheliaEvents::FORM_
 | `IMPORT_FINISHED` | `import.finished` | `ImportEvent` |
 | `IMPORT_SUCCESS` | `import.success` | `ImportEvent` |
 
-- `ImportEvent($import, $serializer)`: `getImport()`, `getSerializer()`, `getErrors()`, `getErrorMessages()`, `addError()`
+- `ImportEvent($import, $serializer, $admin)`: `getImport()`, `getSerializer()`, `getAdmin()`, `getErrors()`, `getErrorMessages()`, `addError()`
 
 ### Lang
 
@@ -1105,7 +1105,7 @@ The cart is kept after the order is placed and is consumed when an order that na
 - `QuoteCounteredEvent($quote, $revisionNumber)`: same as `QuoteEvent`
 - `QuoteAcceptedEvent($quote, $revisionNumber)`: same as `QuoteEvent`
 - `QuoteRejectedEvent($quote, $revisionNumber)`: same as `QuoteEvent`
-- `QuoteExtendedEvent($quote, $revisionNumber)`: same as `QuoteEvent`
+- `QuoteExtendedEvent($quote, $revisionNumber, $wasExpired)`: `wasExpired()`, plus `QuoteEvent`
 - `QuoteRemindedEvent($quote, $revisionNumber)`: same as `QuoteEvent`
 - `QuoteExpiredEvent($quote, $revisionNumber)`: same as `QuoteEvent`
 - `QuoteOrderedEvent($quote, $revisionNumber)`: same as `QuoteEvent`
