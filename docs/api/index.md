@@ -102,7 +102,7 @@ See [Serialization Groups](./serialization-groups.md) for details.
 Filter, sort, and search API collections:
 
 ```http
-GET /api/front/products?visible=true&brand.id=5&order[position]=asc
+GET /api/front/products?brand.id=5&order[position]=asc
 ```
 
 See [Filters](./filters.md) for available filters.
@@ -126,7 +126,7 @@ DELETE /api/admin/products/{id}      # Delete product
 Routes for public consumption. The catalogue ones are read-only, while the cart, account and checkout routes also write:
 
 ```
-GET    /api/front/products           # List products (?visible=true for the ones online)
+GET    /api/front/products           # List the products that are online
 GET    /api/front/products/{id}      # Get single product
 ```
 

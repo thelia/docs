@@ -40,6 +40,8 @@ These changes ship in a minor release, which departs from the [compatibility pro
 - `getAllDeliveryData()` and `clearDeliveryData()` now read the session, so the data a delivery module stores there is erased once the order is placed.
 - A payment module that does not support payment retries writes its provider reference in `order.transaction_ref`. Otherwise it can be asked to charge twice for an unpaid order the shop edited.
 - The front API can answer `3` in `outOfStockPolicy`, for an article ordered from the supplier at each sale. A theme that tells an article sold without limit by comparing the value with `1` accepts `3` too.
+- `/api/front` serves the products, categories and brands that are online. An offline one answers 404. `resources()` does not change.
+- The `customer`, `address` and `order` loops return no row when nobody is signed in and the template does not say whose rows it wants. Pass `current="false"` to `customer`, `customer="*"` or a customer id to `order`, and a customer id to `address`.
 
 ### Translations and PDF themes
 

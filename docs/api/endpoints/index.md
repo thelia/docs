@@ -406,7 +406,7 @@ The back office and the API share these guards, so neither a double click nor a 
 ### Collection request
 
 ```http
-GET /api/front/products?visible=true&itemsPerPage=20&page=1
+GET /api/front/products?itemsPerPage=20&page=1
 Accept: application/ld+json
 ```
 

@@ -12,7 +12,7 @@ Thelia's API supports filtering, sorting, and pagination through API Platform's 
 Filters are applied via query parameters:
 
 ```http
-GET /api/front/products?visible=true&brand.id=5&order[position]=asc&page=2&itemsPerPage=20
+GET /api/front/products?brand.id=5&order[position]=asc&page=2&itemsPerPage=20
 ```
 
 ## Available filters
@@ -335,7 +335,7 @@ For pagination with total item count, use `DataAccessService` with `'jsonld'` fo
 Filters can be combined:
 
 ```http
-GET /api/front/products?visible=true&productCategories.category.id=5&productSaleElements.promo=true&productSaleElements.productPrices.price[gte]=10&productSaleElements.productPrices.price[lte]=100&order[position]=asc&itemsPerPage=20
+GET /api/front/products?productCategories.category.id=5&productSaleElements.promo=true&productSaleElements.productPrices.price[gte]=10&productSaleElements.productPrices.price[lte]=100&order[position]=asc&itemsPerPage=20
 ```
 
 In Twig:

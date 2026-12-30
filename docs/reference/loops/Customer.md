@@ -9,7 +9,7 @@ The customer loop displays customer information.
 
 | Argument            | Description                                                                                                                                           | Default  | Example                               |
 |---------------------|:------------------------------------------------------------------------------------------------------------------------------------------------------|:--------:|:--------------------------------------|
-| current             | A boolean value. If true, only the logged-in customer is returned. Set it to false to list other customers, for example with the `sponsor` parameter. | true     | current="false"                       |
+| current             | A boolean value. If true, only the logged-in customer is returned. Set it to false to list other customers, for example with the `sponsor` parameter. The loop returns nothing when it is true and nobody is signed in. | true     | current="false"                       |
 | newsletter          | A boolean value, or `*`. Keeps the customers subscribed to the newsletter, or the others.                                                             | *        | newsletter="true"                     |
 | id                  | A single or a list of customer ids.                                                                                                                   |          | id="2", id="1,4,7"                    |
 | customer_group      | A single or a list of customer group ids.                                                                                                             |          | customer_group="1,2"                  |

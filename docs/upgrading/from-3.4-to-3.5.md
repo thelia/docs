@@ -75,6 +75,7 @@ The first two do nothing until you save a schedule or a delay in their settings.
 
 - **Passwords.** A new customer password needs 12 characters, a lowercase letter, an uppercase letter, a digit and a special character. Existing passwords still sign in. A shop that already set `password.length` keeps its minimum length. Correct the help text of a child theme that states the old rule.
 - **Product page.** Flexy no longer promises free delivery, shipping within 24 hours or 30-day returns. It shows the delivery and payment methods of the shop and its return delay. A child theme that overrides the page keeps its own text, so check what it promises.
+- **Loops of the current customer.** The `customer`, `address` and `order` loops return no row when nobody is signed in and the template does not say whose rows it wants. Check your own e-mail, PDF and back-office templates, which have no signed-in customer. The [breaking changes](./breaking-changes.md#behaviors-a-module-may-rely-on) give the arguments to pass.
 - **Search log.** The searches of the shop are kept for 90 days, without the customer. Set `search_log_enabled` to 0 to turn the log off.
 
 ## API clients
@@ -90,6 +91,7 @@ What a client has to send or hold:
 
 What answers another status:
 
+- An offline product, category or brand answers 404 on `/api/front`, and the lists leave it out. If your application lists the products of an offline category, put this category online or read it through the admin API from your server. If it shows past orders, take the title and the price from the order line.
 - Another customer's order or address answers 404 instead of 403 on `/api/front/account/orders/{id}` and `/api/front/account/addresses/{id}`. Deleting the default address answers 409.
 - A status change refused for lack of stock answers 409 instead of 500 on `PATCH /api/admin/orders/{id}`.
 - `POST /api/admin/order_statutes` ignores `protectedStatus`. It answers 422 to an unknown `equivalentCode`, and to an empty or used code.
