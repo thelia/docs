@@ -95,15 +95,9 @@ framework:
 ```
 
 This rewrites `asset()`, the importmap, the `modulepreload` tags and the `Link` header. The
-`Access-Control-Allow-Origin` header of step 1 is then mandatory. Without it the browser blocks
-every theme script (`... has been blocked by CORS policy`).
-
-:::warning The default back office theme breaks
-The `default-twig` theme loads its entry script from the CDN
-domain but keeps its importmap on the shop domain, so the browser requests
-`/assets/frontOffice/flexy/backoffice/bootstrap.js` (404) and the back office loses its
-JavaScript. Do not set `ASSETS_CDN_URL` with this theme. Use the recommended setup.
-:::
+`Access-Control-Allow-Origin` header of step 1 is then mandatory, and the CDN must send it with the
+files. Without it the browser blocks every theme script, on the storefront and in the back office
+(`... has been blocked by CORS policy`).
 
 **Catalogue images**, `config/packages/liip_imagine_cdn.yaml`:
 
