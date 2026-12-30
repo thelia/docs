@@ -29,7 +29,7 @@ An automatic promotion is a coupon with no code, so `coupon.code` is nullable fr
 kept only when it is enabled, inside its date window, and within the per-customer usage limit,
 then joins the coupons the shopper entered before the [stacking rules](#priority-and-stacking) apply.
 
-Since the promotion has no code, the shopper never sees one: the cart shows the public title
+Since the promotion has no code, the cart shows the public title
 the merchant wrote.
 
 ### Configuring one
@@ -52,9 +52,9 @@ away from, a given carrier.
 | `product` | A quantity of the products listed in `trigger_ids`. |
 | `category` | A quantity taken from the categories listed in `trigger_ids`. |
 | `selection` | A quantity taken from a selection of products, also listed in `trigger_ids`. |
-| `cart` | The whole cart. `trigger_ids` stays empty: the cart names nothing. |
+| `cart` | The whole cart. `trigger_ids` stays empty, as the cart names nothing. |
 
-Every scope but `cart` divides: twelve qualifying units with a triggering quantity of three
+Every scope but `cart` divides. Twelve qualifying units with a triggering quantity of three
 make four lots. The `cart` scope forms one lot at most and reads the triggering quantity as a
 floor, which is how a merchant says "one gift from a spending threshold" without seven
 articles producing seven gifts.
@@ -67,18 +67,21 @@ articles producing seven gifts.
 | `product` | The product named in `target_product_id`, added to the cart. |
 | `cheapest` | The cheapest unit of the lot. |
 
-**How much is taken off** (`discount_type` and `discount_value`): `free`, `percentage` (clamped
-to 0-100) or `amount`.
+**Offered quantity per lot** (`offered_quantity`) says how many units each lot offers. With
+`same` or `cheapest`, it stays below the triggering quantity.
+
+**How much is taken off** (`discount_type` and `discount_value`): `free`, `percentage` (above 0,
+up to 100) or `amount` (above 0).
 
 ### What the shopper sees
 
-The offered line appears in the cart, marked as offered, and cannot be edited: changing its
+The offered line appears in the cart, marked as offered, and cannot be edited. Changing its
 quantity or deleting it is refused, both through the front office and through the front API,
 because the promotion owns the line. It disappears on its own when the promotion stops
 applying.
 
 Stock is respected. The offered quantity is reduced to what is left, and a gift with nothing
-left in stock never blocks the order: the promotion is skipped and the shopper is told which
+left in stock never blocks the order. The promotion is skipped and the shopper is told which
 promotion could not be granted.
 
 ## Priority and stacking
@@ -111,7 +114,7 @@ Thelia then goes through them one by one:
 A promotion that is set aside does not use up its usage limit. Free shipping follows the same
 selection as the discount.
 
-An incompatibility works in both directions: declaring A incompatible with B also makes B
+An incompatibility works in both directions, so declaring A incompatible with B also makes B
 incompatible with A. Saving the incompatibilities locks the promotions they touch, and an edit
 that still collides with another one is refused.
 
@@ -152,7 +155,7 @@ priority `0` and no stop. A type that implements the interface directly has to a
 
 The priority cannot be read or sorted from the front API. The operations `GET
 /api/front/coupons`, `GET /api/front/coupons/{id}` and `GET /api/front/coupons/{code}/by-code`
-no longer exist: a customer enters a code through the cart, and `Thelia\Api\Resource\Coupon` is
+no longer exist. A customer enters a code through the cart, and `Thelia\Api\Resource\Coupon` is
 no longer an API resource.
 
 ## What an order keeps
@@ -181,7 +184,7 @@ the payment page while an automatic promotion expired or its gift ran out of sto
 
 A cart line that a promotion owns is flagged by `cart_item.is_offered`, with
 `cart_item.offered_by_coupon_id` naming the promotion that granted it. Anything writing to the
-cart outside the core has to leave those lines alone: the core refuses the change on the event
+cart outside the core has to leave those lines alone, as the core refuses the change on the event
 path and the voter refuses it on the API path.
 
 Promotions that could not be granted are published in the session under

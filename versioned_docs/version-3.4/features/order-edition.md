@@ -44,12 +44,12 @@ merchant saves. While the merchant types, the panel shows the totals before and 
   price. At most 50 products can be added at once.
 - A price typed on an existing line replaces the price the line was written with. The line is
   then treated as a promotional line, so totals, invoices, exports and refunds all use the new
-  price. A price of zero is allowed: it makes a free line.
+  price. A price of zero is allowed and makes a free line.
 - The taxes of a changed line are computed again for the delivery country of the order. When
   the invoice address was frozen as VAT exempt, no tax is added, and the exempted VAT amount of
   the order moves by the difference.
 - The discount typed replaces the discount of the order. It is entered with tax and cannot
-  be higher than the total of the goods: the postage does not absorb it.
+  be higher than the total of the goods, and the postage does not absorb it.
 - The postage is left alone unless the merchant types a new amount, excluding tax. The
   delivery module of the order then taxes it again for the delivery country.
 - The stock moves by the difference only, as a change of status would. An order that holds
@@ -89,7 +89,7 @@ once an edit of an order in that status is committed. Only e-mail actions run on
 The message you pick receives the variable `order_edit`, which lists what changed (`added`,
 `removed`, `quantities`, `prices`, `discount`, `postage`), as written in the order history.
 
-Core ships no message for it: write the message you want in the e-mail templates, then select it
+Core ships no message for it, so write the message you want in the e-mail templates, then select it
 in the action. See [Order Status Transitions](./order-status-transitions.md).
 
 ## For developers
@@ -99,12 +99,12 @@ in the action. See [Order Status Transitions](./order-status-transitions.md).
 | Apply an edit | `Thelia\Domain\Order\Service\OrderEditor::edit(Order $order, OrderEdit $edit): void` |
 | Preview an edit | `OrderEditor::simulate(Order $order, OrderEdit $edit): OrderEditPreview` |
 | Read the state an edit was computed on | `OrderEditor::stateOf(Order $order): string`, passed back as `OrderEdit::$expectedState` |
-| Describe an edit | `Thelia\Domain\Order\DTO\OrderEdit` and `AddedOrderLine` (sale element id, quantity, optional unit price) |
+| Describe an edit | `Thelia\Domain\Order\DTO\OrderEdit` and `AddedOrderLine` with the sale element id, the quantity and an optional unit price |
 | React to an edit | `TheliaEvents::ORDER_BEFORE_EDIT` and `ORDER_AFTER_EDIT`, with an `OrderEditEvent` |
 | Which statuses are editable | `Thelia\Domain\Order\Service\EditableOrderStatuses` |
 
 The service takes no request, so a console command can call it. It writes nothing in the
-administration log: the screen or the command that calls it does.
+administration log. The screen or the command that calls it does.
 
 ```php
 use Thelia\Domain\Order\DTO\AddedOrderLine;
@@ -117,8 +117,8 @@ $editor->edit($order, new OrderEdit(
 ));
 ```
 
-`ORDER_BEFORE_EDIT` is dispatched inside the transaction: a listener that throws stops the edit.
-`ORDER_AFTER_EDIT` is dispatched after the commit: a listener that fails is logged and the edit
+`ORDER_BEFORE_EDIT` is dispatched inside the transaction, so a listener that throws stops the edit.
+`ORDER_AFTER_EDIT` is dispatched after the commit, so a listener that fails is logged and the edit
 stands. `OrderEditEvent::getSummary()` holds what changed, and is empty before the edit is
 applied.
 
@@ -127,7 +127,7 @@ totals before and after. It writes no history and sends neither event, so a list
 an edit refuses it at `edit()` only. It still dispatches `VIRTUAL_PRODUCT_ORDER_HANDLE`, whose
 listeners must not act outside the database. It holds the row lock of the order until it ends.
 
-A line whose price was forced keeps the price it was written with: the new price goes in
+A line whose price was forced keeps the price it was written with. The new price goes in
 `promo_price` and the line is marked `was_in_promo`. Core readers that tell a promotional line
 from a plain one use the forced price. A template that reads the raw `PRICE` fields of the
 `order_product` loop without `WAS_IN_PROMO` still shows the original price.

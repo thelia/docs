@@ -6,8 +6,7 @@ sidebar_position: 2.2
 # Updating from 3.1 to 3.2
 
 This page lists what is specific to the move from Thelia 3.1 to 3.2, patch releases 3.2.1,
-3.2.2, 3.2.3, 3.2.4 and 3.2.5 included. The procedure itself (backup, Composer, database script, cache, assets, modules) is
-on [Update](./update.md); the steps below come on top of it. If you start from 3.0, apply
+3.2.2, 3.2.3, 3.2.4 and 3.2.5 included. The procedure itself (backup, Composer, database script, cache, assets, modules) is on [Update](./update.md), and the steps below come on top of it. If you start from 3.0, apply
 [Updating from 3.0 to 3.1](./from-3.0-to-3.1.md) first.
 
 ## Before you update
@@ -65,7 +64,8 @@ php Thelia module:refresh
 ### API Platform stays on 4.3
 
 The core pins API Platform to 4.3.x and conflicts with 4.4 on purpose. A project that requires
-`^4.4` cannot resolve: set the constraint back to `^4.3` in `composer.json`.
+`^4.4` cannot resolve: set the constraint back to `^4.3` in `composer.json`. Thelia 3.4.2 lifted
+this pin, so leave the constraint alone if you move straight to 3.4.2 or later.
 
 Add one setting to `config/packages/api_platform.yaml`. It removes the "multiple ApiResource
 with the same shortName" warnings:
@@ -87,39 +87,37 @@ into the translation of every active language. How a merchant uses it is describ
 [Product media](../front-office/product-media.md#one-image-file-per-language).
 
 A module that read the `file` column has to read `file` from the matching `*_image_i18n` table
-instead (`product_image_i18n`, `category_image_i18n`, and so on). Check the modules that
-export or display images; for example, GoogleShoppingXml and EasyProductManager need their
-4.0.0 versions.
+instead (`product_image_i18n`, `category_image_i18n`, and so on). Check the modules that export or
+display images. GoogleShoppingXml and EasyProductManager, for example, need their 4.0.0 versions.
 
 ### The Smarty back-office is gone
 
-The Smarty back-office is removed. The update script sets `active-admin-template` to
-`default-twig` and deactivates TheliaSmarty. A shop that still wants the Smarty back-office
-adds `thelia/backoffice-default-template` itself; that package is no longer maintained.
+The Smarty back-office is removed. The update script sets `active-admin-template` to `default-twig`
+and deactivates TheliaSmarty. A shop that still wants the Smarty back-office adds
+`thelia/backoffice-default-template` itself, but that package is no longer maintained.
 
 ### Back-office CSRF token
 
-The back-office still accepts the CSRF token in the URL, but this is deprecated and 3.3 will
-refuse it. A module that builds back-office requests sends the token in the POST body
+The back-office still accepts the CSRF token in the URL, but this is deprecated and a later
+minor release will refuse it. A module that builds back-office requests sends the token in the POST body
 instead. Toggles, position changes and deletions require the token: a request without a valid
 one answers 403.
 
 ### Themes
 
-Flexy and default-twig 1.2 are required: the 3.2 core refuses a theme older than 1.2, and the
-3.2.1 core a default-twig older than 1.2.2 (see [Patch release 3.2.1](#patch-release-321)).
+Flexy and default-twig 1.2 are required, because the 3.2 core refuses a theme older than 1.2, and
+the 3.2.1 core a default-twig older than 1.2.2 (see [Patch release 3.2.1](#patch-release-321)).
 Updating through `thelia/thelia-skeleton` brings them. If you forked Flexy 1.1:
 
-- Take over the `GuestOrderPlacedSubscriber` fix of Flexy 1.2: the core no longer raises
+- Take over the `GuestOrderPlacedSubscriber` fix of Flexy 1.2, because the core no longer raises
   `ORDER_CART_CLEAR`.
 - Your theme can now read the content slots.
 
 ### Payment modules
 
-The payment flow changed: `supportsPaymentRetry()` is a new part of the contract, the cart is
-kept until the payment completes, and the amount is checked together with the shipping cost.
-Review each payment module of the shop against
-[Payment modules](../modules/payment-modules.md).
+The payment flow changed. `supportsPaymentRetry()` is a new part of the contract, the cart is kept
+until the payment completes, and the amount is checked together with the shipping cost. Review each
+payment module of the shop against [Payment modules](../modules/payment-modules.md).
 
 ## Converting a database migrated from Thelia 2 to utf8mb4
 
@@ -169,12 +167,12 @@ php Thelia sass:build
 
 ## Patch release 3.2.1
 
-3.2.1 is a security and maintenance release of the 3.2 line, without any breaking change. It
-ships `setup/update/sql/3.2.1.sql`, which renames the tax types a shop migrated from Thelia 2
-still stores under their Thelia 2 class, declares the back-office hooks the Twig templates call,
-and records the new version. `thelia/setup` ships as 3.2.1 with this core; `thelia/config` does
-not change and stays at 3.2.0. The full notes are on the
-[GitHub release](https://github.com/thelia/thelia/releases/tag/3.2.1).
+3.2.1 is a security and maintenance release of the 3.2 line, without any breaking change. It ships
+`setup/update/sql/3.2.1.sql`, which renames the tax types a shop migrated from Thelia 2 still stores
+under their Thelia 2 class, declares the back-office hooks the Twig templates call, and records the
+new version. `thelia/setup` ships as 3.2.1 with this core, and `thelia/config` does not change and
+stays at 3.2.0. The full notes are on the [GitHub
+release](https://github.com/thelia/thelia/releases/tag/3.2.1).
 
 ```bash
 composer update thelia/thelia-skeleton --with-all-dependencies
@@ -183,8 +181,8 @@ php Thelia cache:warmup --env=prod
 ```
 
 The core refuses a back-office theme `thelia/backoffice-default-twig-template` older than 1.2.2.
-Update it to 1.2.2, and the front theme `thelia/flexy` to 1.2.1, at the same time: updating
-through `thelia/thelia-skeleton` brings both.
+Update it to 1.2.2, and the front theme `thelia/flexy` to 1.2.1, at the same time. Updating through
+`thelia/thelia-skeleton` brings both.
 
 When the web server user owns the cache of the previous release, the update script moves it
 aside instead of dying, and stops with code `8` only when it cannot even move it. See
@@ -237,10 +235,10 @@ find local/media public/cache -regextype posix-extended \
 ```
 
 The first pattern finds a server-executable extension anywhere in a file name (`report-1.php`,
-`shell.php.jpg`), among images and documents; the second finds an HTML, XML, XSL, JavaScript or
-compressed SVG document. The command only lists files. It skips the `.htaccess` the update
-writes, and it lists the links of the cache whose target is already gone. If the shop keeps its
-media or its document cache elsewhere (`document_cache_dir_from_web_root`), change the paths.
+`shell.php.jpg`), among images and documents. The second finds an HTML, XML, XSL, JavaScript or
+compressed SVG document. The command only lists files. It skips the `.htaccess` the update writes,
+and it lists the links of the cache whose target is already gone. If the shop keeps its media or its
+document cache elsewhere (`document_cache_dir_from_web_root`), change the paths.
 
 For each file listed under `local/media/`, delete the image or the document from the back
 office, on the Images or Documents tab of its product, category, content, folder or brand, so
@@ -248,13 +246,13 @@ its row goes too. Then run the command again with `-delete` in place of `-print`
 files left behind.
 
 Deleting an image or a document over the admin API removes its row and leaves its files, and
-deleting it from the back office leaves its copy under `public/cache/`. A file deleted that way
-is still served at its URL: the command lists it as well, and `-delete` removes it.
+deleting it from the back office leaves its copy under `public/cache/`. A file deleted that way is
+still served at its URL. The command lists it as well, and `-delete` removes it.
 
 ### Other fixes
 
-- A shop migrated from Thelia 2 with a fixed amount tax or a feature amount tax (eco-tax)
-  prices the products under these taxes again: `3.2.1.sql` moves them to their Thelia 3 class.
+- A shop migrated from Thelia 2 with a fixed amount tax or a feature amount tax (eco-tax) prices the
+  products under these taxes again, because `3.2.1.sql` moves them to their Thelia 3 class.
   Computing a price failed with "Recorded type ... does not exists".
 - The back-office hooks the Twig templates call, `customer.tab`, `customer.tab-content` and
   `customer-edit.actions` among them, are declared. A module subscribing to one of them was
@@ -263,19 +261,19 @@ is still served at its URL: the command lists it as well, and `-delete` removes 
 - The pickup location provider reads its search parameters (radius, address, country, module
   ids) from the filters of the operation context, so `resources()` in a front theme can pass
   them.
-- The `/file` endpoints of the front and admin API answer a browser opening the URL; they
-  answered 500 when the `Accept` header put `text/html` first.
-- The customer export writes the first and last names under their own column labels; they were
-  swapped.
+- The `/file` endpoints of the front and admin API answer a browser opening the URL. They answered
+  500 when the `Accept` header put `text/html` first.
+- The customer export writes the first and last names under their own column labels, where they used
+  to be swapped.
 
 ## Patch release 3.2.2
 
 3.2.2 is a maintenance release of the 3.2 line. It fixes coupons and automatic promotions, the
-refund of a return that carries the postage, and a reserved operation that showed to every
-visitor while it was not running. It ships `setup/update/sql/3.2.2.sql`, which changes no schema
-and records the new version. `thelia/setup` ships as 3.2.2 with this core; `thelia/config` stays
-at 3.2.0 and the themes do not change. The full notes are on the
-[GitHub release](https://github.com/thelia/thelia/releases/tag/3.2.2).
+refund of a return that carries the postage, and a reserved operation that showed to every visitor
+while it was not running. It ships `setup/update/sql/3.2.2.sql`, which changes no schema and records
+the new version. `thelia/setup` ships as 3.2.2 with this core, `thelia/config` stays at 3.2.0 and
+the themes do not change. The full notes are on the [GitHub
+release](https://github.com/thelia/thelia/releases/tag/3.2.2).
 
 ```bash
 composer update thelia/thelia-skeleton --with-all-dependencies
@@ -283,32 +281,31 @@ php local/setup/update.php
 php Thelia cache:warmup --env=prod
 ```
 
-A coupon that removes an amount or a percentage on products, categories or attribute values,
-and a free product coupon, kept only the first entry of its list when it was saved from the
-back-office, and discounted nothing. After the update it applies to that first entry only: open
-each of these coupons, select the whole list again and save it. The coupon conditions need
-nothing: the values already saved are read correctly from now on.
+A coupon that removes an amount or a percentage on products, categories or attribute values, and a
+free product coupon, kept only the first entry of its list when it was saved from the back-office,
+and discounted nothing. After the update it applies to that first entry only, so open each of these
+coupons, select the whole list again and save it. The coupon conditions need nothing, because the
+values already saved are read correctly from now on.
 
-For module developers: `getFreeShippingForCountries()` and `getFreeShippingForModules()` of a
-coupon return `CouponCountry` and `CouponModule` rows instead of arrays of plain values. In
+For module developers: `getFreeShippingForCountries()` and `getFreeShippingForModules()` of a coupon
+return `CouponCountry` and `CouponModule` rows instead of arrays of plain values. In
 `FacadeInterface`, `getDeliveryAddress()` may return `null` and
-`getNbArticlesInCartIncludeQuantity()` a float; an implementation that declares the former
-return types stays compatible.
+`getNbArticlesInCartIncludeQuantity()` a float. An implementation that declares the former return
+types stays compatible.
 
 ## Patch release 3.2.3
 
 3.2.3 is a security and maintenance release of the 3.2 line. It fixes
-[GHSA-q679-2j8v-rh79](https://github.com/thelia/thelia/security/advisories/GHSA-q679-2j8v-rh79):
-a signed-in customer updating their account through the front API could write the fields a
-module adds to the customer and reserves to the administration, such as the customer family of
-CustomerFamily, and the same request emptied their e-mail, so they could no longer sign in.
-Deleting an image or a document, in the back office or over the API, now also removes what the
-shop published to serve it (see
-[Deleting an image or a document](../front-office/product-media.md#deleting-an-image-or-a-document)).
-It ships `setup/update/sql/3.2.3.sql`, which changes no schema and records the new version.
-`thelia/setup` ships as 3.2.3 with this core; `thelia/config` stays at 3.2.0 and the themes do
-not change. The full notes are on the
-[GitHub release](https://github.com/thelia/thelia/releases/tag/3.2.3).
+[GHSA-q679-2j8v-rh79](https://github.com/thelia/thelia/security/advisories/GHSA-q679-2j8v-rh79): a
+signed-in customer updating their account through the front API could write the fields a module adds
+to the customer and reserves to the administration, such as the customer family of CustomerFamily,
+and the same request emptied their e-mail, so they could no longer sign in. Deleting an image or a
+document, in the back office or over the API, now also removes what the shop published to serve it
+(see [Deleting an image or a
+document](../front-office/product-media.md#deleting-an-image-or-a-document)). It ships
+`setup/update/sql/3.2.3.sql`, which changes no schema and records the new version. `thelia/setup`
+ships as 3.2.3 with this core, `thelia/config` stays at 3.2.0 and the themes do not change. The full
+notes are on the [GitHub release](https://github.com/thelia/thelia/releases/tag/3.2.3).
 
 ```bash
 composer update thelia/thelia-skeleton --with-all-dependencies
@@ -338,12 +335,12 @@ groups.
 ## Patch release 3.2.4
 
 3.2.4 is a security release of the 3.2 line. Coupon usage limits are now enforced on paid and
-pending orders: a coupon limited to a number of usages, overall or per customer, could be used
-more times than allowed. It ships `setup/update/sql/3.2.4.sql`, which adds the configuration
-variable `coupon_unpaid_order_hold_days` (7 by default) and records the new version. An unpaid
-order holds the coupon usages it was placed with for that many days; past the delay, or with 0,
-its usages are available to new orders again. The full notes are on the
-[GitHub release](https://github.com/thelia/thelia/releases/tag/3.2.4).
+pending orders. A coupon limited to a number of usages, overall or per customer, could be used more
+times than allowed. It ships `setup/update/sql/3.2.4.sql`, which adds the configuration variable
+`coupon_unpaid_order_hold_days` (7 by default) and records the new version. An unpaid order holds
+the coupon usages it was placed with for that many days. Past the delay, or with 0, its usages are
+available to new orders again. The full notes are on the [GitHub
+release](https://github.com/thelia/thelia/releases/tag/3.2.4).
 
 ```bash
 composer update thelia/thelia-skeleton --with-all-dependencies
@@ -354,11 +351,11 @@ php Thelia cache:warmup --env=prod
 ## Patch release 3.2.5
 
 3.2.5 is a security and maintenance release of the 3.2 line. Opening a return, on the front API or
-from the administration, can no longer take over a return line that already exists, including one
-of another customer: the request is refused with 422. The history of an order now reads in the
-order things happened. It ships `setup/update/sql/3.2.5.sql`, which changes no schema and records
-the new version. The commands are the same as for 3.2.4. The full notes are on the
-[GitHub release](https://github.com/thelia/thelia/releases/tag/3.2.5).
+from the administration, can no longer take over a return line that already exists, including one of
+another customer. The request is refused with 422. The history of an order now reads in the order
+things happened. It ships `setup/update/sql/3.2.5.sql`, which changes no schema and records the new
+version. The commands are the same as for 3.2.4. The full notes are on the [GitHub
+release](https://github.com/thelia/thelia/releases/tag/3.2.5).
 
 For module developers:
 

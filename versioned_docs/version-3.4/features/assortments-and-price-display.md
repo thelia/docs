@@ -84,7 +84,7 @@ An unknown value falls back on `visible`.
 
 ### Setting the mode
 
-The shop default is the **Display of the prices** setting in **Configuration > Store**
+The shop default is the **Display of the prices** setting in **Configuration > Store info**
 (`price_display_mode`). A product can override it. On the product page, **Display for this product**
 offers **Like the shop**, or one of the three modes.
 
@@ -111,15 +111,16 @@ shared cache.
 
 `Thelia\Domain\Pricing\PriceVisibility\PriceDisplayMode` is the enum behind the modes, with
 `showsPrice()` and `purchasable()`. `PriceVisibilityResolver` is the one place every reader of a
-price and every door of the cart ask: it answers from the mode of the product, else the one of the
+price and every door of the cart ask. It answers from the mode of the product, else the one of the
 shop. A shop where every price is visible pays no extra query.
 
 Several services take new constructor arguments with no default, after their existing ones. A
 module that extends or decorates one of them passes the new arguments:
 
-- `Thelia\Api\EventListener\EffectivePriceListener` and
-  `Thelia\Api\Service\DataAccess\ProductSaleElementsAccessService`: `PriceVisibilityResolver`, then
+- `Thelia\Api\EventListener\EffectivePriceListener`: `PriceVisibilityResolver`, then
   `PriceTierPublisher`.
+- `Thelia\Api\Service\DataAccess\ProductSaleElementsAccessService`: `PriceVisibilityResolver`,
+  `PriceTierPublisher`, then `VisitorSellableStock`.
 - `Thelia\Api\EventListener\EffectivePriceCollectionWarmer` and
   `Thelia\Api\Bridge\Propel\Filter\CustomFilters\ProductFilter\ProductPriceOrderFilter`:
   `PriceVisibilityResolver`.

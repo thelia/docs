@@ -11,7 +11,8 @@ How long each series receives fixes is on [Release cycle and support](../securit
 :::note Coming from Thelia 2?
 Thelia 3 cannot update a Thelia 2 database in place. The updater refuses any database below
 `3.0.0`, and moving a 2.x shop to 3.0 is a guided migration. Follow
-[Migrating from Thelia 2](./migrate.md).
+[Moving the data of a Thelia 2 shop](./migrate-data.md) for the database, and
+[Migrating from Thelia 2](./migrate.md) for the code of the modules and themes.
 :::
 
 ## Before you start
@@ -28,6 +29,24 @@ relies on, and a module or a template you depend on may need its own bump in
 `composer.json`.
 
 If the shop runs background workers, stop them before you start and restart them at the end, as described in [Deploying](../getting-started/background-workers.md#deploying).
+
+Close the shop to visitors before you run Composer, because the new code does not run on the old
+database until the script of [step 2](#2-update-the-database) has run. Thelia has no maintenance
+switch, so this is done in the web server. With Nginx, `return 503;` in the `server` block is
+enough.
+
+### Staying on your current series
+
+A project created from `thelia/thelia-project` accepts every later 3.x release, so a plain
+`composer update` moves the shop to the next minor as soon as it is out. To receive only the
+fixes of your series, pin the core in the `require` section of your `composer.json`, here on 3.4:
+
+```json
+"thelia/core": "~3.4.0"
+```
+
+The setup scripts and the themes follow the core. Pinning `thelia/thelia-skeleton` is not enough,
+because the skeleton accepts any later 3.x core. Remove the pin the day you want the next minor.
 
 ## 1. Update the code
 
@@ -61,19 +80,19 @@ under `local/`, so the script is at `local/setup/update.php`:
 php local/setup/update.php
 ```
 
-It starts by removing the compiled container and the generated Propel models of the release
-you are leaving, so the new schema is the one it reads. There is nothing to purge by hand
-beforehand. From 3.2, the script also purges `var/cache/<env>` and `var/propel/<env>` itself,
-accepts `-n` or `--no-interaction`, and exits with code 0 when the database is already up to
-date. It then reports the version it starts from and the one it moves to, and applies
-each database migration in order. Several versions at once are applied in a single run. The
-script offers to back the database up first and restores that backup if a migration fails; on
-a large database, take the manual `mysqldump` above instead.
+It starts by removing the compiled container and the generated Propel models of the release you are
+leaving, so the new schema is the one it reads. There is nothing to purge by hand beforehand. From
+3.2, the script also purges `var/cache/<env>` and `var/propel/<env>` itself, accepts `-n` or
+`--no-interaction`, and exits with code 0 when the database is already up to date. It then reports
+the version it starts from and the one it moves to, and applies each database migration in order.
+Several versions at once are applied in a single run. The script offers to back the database up
+first, and to restore that backup if a migration fails. On a large database, take the manual
+`mysqldump` above instead.
 
-The script writes that backup to `local/backup/update.sql`: the whole database, customers
-included. Keep it out of version control. Projects created from `thelia/thelia-project` 3.2.2
-ignore it; in an older project, add these lines to `.gitignore`, the first one for the JWT keys
-`bin/install` writes:
+The script writes that backup to `local/backup/update.sql`. It holds the whole database, customers
+included, so keep it out of version control. Projects created from `thelia/thelia-project` 3.2.2 or
+later ignore it. In an older project, add these lines to `.gitignore`, the first one for the JWT
+keys `bin/install` writes:
 
 ```
 /config/jwt/*.pem
@@ -81,18 +100,16 @@ ignore it; in an older project, add these lines to `.gitignore`, the first one f
 !/local/backup/.gitkeep
 ```
 
-The web server user often owns `var/cache/<env>` and `var/propel/<env>`. From 3.2.1, when the
-script cannot delete some of their files, it moves the directory aside
-(`var/cache/<env>.previous-…`), where nothing loads it, prints the command that deletes it as
-its owner, and goes on. When it cannot even move the directory, it stops with code `8` before
-touching the database and prints that command: run it, or run the script as the web server
-user, then start again.
+The web server user often owns `var/cache/<env>` and `var/propel/<env>`. From 3.2.1, when the script
+cannot delete some of their files, it moves the directory aside (`var/cache/<env>.previous-…`),
+where nothing loads it, prints the command that deletes it as its owner, and goes on. When it cannot
+even move the directory, it stops with code `8` before touching the database and prints that
+command. Run it, or run the script as the web server user, then start again.
 
-This does not cover a shop that keeps serving requests during the update: the web server can
-recreate `var/cache/prod` between the move and the boot, and the script then dies before
-touching the database ([#4055](https://github.com/thelia/thelia/issues/4055)). Until that is
-fixed, put the shop in maintenance or stop the web server while `update.php` runs, or run it
-as the web server user.
+A shop that keeps serving requests during the update can still stop the script, because the web
+server recreates `var/cache/prod` under its own user between the move and the boot. The script then
+exits with code `8`, the database unchanged, and prints the command that removes the directory. To
+avoid it, close the shop while `update.php` runs, or run the script as the web server user.
 
 :::danger Never run `thelia:install` on an existing shop
 That command is the initial installer, not a migration tool. It replays `thelia.sql`, which
@@ -101,9 +118,9 @@ starts by dropping every table.
 
 ## 3. Rebuild the cache
 
-Do not run `cache:clear` in production: it empties the cache without rebuilding it, and the
-first request then compiles it under load. Remove the compiled cache and the Propel runtime,
-then warm the cache back up:
+Do not run `cache:clear` in production, because it empties the cache without rebuilding it and the
+first request then compiles it under load. Remove the compiled cache and the Propel runtime, then
+warm the cache back up:
 
 ```bash
 rm -rf var/cache/prod var/propel/prod
@@ -126,8 +143,8 @@ php Thelia tailwind:build
 php Thelia sass:build
 ```
 
-The first two rebuild the front-office assets, the last one the back-office stylesheet. Skip
-any command the console does not carry: each comes from a package the corresponding template
+The first two rebuild the front-office assets, the last one the back-office stylesheet. Skip any
+command the console does not carry, because each comes from a package the corresponding template
 requires.
 
 In production, also run `php Thelia asset-map:compile`. It writes the files served from
@@ -145,7 +162,8 @@ composer update thelia/module-name
 ```
 
 Then let Thelia compare the version in `module.xml` with the one stored in the database and
-run the module's own `update()` method:
+run the module's own `update()` method. Do it even when you updated no module by hand, because
+the skeleton brings modules of its own, which step 1 may have moved:
 
 ```bash
 php Thelia module:refresh
@@ -153,16 +171,21 @@ php Thelia module:refresh
 
 Then rebuild the cache as in [step 3](#3-rebuild-the-cache), workers stopped.
 
+## Going back
+
+No script takes a database back to an earlier release. Keep the dump you took before the update
+together with the `composer.lock` it goes with, and restore both. What the shop recorded since
+the update is lost with the dump, so check the shop before you open it again.
+
 ## Notes for each version
 
-Each release can ask for something the generic procedure above does not cover: a setting to
-change, a module to bump, a behaviour that moves. Read the page for every minor version you
-cross, in order:
+Each release can ask for something the generic procedure above does not cover, such as a setting to
+change or a module to update. Read the page for every minor version you cross, in order:
 
-- [Updating from 3.0 to 3.1](./from-3.0-to-3.1.md), patch releases 3.1.1, 3.1.2, 3.1.3 and 3.1.4 included.
+- [Updating from 3.0 to 3.1](./from-3.0-to-3.1.md), patch releases 3.1.1 to 3.1.6 included.
 - [Updating from 3.1 to 3.2](./from-3.1-to-3.2.md), patch releases 3.2.1 to 3.2.5 included.
-- [Updating from 3.2 to 3.3](./from-3.2-to-3.3.md): the background jobs, the AI layer, behaviour changes and constructor changes for modules.
-- [Updating from 3.3 to 3.4](./from-3.3-to-3.4.md): a long database script, new rights to grant, scheduled tasks, new settings and the prices that change.
+- [Updating from 3.2 to 3.3](./from-3.2-to-3.3.md): the background jobs, the AI layer, behaviour changes and constructor changes for modules, patch releases 3.3.1 to 3.3.7 included.
+- [Updating from 3.3 to 3.4](./from-3.3-to-3.4.md): a long database script, new rights to grant, scheduled tasks, new settings and the prices that change, patch releases 3.4.1 to 3.4.8 included.
 
 ## Recommendations
 

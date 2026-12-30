@@ -14,10 +14,9 @@ the core.
 ## What a tag is
 
 A tag has a label, unique across the shop, and a colour. Creating one with a label already taken
-is refused, and the message names the tag standing in the way, so a merchant does not have to go
-looking for it.
+is refused, and the message names the existing tag.
 
-Tags attach through `tag_element`, which is deliberately polymorphic: it stores a tag id, an
+Tags attach through `tag_element`, which is polymorphic. It stores a tag id, an
 element key and an element id. The core only uses the `customer` element key today, and the table
 is ready for whatever else a shop tags later.
 
@@ -55,7 +54,7 @@ php Thelia tag:prune-orphans --force
 
 ## Personal data
 
-A tag is an internal marker, not something the customer told the shop, so it is deliberately
+A tag is an internal marker, not something the customer told the shop, so it is
 absent from the personal data export handed to a customer. Anonymizing a customer deletes their
 tag attachments, since the marker only makes sense against an identified person. See
 [Personal data](../security/personal-data.md).

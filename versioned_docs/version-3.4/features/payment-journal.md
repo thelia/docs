@@ -48,9 +48,9 @@ prefilled with what is left to capture. The merchant can capture all of it or a 
 
 Thelia refuses a capture before anything leaves the shop when:
 
-- the amount is not positive;
-- the amount has more decimals than the currency allows;
-- the amount is above what the authorization still holds;
+- the amount is not positive,
+- the amount has more decimals than the currency allows,
+- the amount is above what the authorization still holds,
 - the same amount was asked again within the last minute.
 
 A capture refused by the provider leaves a failed line with the provider's message. When the
@@ -80,8 +80,7 @@ module again.
 
 ### Rights
 
-Reading the journal goes with the right to read orders (`admin.order`). Taking money is a right of
-its own: `admin.order.payment-capture`, granted profile by profile. The same right is needed to:
+Reading the journal goes with the right to read orders (`admin.order`). Taking money is a right of its own, `admin.order.payment-capture`, granted profile by profile. The same right is needed to:
 
 - cancel an order whose authorization still holds an amount;
 - record by hand the outcome of a pending line.
@@ -98,7 +97,7 @@ the order already shows.
 | `POST /api/admin/orders/{orderId}/capture` with `{"amount": 50}` or `{}` | `admin.order.payment-capture` | `201` and the journal line. An empty body captures what is left. |
 
 The capture answers `409` for a repeated amount or a busy journal, `502` when the module could not
-reach its provider (the capture stays pending), and `422` for any other payment refusal. Each
+reach its provider, in which case the capture stays pending, and `422` for any other payment refusal. Each
 administrator account may ask for 10 captures a minute. Past that, the answer is `429` with a
 `Retry-After` header.
 
