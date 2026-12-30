@@ -13,14 +13,14 @@ Keep reading this section only if you maintain a Smarty template. For the Twig b
 
 ## Migrating from Smarty plugins to Twig
 
-The Twig back-office replaces the most common Smarty plugins with Twig functions and filters. Most are registered by extensions inside the `default-twig` bundle (`BackOfficeDefaultTwigBundle\Twig\*`); `path()`, `url()` and `|trans` come from Symfony's standard Twig bridge.
+The Twig back-office replaces the most common Smarty plugins with Twig functions and filters. Most are registered by extensions of the `default-twig` bundle, in the `BackOfficeDefaultTwigBundle\Twig` namespace. `path()`, `url()` and `|trans` come from Symfony's standard Twig bridge.
 
-| Smarty plugin | Twig equivalent | Provided by |
-|---|---|---|
-| `{url}` / `{token_url}` | `path()` / `url()`, and `token_url()` for CSRF-protected GET links | Symfony Twig bridge; `token_url()` from `BackOfficeUrlExtension` |
-| `{config}` | `thelia_config('key', default)` | `ConfigExtension` |
-| `{hook}` / `{hookblock}` | `safe_hook('name', {...})`, `hook_block('name', {...})`, `has_hook('name', {...})` | `HookExtension` (see [Hooks](/docs/back-office/hooks)) |
-| `{intl l="..."}` | the `\|trans` filter | Symfony translator |
+| Smarty plugin            | Twig equivalent                                                                    | Provided by                                                        |
+|--------------------------|------------------------------------------------------------------------------------|--------------------------------------------------------------------|
+| `{url}` / `{token_url}`  | `path()` / `url()`, with `assignToken()` for CSRF-protected links                  | Symfony Twig bridge; `assignToken()` from `BackOfficeUrlExtension` |
+| `{config}`               | `thelia_config('key', default)`                                                    | `ConfigExtension`                                                  |
+| `{hook}` / `{hookblock}` | `safe_hook('name', {...})`, `hook_block('name', {...})`, `has_hook('name', {...})` | `HookExtension` (see [Hooks](../../back-office/hooks.md))             |
+| `{intl l="..."}`         | the `\|trans` filter                                                               | Symfony translator                                                 |
 
 ```twig
 {# templates/backOffice/default-twig - Twig back-office #}
@@ -28,8 +28,12 @@ The Twig back-office replaces the most common Smarty plugins with Twig functions
 {# {url path="..."} → path()/url() #}
 <a href="{{ path('admin.products.default') }}">{{ 'Products'|trans }}</a>
 
-{# {token_url} → token_url() (adds the CSRF _token query parameter) #}
-<a href="{{ token_url('admin.products.delete', { product_id: product.id }) }}">{{ 'Delete'|trans }}</a>
+{# {token_url} → a POST form with assignToken() in its _token field #}
+<form method="post" action="{{ path('admin.products.delete') }}">
+    <input type="hidden" name="_token" value="{{ assignToken() }}">
+    <input type="hidden" name="product_id" value="{{ product.id }}">
+    <button type="submit">{{ 'Delete'|trans }}</button>
+</form>
 
 {# {config key="..."} → thelia_config() #}
 <title>{{ thelia_config('store_name', 'Thelia') }}</title>
@@ -47,13 +51,13 @@ The Twig back-office replaces the most common Smarty plugins with Twig functions
 ```
 
 :::note
-`token_url()` reuses the per-session CSRF token, so concurrent AJAX fragments rendered on the same page do not invalidate links already rendered. `safe_hook()` swallows listener errors (returns an empty string and logs a warning) so a faulty module hook cannot break the page. See [Hooks](/docs/back-office/hooks) for the full hook reference.
+`assignToken()` reuses the per-session CSRF token, so concurrent AJAX fragments rendered on the same page do not invalidate links already rendered. When a listener fails, `safe_hook()` returns an empty string and logs a warning, so a faulty module hook cannot break the page. See [Hooks](../../back-office/hooks.md) for the full hook reference.
 :::
 
 ## Authoring a Smarty plugin (legacy)
 
 Smarty plugins extend the Smarty template engine with custom functions, modifiers, and blocks. To create a Smarty plugin in Thelia, create a class that extends `TheliaSmarty\Template\AbstractSmartyPlugin` and implement the `getPluginDescriptors()` method.     
-A smarty plugin is described like this :
+A Smarty plugin is described like this:
 ```php
 new SmartyPluginDescriptor(
     'function',
@@ -63,13 +67,16 @@ new SmartyPluginDescriptor(
 )
 ```
 
-First parameter is the type of the plugin, more information [here](https://smarty-php.github.io/smarty/programmers/plugins.html).    
-Second parameter is the name you have to put in your templates to call your plugin.     
-Third parameter is location of the Class of your function, in general it's `$this` because you write function in the same class as the declaration.    
-Fourth parameter is the name of the function you want to call.
+The first parameter is the type of the plugin, see the [Smarty documentation](https://smarty-php.github.io/smarty/stable/api/extending/introduction/).    
+The second one is the name used in templates to call your plugin.     
+The third one is the object which holds the function, usually `$this` as the function is written in the same class.    
+The fourth one is the name of the method to call.
 
 Declaration of your plugins :
-```php 
+```php
+use TheliaSmarty\Template\AbstractSmartyPlugin;
+use TheliaSmarty\Template\SmartyPluginDescriptor;
+
 class MyProjectPlugin extends AbstractSmartyPlugin
 {
     public function getPluginDescriptors()
@@ -102,9 +109,9 @@ class MyProjectPlugin extends AbstractSmartyPlugin
 }
 ```
 
-Usage :
+Usage:
 ```smarty
-    {lower string="A String THAT need to be LOWERCASE"} // Some plugins needs params
+    {lower string="A String THAT need to be LOWERCASE"} {* Some plugins needs params *}
     
-    {bestProduct} // Other don't
+    {bestProduct} {* Other don't *}
 ```

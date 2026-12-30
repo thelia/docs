@@ -1,4 +1,4 @@
-Return information on the coupons defined during the purchase process    
+The coupon substitution returns information about the coupons used in the current purchase.    
 `{coupon attr="one_of_the_following"}`
 
 ## Attributes

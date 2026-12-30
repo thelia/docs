@@ -17,14 +17,14 @@ deletes the old ones.
 ```
 
 ## Options
- -    `--older-than=DAYS`  Age in days from which a failed job is deleted. Defaults to `30`. Takes a whole number of days, from 1 to 3650; any other value ends with the `INVALID` exit code.
+ -    `--older-than=DAYS`  Age in days from which a failed job is deleted. Defaults to `30`. Takes a whole number of days, from 1 to 3650. Any other value ends with the `INVALID` exit code.
  -    `--dry-run`  Count the jobs that would be deleted, and delete nothing.
 
 The age of a job is counted from the date it was sent to the failure transport. When `failed` is in the shop
 database, the default (`doctrine://default?queue_name=failed`), that is the `created_at` of its
 row, and the old jobs are counted or deleted in one SQL statement however many there are. With
-any other failure transport, every job is read and dated by its last `RedeliveryStamp`; a job
-that carries none is kept. The default of `--older-than` is
+any other failure transport, every job is read and dated by its last `RedeliveryStamp`, and a
+job that carries none is kept. The default of `--older-than` is
 `Thelia\Messenger\FailedMessagePurger::RETENTION_DAYS`.
 
 The `thelia` schedule runs the command every day at 04:00 when a worker consumes

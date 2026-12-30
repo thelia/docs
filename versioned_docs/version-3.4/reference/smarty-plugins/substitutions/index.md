@@ -2,5 +2,4 @@
 title: Substitutions
 ---
 
-Substitutions are Smarty plugins used to retrieve data from context.    
-It returns only one string depending on which attribute you asked for.
+Substitutions are Smarty plugins which read data from the current context. Each one returns the value of the attribute you ask for.

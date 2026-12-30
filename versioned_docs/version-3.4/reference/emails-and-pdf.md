@@ -5,7 +5,7 @@ sidebar_position: 4
 
 # Emails and PDF
 
-Thelia sends its transactional emails and generates its order documents (invoice, delivery slip) from Twig templates. Both are rendered through the same engine as the rest of the site: the `TwigParser` from the `TwigEngine` module, selected by the `ParserResolver`. There is no Smarty in the shipped email and PDF themes anymore.
+Thelia sends its transactional emails and generates its order documents (invoice, delivery slip) from Twig templates. Both are rendered through the same engine as the rest of the site: the `TwigParser` from the `TwigEngine` module, selected by the `ParserResolver`. The shipped email and PDF themes no longer use Smarty.
 
 ## Theme location
 
@@ -76,11 +76,13 @@ The text body is a flat Twig file with no HTML. It is **not** auto-escaped, so t
 
 A subject or a body typed in the back office is stored in the database, and its author is not always the developer of the store. Since TwigEngine 1.1.8, such a text uses an allow list of Twig tags, filters, functions and objects. The files of the e-mail theme are not concerned and keep everything.
 
-A stored text can use the conditions and the loops of Twig, the usual filters, `loop`, `loopCount`, `config`, `format_money`, `format_date`, `format_address`, `path` and `url`. It cannot use `include`, `extends`, `hook`, the `app` variable, the `trans` tag, nor the functions and filters of a module. The `trans` filter still works. `config` refuses the settings marked as protected, except the name and the contact details of the store.
+A stored text can use the conditions and the loops of Twig, the usual filters, `loop`, `loopCount`, `config`, `format_money`, `format_date`, `format_address`, `path` and `url`. It cannot use `include`, `extends`, `hook`, the `app` variable, the `trans` tag, nor the functions and filters of a module. The `trans` filter still works. `config` refuses the settings marked as protected, except the name and the contact details of the store. `loop` refuses the loops that read module settings, the rights of the visitor, server files or the tools of the back office.
 
 A message that uses something else is not sent, and the log says what to change. List these messages with [`mail:check-messages`](./cli/mail_check_messages.md), then move the text to a file of the e-mail theme, or allow what it needs with a service of the project:
 
 ```php
+namespace App\Mail;
+
 use TwigEngine\Template\Security\InlineTemplateAllowanceInterface;
 
 final class MessageAllowance implements InlineTemplateAllowanceInterface
@@ -106,16 +108,18 @@ The preview and the test e-mail ask for the rights on the data the message shows
 
 ### Parser selection by file extension
 
-The mailer renders through the `ParserResolver`, which picks a parser by asking each one whether it supports the template path and name. `TwigParser` (priority 10) claims `.html.twig` / `.txt.twig`; the legacy `SmartyParser` (priority 0) claimed `.html` / `.tpl`. Because the choice is made per file, a Twig theme and a Smarty theme can coexist during a migration without touching the core.
+The mailer renders through the `ParserResolver`, which picks a parser by asking each one whether it supports the template path and name. `TwigParser` (priority 10) claims `.html.twig` / `.txt.twig`, and the legacy `SmartyParser` (priority 0) claimed `.html` / `.tpl`. Because the choice is made per file, a Twig theme and a Smarty theme can coexist during a migration without touching the core.
 
 ## PDF templates
 
-The PDF theme ships one Twig file per document, `invoice.html.twig` and `delivery.html.twig`:
+The PDF theme ships one Twig file per document. `order_return.html.twig` is the return slip of a [product return](../features/order-returns.md), and `credit-note.html.twig` the document of the CreditNote module:
 
 ```
 templates/pdf/default/
 ├── invoice.html.twig
-└── delivery.html.twig
+├── delivery.html.twig
+├── order_return.html.twig
+└── credit-note.html.twig
 ```
 
 A PDF template is a normal HTML document rendered by Twig, then converted to PDF by dompdf (LGPL-2.1). It uses the same helpers as an email (`loop`, `format_money`, `format_date`, `config`, `hook`, and `|trans` with the `pdf` domain):
@@ -188,7 +192,8 @@ the same behaviour does the same.
 Changed in version 1.2.0 of the default PDF template, which requires Thelia 3.2.
 
 The invoice prints the postage tax rate computed from the order, the postage tax divided by the
-untaxed postage (`order.POSTAGE_TAX / order.POSTAGE_UNTAXED`), rounded to two decimals. A free
+untaxed postage (`order.POSTAGE_TAX / order.POSTAGE_UNTAXED`). It prints the nearest half point when that
+rate gives back the tax of the order, so 20 % and not 19.9 %, and two decimals otherwise. A free
 postage prints 0 %. Earlier versions printed a fixed rate, 20 % in most cases, whatever tax the
 order actually carried on its postage.
 

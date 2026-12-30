@@ -3,7 +3,7 @@ title: hook:clean
 ---
 
 ## Description
-Clean hooks. It deletes all hooks, then recreates them.
+Delete the module hooks so that they are recreated from the module declarations on the next container build. The positions and the active states set in the back office are restored on the recreated hooks, and the hooks removed in the back office do not come back.
 
 ## Usage
 ```shell 
@@ -15,6 +15,7 @@ hook:clean [options] [--] [<module>]
 
 ## Options
 - `-y`, `--assume-yes`      Assume to answer yes to all questions
+- `--reset-positions`       Drop the positions and states set in the back office, and restore the hooks removed there
 
 
 ## Example

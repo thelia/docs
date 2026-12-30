@@ -2,7 +2,7 @@
 title: Order product attribute combination
 ---
 
-Order product attribute combination loop lists order product attribute combinations.  
+The order product attribute combination loop lists the attribute combinations of an order line.  
 `{loop type="order_product_attribute_combination" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments {#order-arguments}

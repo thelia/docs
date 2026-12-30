@@ -4,7 +4,7 @@ title: "{intl}"
 
 Handles internationalization of strings in templates.
 
-See [Internationalization](/docs/reference/internationalization) for complete documentation.
+See [Internationalization](../internationalization.md) for complete documentation.
 
 ```smarty
 {intl l="Add to cart"}

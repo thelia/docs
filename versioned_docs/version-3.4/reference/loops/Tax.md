@@ -2,19 +2,19 @@
 title: Tax
 ---
 
-loop displaying taxes available.  
+The tax loop lists the available taxes.  
 `{loop type="tax" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments {#tax-arguments}
 
 | Argument         | Description                                                                | Default | Example                                      |
 |------------------|:---------------------------------------------------------------------------|:-------:|:---------------------------------------------|
-| country          | a country id                                                               |        | country="64"                                  |
-| exclude          | A single or list of tax ids to exclude                                     |        | exclude="2", exclude="1,4"                    |
-| exclude_tax_rule | A single or list of tax_rule ids to exclude                                |        | exclude_tax_rule="2", exclude_tax_rule="1,4"  |
-| id               | A single or list of tax ids.                                               |        | id="2", id="1,4"                              |
-| order            | A list of values see [sorting possible values](#tax-order-possible-values) | alpha  | order="id"                                    |
-| tax_rule         | A single or list of tax_rule ids                                           |        | tax_rule="2", tax_rule="1,4"                  |
+| country          | A country id. Only applied together with `tax_rule` or `exclude_tax_rule`.    |         | country="64"                                 |
+| exclude          | A single or list of tax ids to exclude                                     |         | exclude="2", exclude="1,4"                   |
+| exclude_tax_rule | A single or list of tax_rule ids to exclude. Only applied together with `country`. |         | exclude_tax_rule="2", exclude_tax_rule="1,4" |
+| id               | A single or list of tax ids.                                               |         | id="2", id="1,4"                             |
+| order            | A list of values see [sorting possible values](#tax-order-possible-values) | alpha   | order="id"                                   |
+| tax_rule         | A single or list of tax_rule ids. Only applied together with `country`.    |         | tax_rule="2", tax_rule="1,4"                 |
 
 Plus the [global arguments](./global_arguments)
 
@@ -37,7 +37,7 @@ Plus the [global outputs](./global_outputs)
 
 [Arguments](#tax-arguments)
 
-| Ascending value | Descending value | Sorted fields                                                             |
-|-----------------|------------------|:--------------------------------------------------------------------------|
-| alpha           | alpha_reverse    | Title                                                                     |
-| id              | id_reverse       | Id                                                                        |
+| Ascending value | Descending value | Sorted fields |
+|-----------------|------------------|:--------------|
+| alpha           | alpha_reverse    | title         |
+| id              | id_reverse       | id            |
