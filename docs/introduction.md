@@ -6,7 +6,7 @@ sidebar_position: 1
 
 # Thelia 3
 
-Thelia is an open-source e-commerce platform built on **PHP 8.3 and 8.4**, **Symfony 7.4 LTS**, **API Platform 4.4** (standalone), and **Propel ORM**.
+Thelia is an open-source e-commerce platform built on **PHP 8.3 to 8.5**, **Symfony 7.4 LTS**, **API Platform 4.4** (standalone), and **Propel ORM**.
 
 Version 3 introduces a modern front-office powered by Twig and Symfony UX, a full REST API, and a domain-layer architecture. The back-office has been ported to a Twig bundle (`default-twig`) on the same stack.
 
@@ -23,7 +23,7 @@ This documentation is for developers and integrators. If you run a shop and use 
 | API | API Platform 4.4 standalone (`api-platform/symfony`), JWT authentication |
 | Front-office | Twig, LiveComponents, TwigComponent, Stimulus |
 | Back-office | Twig (`default-twig` bundle), Repositories + UiComponents, Hooks |
-| Default front theme | Flexy (Tailwind CSS, ~50 components) |
+| Default front theme | Flexy, built with Tailwind CSS, more than 100 components |
 
 ## How data flows
 
@@ -69,7 +69,7 @@ The theme flags pick the front-office theme (`flexy`) and the Twig back-office b
 Compared to [Thelia 2](/docs/2.x):
 
 - Twig replaces Smarty in the front-office.
-- API Platform provides a full REST API (it was "coming soon" in v2).
+- API Platform provides a full REST API, announced as "coming soon" in v2.
 - LiveComponents enable reactive UIs without JavaScript.
 - Domain facades (Cart, Customer, Checkout) encapsulate business logic.
 - `bin/install` is a standalone installer that runs without the Symfony kernel.
@@ -92,14 +92,13 @@ The sections build on each other, from installation to reference:
 
 ## Requirements
 
-- PHP 8.3 or 8.4 with extensions: PDO_MySQL, openssl, intl, gd, curl, dom
-- MySQL 8.0+ or MariaDB 10.6+
+- PHP 8.3, 8.4 or 8.5 (8.4 or 8.5 recommended) with extensions: PDO_MySQL, openssl, intl, gd, curl, dom, fileinfo, mbstring, zip
+- MariaDB 10.11 or later (recommended), or MySQL 8.x
 - Composer 2+
 
 ## Community
 
 - [GitHub](https://github.com/thelia/thelia): source code and issues
-- [Forum](https://forum.thelia.net): community discussions
 - [Discord](https://discord.gg/YgwpYEE3y3): real-time chat
 
 Thelia is licensed under [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.en.html).

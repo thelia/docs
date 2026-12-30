@@ -19,12 +19,9 @@ Open your admin panel:
 Categories organize your products. To create one:
 
 1. Go to **Catalog > Categories**
-2. Click **Add a category**
-3. Fill in:
-   - **Title**: "Electronics"
-   - **Description**: Add a description
-   - **Visible**: Check to make it visible
-4. Click **Save**
+2. Click **Add a new category**
+3. Give it the title "Electronics" and create it
+4. On the category page, add a description, leave it online and save
 
 ### Via API
 
@@ -55,7 +52,7 @@ Authorization: Bearer {token}
 
 <nav>
     {% for category in categories %}
-        <a href="{{ path('category', {id: category.id}) }}">
+        <a href="{{ category.publicUrl }}">
             {{ category.i18ns.title }}
         </a>
     {% endfor %}
@@ -65,18 +62,15 @@ Authorization: Bearer {token}
 ## Create your first product
 
 1. Go to **Catalog > Products**
-2. Click **Add a product**
-3. Fill in the required fields:
+2. Click **Add a new product**
+3. Fill in the **Create a new product** window:
    - **Reference**: "PHONE-001"
    - **Title**: "Smartphone XYZ"
-   - **Default category**: Select "Electronics"
-   - **Tax rule**: Select appropriate tax rule
-4. Add **Sale Elements** (variations):
-   - Price
-   - Stock quantity
-   - Weight
-5. Add **Images**
-6. Click **Save**
+   - **Default category**: "Electronics"
+   - the price, the currency, the tax rule and the quantity
+4. On the product page, complete the variations in the **Prices & stock** tab (price, stock, weight)
+5. Add images in the **Images** tab
+6. Save
 
 ### Via API
 
@@ -158,14 +152,18 @@ To customize a file without modifying the original:
    mkdir -p templates/frontOffice/myTheme
    ```
 
-2. Copy the base layout:
+2. Add a `template.xml` in it that names Flexy as its parent, as shown in
+   [Inheriting from another theme](../front-office/flexy-theme/creating-theme.md#inheriting-from-another-theme).
+   The theme then inherits every file of Flexy.
+
+3. Copy the files you want to change, the base layout for instance:
    ```bash
    cp templates/frontOffice/flexy/base.html.twig templates/frontOffice/myTheme/
    ```
 
-3. Modify your copy
+4. Modify your copy
 
-4. Activate your theme:
+5. Activate your theme:
    ```bash
    php Thelia template:set frontOffice myTheme
    ```
@@ -184,11 +182,11 @@ php Thelia tailwind:build --watch
 
 ### Create content
 
-1. Go to **Content > Folders**
-2. Create a folder "Information"
-3. Go to **Content > Contents**
-4. Create content "About Us" in the "Information" folder
-5. Add your content and save
+1. Go to **Content and SEO > Folders and contents**
+2. Click **Add a new folder** and create a folder "Information"
+3. Open that folder
+4. Click **Add a new content** and create the content "About Us"
+5. Add its text and save
 
 ### Display content
 
@@ -205,9 +203,9 @@ php Thelia tailwind:build --watch
 
 1. Go to **Configuration > Shipping zones**
 2. Create zones (e.g., "Domestic", "Europe", "International")
-3. Go to **Modules**
-4. Activate a shipping module (e.g., "Flat Rate")
-5. Configure the module with prices per zone
+3. Go to **Configuration > Delivery modes per zone** and attach the delivery modules to the zones
+4. Go to **Modules**
+5. Check that a delivery module is active, such as **CustomDelivery**, and set its prices
 
 ## Configure payment
 
@@ -259,13 +257,13 @@ php Thelia thelia:demo:import
 ## Understanding the front-office flow
 
 ```
-1. User visits /category/1
+1. User visits the address of a category
        │
        ▼
-2. Symfony routes to CategoryController
+2. The rewritten URL resolves to the `category` view
        │
        ▼
-3. Controller renders category.html.twig
+3. DefaultController renders category.html.twig
        │
        ▼
 4. Template calls resources('/api/front/categories/1')
@@ -285,7 +283,7 @@ php Thelia thelia:demo:import
 
 ## Next steps
 
-- [Architecture](/docs/architecture) - understand the full system
-- [Front-Office Development](/docs/front-office) - build custom UIs
-- [API Documentation](/docs/api) - work with the API
-- [Module Development](/docs/modules) - extend functionality
+- [Architecture](../architecture/index.md) - understand the full system
+- [Front-Office Development](../front-office/index.md) - build custom UIs
+- [API Documentation](../api/index.md) - work with the API
+- [Module Development](../modules/index.md) - extend functionality

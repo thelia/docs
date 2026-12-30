@@ -1,6 +1,6 @@
 ---
 title: DDEV Installation
-sidebar_position: 3
+sidebar_position: 2
 ---
 
 # DDEV Installation (Recommended)
@@ -18,26 +18,47 @@ sidebar_position: 3
 Composer reads the Thelia Flex recipes through the GitHub API, which rate-limits anonymous calls.
 When it is rate-limited, Flex silently falls back on auto-generated recipes and the install fails
 later on `You must either configure a "public_key" or a "secret_key"`. Create a token on
-[github.com/settings/tokens](https://github.com/settings/tokens), no scope needed, and give it to
-the Composer that runs inside the container:
+[github.com/settings/tokens](https://github.com/settings/tokens). It needs no scope. Both
+installations below give it to the Composer that runs inside the container, right after
+`ddev start`, with this command:
 
 ```bash
 ddev composer config --global github-oauth.github.com <your-token>
 ```
 
+This setting lives in the container and is lost at the next `ddev restart`. To keep it for all your
+projects, put your Composer `auth.json` in `~/.ddev/homeadditions/.composer/`, which DDEV copies
+into each container it starts.
+
 ## Quick installation
 
 ### Building a store
 
-Start from the project skeleton:
+Start from an empty directory and create the project inside the container, so your machine needs
+neither PHP nor Composer:
 
 ```bash
-composer create-project thelia/thelia-project my-shop
+mkdir my-shop
 cd my-shop
 
 ddev config --project-type=symfony --docroot=public
 ddev start
+ddev composer config --global github-oauth.github.com <your-token>
+ddev composer create-project thelia/thelia-project
 ddev exec php bin/install --frontoffice_theme=flexy
+ddev launch
+```
+
+With the `symfony` project type, DDEV writes the database credentials to `.env.local`, where
+`bin/install` reads them. It also points `MAILER_DSN` at Mailpit there, so the mails of the shop
+are caught locally. If `bin/install` answers that `DATABASE_HOST` and `DATABASE_NAME` must be set,
+add `--database_host=db --database_name=db --database_user=db --database_password=db`.
+
+The installer creates no administrator account unless you ask for one. To sign in to `/admin`, create
+it now:
+
+```bash
+ddev exec php Thelia admin:create
 ```
 
 ### Contributing to Thelia
@@ -52,6 +73,9 @@ cd thelia
 # Start DDEV
 ddev start
 
+# Give Composer your GitHub token
+ddev composer config --global github-oauth.github.com <your-token>
+
 # Install dependencies
 ddev composer install
 
@@ -65,10 +89,10 @@ ddev launch
 Your site is now accessible at **https://thelia.ddev.site**
 
 :::note The hostname follows the directory name
-Thelia's `.ddev/config.yaml` sets no `name` key, so DDEV derives the project name from the directory
-you cloned into. `git clone https://github.com/thelia/thelia.git` creates a `thelia/` directory and
-gives you `https://thelia.ddev.site`; a `my-shop/` directory gives you `https://my-shop.ddev.site`.
-Run `ddev describe` to see the URLs of the current project.
+Thelia's `.ddev/config.yaml` sets no `name` key, so DDEV derives the project name from the
+directory you cloned into. `git clone https://github.com/thelia/thelia.git` creates a `thelia/`
+directory and gives you `https://thelia.ddev.site`. A `my-shop/` directory gives you
+`https://my-shop.ddev.site`. Run `ddev describe` to see the URLs of the current project.
 :::
 
 :::note The installer builds the assets
@@ -78,10 +102,15 @@ after the install.
 :::
 
 :::tip
-`bin/install` reads database credentials from DDEV's environment automatically (`DATABASE_HOST=db`, `DATABASE_NAME=db`, etc.). You do not need to pass any database options.
+In a clone of `thelia/thelia`, `.ddev/config.yaml` sets `DATABASE_HOST`, `DATABASE_NAME` and the
+other database variables, so `bin/install` needs no database option.
 :::
 
 ## Install with demo data and admin
+
+Running `bin/install` again drops and recreates the shop tables, so only run this on a shop you can
+reset. On a shop you want to keep, `ddev exec php Thelia admin:create` creates an admin account
+alone.
 
 ```bash
 ddev exec php bin/install \
@@ -95,7 +124,7 @@ ddev exec php bin/install \
 
 :::note The back-office theme defaults to `default-twig`
 `--backoffice_theme` defaults to `default-twig`, the Twig back-office, so you do not need to pass it.
-Since Thelia 3.2 it is the only back-office theme the distribution ships: the Smarty admin
+Since Thelia 3.2 it is the only back-office theme the distribution ships. The Smarty admin
 (`thelia/backoffice-default-template`) is retired and no longer maintained.
 :::
 
@@ -169,7 +198,7 @@ rebuilds it as you type:
 ddev exec php Thelia tailwind:build --watch
 ```
 
-The `default-twig` back-office follows the same model: it is served through AssetMapper, only its
+The `default-twig` back-office follows the same model. It is served through AssetMapper, only its
 Sass stylesheet is compiled, and a watcher rebuilds it as you type:
 
 ```bash
@@ -203,4 +232,4 @@ ddev exec php bin/install --frontoffice_theme=flexy
 
 - [Configuration](./configuration): environment variables and settings
 - [First Steps](./first-steps): create your first product
-- [Architecture](/docs/architecture): understand Thelia 3
+- [Architecture](../architecture/index.md): understand Thelia 3
