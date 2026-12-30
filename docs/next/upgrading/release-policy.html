@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Release Policy | Thelia Documentation</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:url" content="https://doc.thelia.net/docs/next/upgrading/release-policy"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Release Policy | Thelia Documentation"><meta data-rh="true" name="description" content="This page describes how Thelia 3 releases are numbered and branched, and what a shop or a"><meta data-rh="true" property="og:description" content="This page describes how Thelia 3 releases are numbered and branched, and what a shop or a"><link data-rh="true" rel="icon" href="/img/favicon.png"><link data-rh="true" rel="canonical" href="https://doc.thelia.net/docs/next/upgrading/release-policy"><link data-rh="true" rel="alternate" href="https://doc.thelia.net/docs/next/upgrading/release-policy" hreflang="en"><link data-rh="true" rel="alternate" href="https://doc.thelia.net/docs/next/upgrading/release-policy" hreflang="x-default"><link data-rh="true" rel="preconnect" href="https://AOX4BR07WS-dsn.algolia.net" crossorigin="anonymous"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Release Policy","item":"https://doc.thelia.net/docs/next/upgrading/release-policy"}]}</script><link rel="search" type="application/opensearchdescription+xml" title="Thelia Documentation" href="/opensearch.xml"><link rel="stylesheet" href="/assets/css/styles.3890d491.css">
-<script src="/assets/js/runtime~main.a1617cc5.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.7065fa7d.js" defer="defer"></script>
 <script src="/assets/js/main.d96a048d.js" defer="defer"></script>
 </head>
 <body>
@@ -33,6 +33,10 @@ same minor.</p>
 <p>Any feature that touches a customer path or the database schema arrives disabled by default.
 A shop that updates keeps the behaviour it had, and turns the feature on when it wants it,
 from a setting or an environment variable.</p>
+<p>There are two exceptions, and the upgrade page of the version names each of them. A default that
+protects accounts or personal data applies to every shop, as the password rules of 3.5 do. A
+screen or a log that changes nothing for the customer can also start on, provided a setting or a
+right turns it off.</p>
 <p>This is what keeps <code>main</code> publishable at all times, and it is what makes an update to a
 minor release a low-risk operation: the new code is in place, the shop still behaves as
 before until somebody decides otherwise.</p>
