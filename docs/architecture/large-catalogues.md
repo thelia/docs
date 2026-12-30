@@ -10,7 +10,7 @@ products with 200,000 orders. No page sends more queries to the database as the 
 order history grows: the storefront, the front API and the back office ask the same number of
 questions at every size. Time is another matter. The storefront stays under a second up to 10,000
 products, and its category page and its search take several seconds at 100,000. In the back
-office, the dashboard and the lists of orders and customers get slower with every order: 3 to 7
+office, the dashboard and the lists of orders and customers get slower with every order. They take 3 to 7
 seconds with 100,000 orders, 8 to 14.5 seconds with 200,000. The figures below say which pages
 hold, which need a setting or a component more, and which need a change in Thelia.
 
@@ -35,7 +35,7 @@ Every product has a title and a URL in four languages, a price in two currencies
 images, a material and often an origin and a warranty. Three products in five come in two to four
 sizes. Products are spread over the 125 categories at the bottom of a tree of 155, unevenly, as in
 a real catalogue: the largest category holds about 9,000 products at 100k, and one product in
-five is also in a second category. Orders are spread over a year, with one to four lines; a few
+five is also in a second category. Orders are spread over a year, with one to four lines, and a few
 customers place many orders.
 
 Images reuse eight source files. A real shop has as many image files as products, and its image
@@ -83,10 +83,10 @@ shows (combinations, lines of the order), not the size of the shop.
 | Generation of the dataset | 0.8 s | 7.9 s | 104.2 s | 60.2 s |
 
 Exports and the import are run from the console. The import reads a file of every price of the
-dataset, in both currencies, as the shop holds them: it checks each row and has nothing to save.
+dataset, in both currencies, as the shop holds them, so it checks each row and has nothing to save.
 An import that changes every price also writes them, and takes longer. The generation writes its
-rows by multi-row inserts, without the events of the models: it is not the time an import of the
-same catalogue would take.
+rows by multi-row inserts, without the events of the models, so its time says nothing of an
+import of the same catalogue.
 
 ## What holds, and what does not
 
@@ -98,15 +98,17 @@ second, except the two pages of the product list of the back office, at about a 
 
 **Needs a setting or a component more.**
 
-- Search. The search of the shop reads the catalogue tables directly: 0.3 s at 10,000
+- Search. The search of the shop reads the catalogue tables directly and takes 0.3 s at 10,000
   products, 1.5 to 2.5 s at 100,000. Above some tens of thousands of products, plan an external
-  search engine.
+  search engine. A module connects one to the core by implementing `SearchEngineInterface`, and
+  the search of Flexy then asks it instead of the database, see
+  [Plug in another search engine](../features/shipped-modules/catalogue-search.md#plug-in-another-search-engine).
 - The front API. It takes 1.1 to 1.9 s at 100,000 products, with the same number of queries as
   at 1,000. A shared cache in front of the shop
   ([reverse proxy cache](../getting-started/reverse-proxy-cache.md)) serves the public answers it
   can keep without asking Thelia.
 - The export and the import of the product prices. Both grow with the catalogue. The export takes
-  about 0.5 to 0.7 ms per product, 50 to 70 seconds for 100,000 products; the import about 0.4 to
+  about 0.5 to 0.7 ms per product, 50 to 70 seconds for 100,000 products. The import takes about 0.4 to
   0.8 ms per price, 3 to 6 minutes for the 441,420 prices of 100,000 products. Run them from the
   console or as a background job, not in a web request with a short time limit.
 - The account orders page sends more than 300 queries, whatever the size of the shop. It holds,
@@ -116,8 +118,7 @@ second, except the two pages of the product list of the back office, at about a 
 
 - The category page. At 100,000 products its largest category, about 9,000 products, takes 3
   to 4.5 seconds, with the same number of queries as at 1,000. Its slowest queries (the URLs and
-  the count of the products of the category) take under a second each; the rest is being
-  analysed.
+  the count of the products of the category) take under a second each, and the rest is being analyzed.
 - The dashboard of the back office. On every display it computes the sales of six periods, from
   today to the previous year, twice each (with and without shipping), by adding up the order
   lines: 4 to 6 s with 100,000 orders, 10 to 14.5 s with 200,000.

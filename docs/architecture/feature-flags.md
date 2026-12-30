@@ -5,9 +5,9 @@ sidebar_position: 8
 
 # Feature Flags
 
-A feature flag lets the core or a module ship a feature before it becomes the normal behaviour: the code is released, and the feature stays off until the flag is switched on. Each flag announces the version it is removed in. On that version the flag goes, along with the branch of code it guarded, and the feature becomes standard.
+A feature flag lets the core or a module ship a feature before it becomes the normal behaviour. The code is released, and the feature stays off until the flag is switched on. Each flag announces the version it is removed in. On that version the flag goes, along with the branch of code it guarded, and the feature becomes standard.
 
-A flag is not a setting. A setting stays; a flag is temporary. A module keeps switching its features on and off by being activated or deactivated: flags are for a feature delivered over several versions.
+A flag is not a setting. A setting stays, whereas a flag is temporary. A module still switches its features on and off by being activated or deactivated, and flags are for a feature delivered over several versions.
 
 ## Declaring a flag
 
@@ -63,7 +63,7 @@ In any template (front office, back office, e-mail, PDF):
 {% endif %}
 ```
 
-Read a flag once and pass the result down, rather than calling it inside a loop. Reading the same flag again in a request costs no query: the value comes from the configuration snapshot the shop already keeps.
+Read a flag once and pass the result down, rather than calling it inside a loop. Reading the same flag again in a request costs no query, because the value comes from the configuration snapshot the shop already keeps.
 
 A flag reads the same in a command, a background worker and a page. Before the database can be reached (kernel boot, installation), it reads as its default.
 
@@ -75,11 +75,11 @@ By priority:
 2. The store setting `feature_flag.<key>`, written by the back office. Only for a flag the merchant may switch.
 3. The default of the flag.
 
-Each source holds yes or no: `1`, `true`, `on`, `yes`, or `0`, `false`, `off`, `no`. `0` is a value: a flag switched off stays off, even when its default is on. An empty or unreadable value leaves the decision to the next source.
+Each source holds yes or no: `1`, `true`, `on`, `yes`, or `0`, `false`, `off`, `no`. `0` is a value, so a flag switched off stays off, even when its default is on. An empty or unreadable value leaves the decision to the next source.
 
 The environment variable lets an integrator try a feature without touching the data. The store setting lets the merchant decide when the choice is theirs.
 
-A technical flag ignores the store setting: only the environment switches it. Use a technical flag for a feature whose security is not finished. A store setting can be written by an administrator or through the admin API, and it must not open such a feature.
+A technical flag ignores the store setting, so only the environment switches it. Use a technical flag for a feature whose security is not finished. A store setting can be written by an administrator or through the admin API, and it must not open such a feature.
 
 A flag never turns off a security check. A path a flag opens carries its own checks, whether the flag is on or off.
 
@@ -93,4 +93,4 @@ Viewing the screen needs the view right on the configuration. Switching a flag n
 
 On the version a flag announced, remove it from its provider, remove the branch of code it guarded, and announce the change in the changelog. For the core, `FeatureFlagRegistryTest` fails once the core reaches the removal version of one of its flags.
 
-The store setting `feature_flag.<key>` a merchant may have written stays in the `config` table. It is harmless: nothing reads it once the flag is gone.
+The store setting `feature_flag.<key>` a merchant may have written stays in the `config` table. It is harmless, because nothing reads it once the flag is gone.

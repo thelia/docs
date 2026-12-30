@@ -25,6 +25,8 @@ hosting.
 | `THELIA_SCHEDULE_MAINTENANCE_PURGE` | `30 3 * * *` | Cron expression of `maintenance:purge`. Empty disables the task. |
 | `THELIA_SCHEDULE_FAILED_JOBS_PURGE` | `0 4 * * *` | Cron expression of `thelia:messenger:purge-failed`. Empty disables the task. |
 | `THELIA_SCHEDULE_CURRENCY_RATES` | empty | Cron expression of `currency:update-rates`. Off by default. |
+| `THELIA_SCHEDULE_CONTENT_PUBLICATION` | `* * * * *` | Cron expression of `content:publish-scheduled`. Empty disables the task. |
+| `THELIA_SCHEDULE_STOCK_RESERVATION_PURGE` | `*/10 * * * *` | Cron expression of `stock:reservation:purge`. Empty disables the task. |
 | `THELIA_SCHEDULE_REPORT_MAILS` | `*/15 * * * *` | Cron expression of `report:send-due`. Empty disables the task. |
 | `THELIA_SCHEDULE_SUBSCRIPTION_BILLING` | `*/15 * * * *` | Cron expression of `subscription:bill-due`. Empty disables the task. |
 | `THELIA_SCHEDULE_ORDER_UNPAID_FOLLOWUP` | `20 * * * *` | Cron expression of `order:unpaid-followup`. Empty disables the task. |
@@ -33,13 +35,12 @@ hosting.
 | `THELIA_SCHEDULE_QUOTE_EXPIRY` | `50 3 * * *` | Cron expression of `quote:expire`. Empty disables the task. |
 | `LOCK_DSN` | `flock` in the `.env` of the core, `semaphore` in the `.env.dist` of `thelia-project` | The lock store that keeps two workers from running the same scheduled task. |
 
-`doctrine://default` is the only Doctrine connection name accepted: it is the shop database,
+`doctrine://default` is the only Doctrine connection name accepted. It is the shop database,
 reached with the settings of the Propel connection. The table `messenger_messages` is created
 by the installer and by the 3.3.0 update script.
 
 A Redis or AMQP DSN needs its Messenger bridge, which the core does not ship:
-`composer require symfony/redis-messenger` (with the `redis` PHP extension) or
-`composer require symfony/amqp-messenger` (with the `amqp` extension).
+`composer require symfony/redis-messenger` and the `redis` PHP extension, or `composer require symfony/amqp-messenger` and the `amqp` extension.
 
 How `async_heavy` derives its queue from `MESSENGER_TRANSPORT_DSN` is shown in
 [A second queue for heavy jobs](../architecture/background-jobs.md#a-second-queue-for-heavy-jobs).
@@ -52,11 +53,11 @@ The core configures Messenger for the whole application: its serializer, its bus
 `failure_transport` and the routing of its messages are loaded before the configuration of the
 project. The container parameter `thelia.messenger.allowed_message_classes` (an array, empty by
 default) lists the exact names of the message classes that a project queues from outside
-`Thelia\` and the namespaces of the active modules: an application that queues its own
+`Thelia\` and the namespaces of the active modules. An application that queues its own
 `App\Message\…` classes gets a `LogicException` on dispatch until they are listed there. The
 core declares it empty (`core/lib/Thelia/Config/Resources/parameters/messenger.php`). Any other
 message class must also be taken by a handler, or have a parent or an interface a handler
-takes: the parameter `thelia.messenger.handled_message_classes` is filled when the container is
+takes. The parameter `thelia.messenger.handled_message_classes` is filled when the container is
 built and is not meant to be set by hand. A handler that takes any message (`*` or `object`)
 does not count.
 
@@ -79,9 +80,15 @@ parameters:
 | `failed` | none | Replay with `messenger:failed:retry` or from the back office. |
 | `scheduler_thelia` | none | The recurring tasks of the `thelia` schedule. |
 
-The core routes `Symfony\Component\Mailer\Messenger\SendEmailMessage` to `async`, and
-`Thelia\Domain\DataTransfer\Job\RunExportJob` and `Thelia\Domain\DataTransfer\Job\RunImportJob`
-to `async_heavy`.
+The core routes these messages to `async`:
+
+- `Symfony\Component\Mailer\Messenger\SendEmailMessage`,
+- `Thelia\Domain\Webhook\Message\DeliverWebhook`,
+- `Thelia\Domain\Subscription\Message\BillSubscriptionInstallment`,
+- `Thelia\Domain\Search\Message\IndexDocument` and `RemoveDocument`,
+- `Thelia\Domain\Search\Log\Message\RecordSearch` and `MarkSearchConverted`.
+
+It routes `Thelia\Domain\DataTransfer\Job\RunExportJob` and `RunImportJob` to `async_heavy`.
 
 ## Commands
 
@@ -121,22 +128,22 @@ transports have the same DSN. When `failed` is in the shop database, the default
 read in SQL, so the newest failures show however many there are.
 
 Each failed job can be replayed or deleted. Replay takes the job out of `failed` first, then
-puts it back on the transport it failed on; if that fails, the job goes back to `failed`. A job
+puts it back on the transport it failed on, and if that fails, the job goes back to `failed`. A job
 that implements `Thelia\Messenger\Message\ReplayableJob` is put back as `forReplay()` returns
 it, so it starts afresh, and the same goes for a job replayed with `messenger:failed:retry`. A
 double click cannot send it twice. Without a queue, a replayed job runs at once, and a job that fails
 again stays in the failed list. A replay that fails shows "The job failed again. The details are
 in the server log." and the reason goes to the log. If putting it back in `failed` fails too (queue and
 database both down), the job is lost from the queues and a critical line of the log names it by
-its id and its class, and the two failures by their class, code and place: its description and
+its id and its class, and the two failures by their class, code and place. Its description and
 its content may name a customer, and the log is kept far longer than the failed jobs.
 
 A job the workers could no longer read (module turned off, class removed, content that no longer
 fits) is listed as `Unreadable job: <reason>` with its original class. Replayed, it would fail
-the same way, so it has no Replay button; delete it once you
+the same way, so it has no Replay button. Delete it once you
 know what it was.
 
-A recurring task of the `thelia` schedule that fails does not go to `failed`: it runs again
+A recurring task of the `thelia` schedule that fails does not go to `failed`. It runs again
 at its next time. Its last failure is kept in the application cache until a run of the task
 goes through, or for a month after the date of that failure, and the screen lists it with the
 task, the reason and the date. A command that exits with an error code gives
@@ -145,8 +152,7 @@ task, the reason and the date. A command that exits with an error code gives
 The "Details" link of an export or import is only shown to the administrator who started the
 job and to super-administrators.
 
-The screen answers to the resource `admin.configuration.background-jobs`, given to no existing
-profile by the update: until it is granted, only super-administrators see the screen. Grant `VIEW` to read
+The screen answers to the resource `admin.configuration.background-jobs`, given to no existing profile by the update. Until it is granted, only super-administrators see the screen. Grant `VIEW` to read
 it, `UPDATE` to replay and `DELETE` to delete. The description of a mail names its recipient
 and a failure reason may quote personal data, so give it only to the profiles that need it.
 
@@ -160,7 +166,7 @@ section lists what they expose and what they accept.
 | | Export | Import |
 | --- | --- | --- |
 | Transport | `async_heavy` | `async_heavy` |
-| Launcher | `ExportJobLauncher::launch(Export $export, string $serializerId, ?string $archiverId = null, ?Lang $language = null, bool $includeImages = false, bool $includeDocuments = false, ?array $rangeDate = null, ?int $adminId = null): ExportJob` | `ImportJobLauncher::launch(Import $import, File $file, string $originalName, ?Lang $language = null, ?int $adminId = null): ImportJob` |
+| Launcher | `ExportJobLauncher::launch(Export $export, string $serializerId, ?string $archiverId = null, ?Lang $language = null, bool $includeImages = false, bool $includeDocuments = false, ?array $rangeDate = null, ?int $adminId = null, ?array $filters = null): ExportJob` | `ImportJobLauncher::launch(Import $import, File $file, string $originalName, ?Lang $language = null, ?int $adminId = null): ImportJob` |
 | Message | `RunExportJob(int $exportJobId)` | `RunImportJob(int $importJobId)` |
 | Row | `export_job` | `import_job`: status, file name, rows imported, refused rows with their reason, error |
 | Without a queue | Runs in the request, the file is served at once | Runs in the request, the page shows the rows imported and the rows refused |
@@ -179,19 +185,19 @@ statuses of the enum `Thelia\Domain\DataTransfer\Job\JobStatus`: `queued`, `runn
 ### The job pages
 
 A job page refreshes itself every 3 seconds, at most 100 times, then stops and offers a link to
-refresh it by hand; a "Stop refreshing" link stops it earlier. Other administrators than the one
+refresh it by hand, and a "Stop refreshing" link stops it earlier. Other administrators than the one
 who started the job get a 403, even with the export or import right, and the lists of recent
 exports and imports only show their own jobs, except to super-administrators.
 
 An administrator can launch 10 exports and imports in 10 minutes, the two counted together
 (rate limiter `admin_data_transfer_launch`, declared in the core `framework` configuration). A
-launch is only counted once its form is valid: a form sent without a file, with a file the
+launch is only counted once its form is valid. A form sent without a file, with a file the
 server did not receive whole, with a file whose name or content the import refuses, or with an
 invalid option is not counted. Past the limit, the launch is refused with a message asking to
 wait a few minutes.
 
 Without a queue, an import that refused more than 10 rows leads to its job page, which lists
-them all; with fewer, the form page shows them in its message. The description of an export or
+them all, and with fewer, the form page shows them in its message. The description of an export or
 an import, written in HTML by its module, keeps only `p`, `br`, `strong`, `b`, `em`, `i`, `u`,
 `ul`, `ol`, `li`, `code`, `pre`, `blockquote`, `span` and `a` (with `href` and `title`, and only
 `http`, `https` and `mailto` links). Anything else, scripts, styles, media, `id` and `name`
@@ -239,7 +245,7 @@ reads as waiting for a worker.
 ### What an import accepts
 
 The file is checked in the request, before anything is queued. Its extension must be one the
-import handlers accept, and its content is read: an archive must match the type of its
+import handlers accept, and its content is read. An archive must match the type of its
 archiver, anything else must be text. A file that does not parse in its format is refused with
 a message asking to check its content.
 
@@ -248,14 +254,14 @@ imported (`Thelia\Domain\DataTransfer\ArchiveInspector`). It is refused when it 
 1000 entries, folders included, more than 512 MB once extracted, a name that is absolute or
 contains `..`, or a link, zip and tar alike. What the extraction really wrote is measured against
 the same 512 MB, and the extracted copy is removed once the import is over, whatever came of it.
-`ImportHandler` takes the `ArchiveInspector` as a required constructor argument: code that builds
+`ImportHandler` takes the `ArchiveInspector` as a required constructor argument, so code that builds
 or extends it passes one.
 
 A row the import refuses (a missing combination, an invalid GTIN) is listed with the job as a
 refusal, and the other rows are kept. A refusal that is not valid UTF-8 is stored with the
-invalid bytes replaced. The refusals are kept up to 60,000 bytes; past that, the first ones are
+invalid bytes replaced. The refusals are kept up to 60,000 bytes. Past that, the first ones are
 kept and a last line says `<n> more rows were refused.` A stock or a price must be a number,
-given as text or as a number, below 10^10 in absolute value: a list, an object, a missing price
+given as text or as a number, below 10^10 in absolute value. A list, an object, a missing price
 or anything else refuses the row with its reason, and the price of a row is checked before
 anything is written for it.
 
@@ -266,19 +272,19 @@ characters, and the import only reads a file that lies in that directory.
 ### Files and retention
 
 - An import file is deleted once the import is done. Without a queue a failed import can never
-  be replayed, so its file is deleted at once; with a queue it is kept while the job may be
+  be replayed, so its file is deleted at once. With a queue it is kept while the job may be
   replayed.
 - Deleting a failed import from the back office deletes its file too
   (`Thelia\Messenger\Event\FailedJobRemovedEvent`), unless the import is still marked running.
   `messenger:failed:remove` and `thelia:messenger:purge-failed` leave the file to
   `maintenance:purge`.
 - `maintenance:purge` deletes the `done` jobs created more than 7 days ago, and any other job
-  (failed, queued, running) after 31 days: a day past the 30 days a failed message is kept, so a
+  (failed, queued, running) after 31 days, which is a day past the 30 days a failed message is kept, so a
   replayed job still finds its row. The file of an import goes with its row only when it lies
   inside `var/data-transfer/import`. The purge also removes the files of that directory older
   than 31 days, such as the extracted copy of an archive left by a killed worker, and its empty
   directories once they are more than a day old.
-- A file that cannot be deleted is logged as a warning and left to the purge; the job is still
+- A file that cannot be deleted is logged as a warning and left to the purge. The job is still
   reported as it ended.
 
 ## Recurring tasks
@@ -291,6 +297,8 @@ The `thelia` schedule runs these commands when a worker consumes `scheduler_thel
 | `maintenance:purge` | `THELIA_SCHEDULE_MAINTENANCE_PURGE` | 03:30 |
 | `thelia:messenger:purge-failed` | `THELIA_SCHEDULE_FAILED_JOBS_PURGE` | 04:00 |
 | `currency:update-rates` | `THELIA_SCHEDULE_CURRENCY_RATES` | off |
+| `content:publish-scheduled` | `THELIA_SCHEDULE_CONTENT_PUBLICATION` | every minute |
+| `stock:reservation:purge` | `THELIA_SCHEDULE_STOCK_RESERVATION_PURGE` | every 10 minutes |
 | `report:send-due` | `THELIA_SCHEDULE_REPORT_MAILS` | every 15 minutes |
 | `subscription:bill-due` | `THELIA_SCHEDULE_SUBSCRIPTION_BILLING` | every 15 minutes |
 | `order:unpaid-followup` | `THELIA_SCHEDULE_ORDER_UNPAID_FOLLOWUP` | every hour, at twenty past |
@@ -327,7 +335,7 @@ Without a queue, an exception thrown by the handler reaches the code that dispat
 message: the save of the combination in the back office fails with it. A shop that relies on a
 remote API this way should run a queue.
 
-The first line of each block below names the file it goes in; it is not part of the file.
+The first line of each block below names the file it goes in and is not part of the file.
 
 ```
 local/modules/StockSync/
@@ -413,8 +421,7 @@ final class StockSync extends BaseModule
 }
 ```
 
-`Message/` is excluded from the service scan: a message is data, not a service. `Tests/` is
-excluded too: a test class is not a service, and PHPUnit is not installed in production. The message
+`Message/` is excluded from the service scan, because a message is data rather than a service. `Tests/` is excluded too, since a test class is not a service, and PHPUnit is not installed in production. The message
 class may also carry the route itself, with `#[AsMessage('async')]`. A message routed nowhere runs
 in the request that dispatched it.
 
@@ -453,10 +460,10 @@ public static function configureContainer(ContainerConfigurator $containerConfig
 
 With `STOCK_SYNC_TRANSPORT_DSN` empty or unset, the pushes stay synchronous. A shop that wants
 them queued sets, for instance, `STOCK_SYNC_TRANSPORT_DSN=doctrine://default?queue_name=stock_sync`
-and runs a worker of its own with `php Thelia messenger:consume stock_sync`: the workers of the
+and runs a worker of its own with `php Thelia messenger:consume stock_sync`, because the workers of the
 shop do not consume it. Pushes that fail every
 attempt still go to the `failed` transport of the shop, and the back office lists them there,
-but it does not count the pushes waiting in `stock_sync`: watch that queue with
+but it does not count the pushes waiting in `stock_sync`, so watch that queue with
 `messenger:stats stock_sync`.
 
 ### Metadata and dependencies
@@ -520,10 +527,9 @@ the `module:generate:*` commands refuse a module without it:
 
 ### The tables
 
-`stock_sync_state` remembers the last quantity pushed for each combination; it is what makes
+`stock_sync_state` remembers the last quantity pushed for each combination, which is what makes
 the handler idempotent. `stock_sync_log` keeps one line per push. The foreign key points to a
-core table, so the core schema is declared as an external schema, for reference only: without
-it, `module:generate:sql` cannot resolve `product_sale_elements`.
+core table, so the core schema is declared as an external schema, for reference only. Without it, `module:generate:sql` cannot resolve `product_sale_elements`.
 
 ```xml
 <!-- local/modules/StockSync/Config/schema.xml -->
@@ -599,12 +605,12 @@ failed. `describe()` runs when the screen is displayed, on the message read back
 queue.
 
 The description is shown to every administrator who may read the screen, and it stays as long
-as the failed job does. Never put personal data in it: no name, e-mail address or postal
-address of a customer, no order content. Give ids and references, which the administrator can
+as the failed job does. Never put personal data in it, whether the name, e-mail address or postal
+address of a customer or the content of an order. Give ids and references, which the administrator can
 look up with their own rights.
 
 `Thelia\Messenger\Message\ReplayableJob` is for a message that carries a state a replay must
-reset, such as the number of times it was postponed: its `forReplay()` returns the message to
+reset, such as the number of times it was postponed. Its `forReplay()` returns the message to
 put back on the queue when the job is replayed, from the back office or with
 `messenger:failed:retry`. `PushStock` carries only an id, so it has nothing to reset and does
 not implement it.
@@ -612,7 +618,7 @@ not implement it.
 ### The handler
 
 The handler re-reads the combination, compares it with what was pushed last time, calls the
-API with the absolute quantity, then records the push. It assumes nothing about a request: the
+API with the absolute quantity, then records the push. It assumes nothing about a request. The
 shop URL comes from `DEFAULT_URI`, and the locale of the product title is the default language
 of the shop, chosen explicitly.
 
@@ -728,7 +734,7 @@ final readonly class PushStockHandler
 ```
 
 `StockSync::getConfigValue()` is read again for every message, because the worker forgets the
-module configuration between messages: a token changed in the back office is used by the next
+module configuration between messages, so a token changed in the back office is used by the next
 push without restarting the worker.
 
 The two writes of `recordPush()` share an explicit transaction on the Propel connection, so
@@ -782,7 +788,7 @@ committed avoids a push for a change that never happened. If your own code wraps
 in a larger transaction, dispatch after that outer commit instead.
 
 Stock also changes outside this event, when an order is placed for instance. The nightly task
-below covers those changes; a module that needs them sooner listens to the events concerned
+below covers those changes. A module that needs them sooner listens to the events concerned
 in the same way.
 
 ### The recurring task
@@ -833,7 +839,7 @@ final class PushAllStockCommand extends Command
 ```
 
 The command only dispatches messages. With a queue, the pushes are spread over the `async`
-worker; without one, they run during the command. Combinations whose quantity did not change
+worker, and without one, they run during the command. Combinations whose quantity did not change
 are skipped by the handler, so the nightly run only calls the API for real changes.
 
 ### Trying it
@@ -857,7 +863,7 @@ enough to watch a push go through the queue.
    php -S 127.0.0.1:8099 -t /tmp/warehouse /tmp/warehouse/index.php
    ```
 
-3. Give the module its two settings. The example has no configuration page; a module setting
+3. Give the module its two settings. The example has no configuration page. A module setting
    is stored in `module_config` and its value in `module_config_i18n`, under `en_US` when no
    locale is given:
 
@@ -898,13 +904,13 @@ enough to watch a push go through the queue.
    ```
 
 Without a queue, the push happens during the save of the stock, in the same request. Stop the
-fake warehouse and change the stock again to see a retry: the worker logs the failure, waits 30
+fake warehouse and change the stock again to see a retry. The worker logs the failure, waits 30
 seconds, and sends the message to `failed` after three more attempts.
 
 ### Turning the module off
 
 A queue accepts the messages of active modules only. Messages of `StockSync` still waiting when
-the module is turned off can no longer be read: the worker reads each of them as
+the module is turned off can no longer be read. The worker reads each of them as
 `Thelia\Messenger\Message\UndecodableJob` and sends it to `failed`. Nothing is lost and
 nothing loops. The Background jobs screen lists them as `Unreadable job: <reason>` with the
 original class `StockSync\Message\PushStock`. Delete them there, and let the nightly task push
@@ -912,7 +918,7 @@ the stock again once the module is back.
 
 To avoid this, wait for `php Thelia messenger:stats async` to reach zero before turning the
 module off. The same happens when a message class is renamed or removed, or when its
-constructor changes so that queued content no longer fits: keep the old class until the queue
+constructor changes so that queued content no longer fits, so keep the old class until the queue
 is empty.
 
 ## Idempotence and replay
@@ -940,7 +946,7 @@ Use `UnrecoverableMessageHandlingException` when a retry cannot succeed (data re
 configuration missing). The message goes to `failed` at once, where it can be replayed once
 the cause is fixed.
 
-Test the replay: run the handler twice in a test and check that the effect happened once, as
+Test the replay by running the handler twice in a test and checking that the effect happened once, as
 in [Testing a message, its handler and its dispatch](#testing-a-message-its-handler-and-its-dispatch).
 
 ### Known limits
@@ -948,10 +954,9 @@ in [Testing a message, its handler and its dispatch](#testing-a-message-its-hand
 Two cases are not guarded by the core in this version:
 
 - A failed job replayed from the back office and with `messenger:failed:retry` at the same
-  moment may be sent twice: the command reads the job without holding it while it asks what to
+  moment may be sent twice, because the command reads the job without holding it while it asks what to
   do with it. Replay a job from one place at a time.
-- A mail sent with the Symfony mailer directly, instead of `MailerFactory`, carries no
-  identifier: when the queue hands its job out again (a worker stopped between the mail server
+- A mail sent with the Symfony mailer directly, instead of `MailerFactory`, carries no identifier. When the queue hands its job out again (a worker stopped between the mail server
   accepting the mail and the job being acknowledged), it is sent a second time. Send the mails
   of a module through `MailerFactory`, which a worker never delivers twice.
 
@@ -973,7 +978,7 @@ the real API. Give the listener a bus of its own instead, and call the handler d
 ### The dispatch, without a database
 
 The listener receives a `MessageBus` that sends `PushStock` to an `InMemoryTransport` and has no
-handler. `getSent()` returns what was queued; nothing ran.
+handler. `getSent()` returns what was queued, and nothing ran.
 
 ```php
 // local/modules/StockSync/Tests/StockChangedListenerTest.php
@@ -1147,5 +1152,5 @@ dependency and give the project a `phpunit.xml.dist` and a `tests/bootstrap.php`
 `thelia/thelia`.
 
 Check that a test can fail before trusting it: remove the "already pushed" check of the handler
-and `testAReplayCallsTheWarehouseOnce()` fails; remove the `dispatch()` of the listener and
+and `testAReplayCallsTheWarehouseOnce()` fails. Remove the `dispatch()` of the listener and
 `testSavingACombinationQueuesOnePushForIt()` fails.

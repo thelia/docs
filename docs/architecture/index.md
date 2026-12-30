@@ -13,7 +13,7 @@ Thelia 3 runs on Symfony and adds the pieces an e-commerce application needs on 
 
 | Layer | Technology | Purpose |
 |-------|------------|---------|
-| Language | PHP 8.3 or 8.4 | `composer.json` requires `>= 8.3`, and the CI matrix runs both |
+| Language | PHP 8.3, 8.4 or 8.5 | `composer.json` requires `>= 8.3`, and the CI runs all three. 3.5 is the last minor version that supports 8.3 |
 | Framework | Symfony 7.4 LTS | HTTP handling, DI, routing, security |
 | ORM | Propel ORM (not Doctrine) | Database abstraction and queries |
 | API | API Platform 4.4 (standalone) | RESTful API generation (`api-platform/symfony`) |
@@ -21,7 +21,7 @@ Thelia 3 runs on Symfony and adds the pieces an e-commerce application needs on 
 | Back-Office | Twig (default-twig bundle) | Admin interface templating |
 
 :::note
-Propel is **not** Doctrine: there is no `EntityManager` and no `flush()`. Every `->save()` persists immediately. Respect the strict native Propel types (`string` for decimal columns, `int` for tinyint columns).
+Propel is **not** Doctrine, so there is no `EntityManager` and no `flush()`. Every `->save()` persists immediately. Respect the strict native Propel types (`string` for decimal columns, `int` for tinyint columns).
 :::
 
 :::caution Back-office: Twig is the reference
@@ -38,7 +38,7 @@ thelia/
 │       │   ├── Resource/           # API resources
 │       │   ├── Bridge/Propel/      # Propel state providers
 │       │   └── Service/DataAccess/ # DataAccessService
-│       ├── Domain/                 # Business logic facades (17 folders)
+│       ├── Domain/                 # Business logic, one folder per domain
 │       │   ├── Cart/               # e.g. Cart, Customer, Order, Checkout,
 │       │   ├── Customer/           #      Catalog, Promotion, Shipping,
 │       │   ├── Order/              #      Taxation, Media, CMS, Addressing,
@@ -123,7 +123,7 @@ See [Dual Templating](./dual-templating.md) for details.
 
 ### Module system
 
-Modules extend Thelia. A modern Thelia 3 module is almost free of XML: routes are `#[Route]` PHP 8 attributes auto-scanned by `ModuleAttributeLoader`, services are declared in `configureServices()` with `autowire()` + `autoconfigure()`, and hooks and loops are auto-discovered from their base classes. The only XML the core still requires is `Config/module.xml` (metadata, XSD `module-2_2.xsd`), plus `Config/schema.xml` when the module creates its own database tables.
+Modules extend Thelia. A modern Thelia 3 module is almost free of XML. Routes are `#[Route]` PHP 8 attributes auto-scanned by `ModuleAttributeLoader`, services are declared in `configureServices()` with `autowire()` + `autoconfigure()`, and hooks and loops are auto-discovered from their base classes. The only XML the core still requires is `Config/module.xml`, which holds the metadata and follows the `module-2_2.xsd` schema, plus `Config/schema.xml` when the module creates its own database tables.
 
 ```
 local/modules/MyModule/
@@ -143,7 +143,7 @@ local/modules/MyModule/
 ```
 
 :::note No more service/route/hook XML
-There is no `routing.xml` (routes are PHP attributes), and `config.xml` is optional: you only need it for exports, imports, parameters or loop aliases. Services, listeners, hooks and loops are registered through `configureServices()` and autoconfiguration. See the modules guide for the full skeleton.
+There is no `routing.xml`, since routes are PHP attributes, and `config.xml` is optional. You only need it for exports, imports, parameters or loop aliases. Services, listeners, hooks and loops are registered through `configureServices()` and autoconfiguration. See the modules guide for the full skeleton.
 :::
 
 See [Modules vs Bundles](./modules-vs-bundles.md) for the difference between Thelia modules and Symfony bundles.

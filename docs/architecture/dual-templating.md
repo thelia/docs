@@ -5,9 +5,9 @@ sidebar_position: 2
 
 # Templating Engines
 
-Thelia 3 renders its interfaces with Twig. The front-office (Flexy theme) and the modern back-office (`default-twig` theme) are Twig bundles built on Symfony UX (Stimulus, TwigComponent, LiveComponent) and Bootstrap 5, and the transactional emails and order PDF are Twig themes too.
+Thelia 3 renders its interfaces with Twig. The Flexy front-office theme and the modern `default-twig` back-office theme are Twig bundles built on Symfony UX (Stimulus, TwigComponent, LiveComponent). Flexy is styled with Tailwind CSS and `default-twig` with Bootstrap 5, and the transactional emails and order PDF are Twig themes too.
 
-Smarty, the engine of Thelia 2, is no longer part of a default install: it only served the legacy `default` back-office theme, which is retired.
+Smarty, the engine of Thelia 2, is no longer part of a default install. It only served the legacy `default` back-office theme, which is retired.
 
 :::caution The Smarty back-office is retired
 The Smarty `default` back-office theme (`thelia/backoffice-default-template`) is no longer installed or maintained, and neither is `thelia/smarty-module`. Build admin screens and module admin extensions against the `default-twig` bundle conventions. The Smarty examples below are kept to help you read and port Thelia 2 code.
@@ -21,11 +21,11 @@ The Smarty `default` back-office theme (`thelia/backoffice-default-template`) is
 | **Data access** | `resources()` / `attr()` Twig functions (DataAccessService) | Repositories + presenters (Propel) | Loops (Propel) |
 | **Components** | TwigComponent / LiveComponent | TwigComponent / LiveComponent | Template includes |
 | **JavaScript** | Stimulus | Stimulus | jQuery |
-| **Styling** | Theme SCSS | Bootstrap 5.3 | Theme CSS |
+| **Styling** | Tailwind CSS | Bootstrap 5.3 | Theme CSS |
 | **Routing** | `#[Route]` attributes | `#[Route]` attributes | `admin.xml` route files |
 | **Packaging** | `FlexyBundle` | `BackOfficeDefaultTwigBundle` | Thelia templates |
 
-Both Twig themes are Symfony bundles: their templates, components, Stimulus controllers, form themes and assets all live inside the bundle. See [Modules vs Bundles](./modules-vs-bundles.md).
+Both Twig themes are Symfony bundles, so their templates, components, Stimulus controllers, form themes and assets all live inside the bundle. See [Modules vs Bundles](./modules-vs-bundles.md).
 
 ## Front-office: Twig + Symfony UX
 
@@ -74,7 +74,7 @@ See [Front-office data access](../front-office/data-access.md) for the full refe
 
 ### Route attributes
 
-Read a value derived from the current route with the `attr()` Twig function (also registered by `DataAccessExtension`, backed by `AttributeAccessService`):
+Read a value derived from the current route with the `attr()` Twig function, which `DataAccessExtension` also registers on top of `AttributeAccessService`:
 
 ```twig
 {# On /product/42 page #}
@@ -90,7 +90,7 @@ Read a value derived from the current route with the `attr()` Twig function (als
 
 ### Components
 
-Flexy ships TwigComponents (server-rendered) and LiveComponents (reactive, re-render on the server without a page reload). Both live under `components/`, and both are rendered with the `<twig:...>` tag syntax:
+Flexy ships TwigComponents, rendered on the server, and LiveComponents, which re-render on the server without a page reload. Both live under `components/`, and both are rendered with the `<twig:...>` tag syntax:
 
 ```twig
 {# Product details LiveComponent - receives the product array #}
@@ -134,7 +134,7 @@ See [Stimulus](../front-office/stimulus.md).
 
 ## Back-office: the default-twig bundle (recommended)
 
-The reference back-office is the `default-twig` theme, packaged as `BackOfficeDefaultTwigBundle`. It is a Bootstrap 5.3 / Twig / Stimulus port of the legacy Smarty admin, and it is autonomous: its routes, hooks, forms and assets all live inside the bundle.
+The reference back-office is the `default-twig` theme, packaged as `BackOfficeDefaultTwigBundle`. It is a Bootstrap 5.3 / Twig / Stimulus port of the legacy Smarty admin, and it is autonomous. Its routes, hooks, forms and assets all live inside the bundle.
 
 ### Activation
 
@@ -226,7 +226,7 @@ Modules extend admin screens through hooks, exposed as Twig functions by `BackOf
 {% if has_hook('product.tab') %}{# ... #}{% endif %}
 ```
 
-Most hook names are kept identical to the legacy Smarty template; a few renamed hooks are bridged to their legacy name so existing third-party modules keep working unchanged. See [Back-office hooks](../back-office/hooks.md).
+Most hook names are kept identical to the legacy Smarty template, and a few renamed hooks are bridged to their legacy name so existing third-party modules keep working unchanged. See [Back-office hooks](../back-office/hooks.md).
 
 :::note Access control
 ACL resources live in `core/lib/Thelia/Core/Security/Resource/AdminResources.php`. Check access with `is_granted('VIEW', 'admin.brand')` in templates, or via the bundle's `AdminAccessChecker` in controllers.
@@ -236,9 +236,9 @@ ACL resources live in `core/lib/Thelia/Core/Security/Resource/AdminResources.php
 
 Transactional emails and order documents (invoice, delivery slip) are Twig themes as well, installed under `templates/email/` and `templates/pdf/`. They render through the same `TwigParser` as the rest of the site, selected by the `ParserResolver`.
 
-The `ParserResolver` picks a parser by file extension, not by a global setting: `TwigParser` claims `.html.twig` and `.txt.twig`, the `SmartyParser` of Thelia 2 claimed `.html` and `.tpl`. An email message is a `.html.twig` (HTML body) plus a `.txt.twig` (text body); a PDF document is a single `.html.twig`. Because the choice is per file, the parser follows the template it is given, not a global setting.
+The `ParserResolver` picks a parser by file extension. `TwigParser` claims `.html.twig` and `.txt.twig`, while the `SmartyParser` of Thelia 2 claimed `.html` and `.tpl`. An email message is a `.html.twig` for the HTML body plus a `.txt.twig` for the text body. A PDF document is a single `.html.twig`. Because the choice is per file, the parser follows the template it is given, not a global setting.
 
-Since a mail or a PDF is often rendered with no HTTP request behind it (from a worker, or the `mail:render` / `pdf:render` console commands), these themes use the CLI-safe helpers the `TwigEngine` module provides (`loop`, `format_money`, `format_date`, `format_address`, `config`, `thelia_url`, `media_url`, `hook` and `hook_block`) rather than request-bound functions. The PDF theme renders HTML that is then converted to PDF by dompdf.
+Since a mail or a PDF is often rendered with no HTTP request behind it, from a worker or from the `mail:render` and `pdf:render` console commands, these themes use the CLI-safe helpers the `TwigEngine` module provides (`loop`, `format_money`, `format_date`, `format_address`, `config`, `thelia_url`, `media_url`, `hook` and `hook_block`) rather than request-bound functions. The PDF theme renders HTML that is then converted to PDF by dompdf.
 
 See [Emails and PDF](../reference/emails-and-pdf.md) for the full reference.
 
