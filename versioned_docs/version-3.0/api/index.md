@@ -289,7 +289,7 @@ class ProductReview implements PropelResourceInterface
 }
 ```
 
-See [Module Structure: API Components](/docs/modules/structure#api-components) for module-specific documentation.
+See [Module Structure: API Components](../modules/structure.md#api-components) for module-specific documentation.
 
 ## Next steps
 

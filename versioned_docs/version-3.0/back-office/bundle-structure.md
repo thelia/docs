@@ -131,10 +131,10 @@ final class ProductController
     #[Route('/seo/save', name: 'seo.save', methods: ['POST'])]
     public function processSeo(Request $request): Response { /* ... */ }
 
-    #[Route('/update-position', name: 'update-position', methods: ['GET', 'POST'])]
+    #[Route('/update-position', name: 'update-position', methods: ['POST'])]
     public function updatePosition(Request $request): Response { /* ... */ }
 
-    #[Route('/delete', name: 'delete', methods: ['POST', 'GET'])]
+    #[Route('/delete', name: 'delete', methods: ['POST'])]
     public function delete(Request $request): Response { /* ... */ }
 }
 ```

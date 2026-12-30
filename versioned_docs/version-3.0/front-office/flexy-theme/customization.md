@@ -239,7 +239,7 @@ its Stimulus controller. Anonymous components (no PHP class) sit in the same tre
 ```
 
 :::tip
-`attr('product', 'id')` reads an attribute set by the controller (it takes the type and the attribute name), and `resources('/api/front/...')` calls the API resource through the `DataAccessService`. See [Data Access](/docs/front-office/data-access) for the full reference.
+`attr('product', 'id')` reads an attribute set by the controller (it takes the type and the attribute name), and `resources('/api/front/...')` calls the API resource through the `DataAccessService`. See [Data Access](../data-access.md) for the full reference.
 :::
 
 ### Modify the header
@@ -392,7 +392,7 @@ class Base
 Its template is `components/Organisms/Newsletter/Base.html.twig`, and it renders as
 `<twig:Organisms:Newsletter:Base />`.
 
-See [Live Components](/docs/front-office/live-components) for the full reference.
+See [Live Components](../live-components.md) for the full reference.
 
 ## JavaScript customization
 
@@ -438,7 +438,7 @@ export default class extends Controller {
 </div>
 ```
 
-See [Stimulus](/docs/front-office/stimulus) for more.
+See [Stimulus](../stimulus.md) for more.
 
 ## Adding product sections
 
@@ -570,7 +570,7 @@ Templates apply the theme explicitly, one form at a time:
 {% form_theme form with flexy_form_themes only %}
 ```
 
-See [Forms](/docs/front-office/forms) for the front-office form workflow.
+See [Forms](../forms.md) for the front-office form workflow.
 
 ## Best practices
 
@@ -584,7 +584,7 @@ See [Forms](/docs/front-office/forms) for the front-office form workflow.
 ## Learn more
 
 - [Creating a Theme](./creating-theme): build a theme from scratch
-- [Live Components](/docs/front-office/live-components): reactive component reference
-- [Data Access](/docs/front-office/data-access): fetching data with `resources()` and `attr()`
-- [Stimulus](/docs/front-office/stimulus): front-office JavaScript controllers
-- [Modules](/docs/modules/): packaging additional customizations
+- [Live Components](../live-components.md): reactive component reference
+- [Data Access](../data-access.md): fetching data with `resources()` and `attr()`
+- [Stimulus](../stimulus.md): front-office JavaScript controllers
+- [Modules](../../modules/index.md): packaging additional customizations

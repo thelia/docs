@@ -217,10 +217,10 @@ After creating your module:
 - [Payment Modules](./payment-modules.md) - Payment gateway integrations
 
 ### API Development
-- [API Resources](/docs/api/resources) - Creating API endpoints
-- [API Addons](/docs/api/addons) - Enriching existing resources
-- [Translatable Resources](/docs/api/translatable-resources) - i18n support
+- [API Resources](../api/resources.md) - Creating API endpoints
+- [API Addons](../api/addons.md) - Enriching existing resources
+- [Translatable Resources](../api/translatable-resources.md) - i18n support
 
 ### Front-Office Development
-- [LiveComponents](/docs/front-office/live-components) - Interactive front-office components
-- [Twig Basics](/docs/front-office/twig-basics) - Template development
+- [LiveComponents](../front-office/live-components.md) - Interactive front-office components
+- [Twig Basics](../front-office/twig-basics.md) - Template development

@@ -175,7 +175,7 @@ JWT keys are configured in your environment. The default configuration uses RSA 
 php Thelia lexik:jwt:generate-keypair
 ```
 
-Configure in `.env`:
+Configure in `.env.local`, which is not committed:
 
 ```bash
 JWT_SECRET_KEY=%kernel.project_dir%/config/jwt/private.pem

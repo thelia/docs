@@ -8,10 +8,10 @@ sidebar_position: 1
 :::caution Loops are a legacy data layer
 Loops are the **legacy data-access mechanism** of Thelia 2, built for Smarty templates. They are **not** the recommended way to fetch data in Thelia 3:
 
-- The **front-office** (Flexy/Twig theme) reads data through `resources()` / the `DataAccessService`. See [Front-Office Data Access](/docs/front-office/data-access).
+- The **front-office** (Flexy/Twig theme) reads data through `resources()` / the `DataAccessService`. See [Front-Office Data Access](../../front-office/data-access.md).
 - The new **Twig back-office** (the `default-twig` bundle) fetches data through dedicated **Repositories** (Propel queries) and renders lists with Twig UI components (DataTable). It does **not** use loops.
 
-The loop classes (in `core/lib/Thelia/Core/Template/Loop/`, around 70 of them) stay in the core. A Twig template runs them with the `loop()` and `loopCount()` functions of the TwigEngine module, as the default email and PDF templates do (see [Emails and PDF](/docs/reference/emails-and-pdf#available-twig-functions)). A Smarty template runs them with `{loop}`, which needs the `TheliaSmarty` module, no longer installed as of Thelia 3.2. If you are building a module against the Twig back-office or the Flexy front-office, prefer the modern data paths linked above.
+The loop classes (in `core/lib/Thelia/Core/Template/Loop/`, around 70 of them) stay in the core. A Twig template runs them with the `loop()` and `loopCount()` functions of the TwigEngine module, as the default email and PDF templates do (see [Emails and PDF](../emails-and-pdf.md#available-twig-functions)). A Smarty template runs them with `{loop}`, which needs the `TheliaSmarty` module, no longer installed as of Thelia 3.2. If you are building a module against the Twig back-office or the Flexy front-office, prefer the modern data paths linked above.
 :::
 
 Loops are Smarty plugins that query the database and iterate over results. They provide a convenient way to fetch and display data in Smarty templates.
@@ -433,6 +433,6 @@ if($timestampable === true) //available if your table is timestampable
 
 Loops remain available to Smarty templates maintained outside the core and to Twig templates through the `loop()` function, which the default e-mail and PDF themes use. For new development, prefer the modern data paths:
 
-- [Front-Office Data Access](/docs/front-office/data-access) - fetch data with `resources()` / the `DataAccessService` in Flexy/Twig templates.
-- [Back-Office Bundle structure](/docs/back-office/bundle-structure) - how the `default-twig` back-office bundle uses Repositories and presenters (not loops) to feed its DataTable lists.
-- [Module Structure](/docs/modules/structure) - directory layout for a Thelia 3 module.
+- [Front-Office Data Access](../../front-office/data-access.md) - fetch data with `resources()` / the `DataAccessService` in Flexy/Twig templates.
+- [Back-Office Bundle structure](../../back-office/bundle-structure.md) - how the `default-twig` back-office bundle uses Repositories and presenters (not loops) to feed its DataTable lists.
+- [Module Structure](../../modules/structure.md) - directory layout for a Thelia 3 module.

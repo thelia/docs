@@ -391,9 +391,14 @@ final class CallbackController extends BasePaymentModuleController
 
     private function verifySignature(Request $request): bool
     {
-        $receivedSignature = $request->headers->get('X-Signature');
+        $receivedSignature = (string) $request->headers->get('X-Signature');
         $payload = $request->getContent();
         $secretKey = \Thelia\Model\ConfigQuery::read('mypayment_secret_key', '');
+
+        // Anyone can compute a signature made with an empty key
+        if ('' === $secretKey) {
+            return false;
+        }
 
         $expectedSignature = hash_hmac('sha256', $payload, $secretKey);
 
@@ -514,9 +519,17 @@ Logs are stored in `log/mypayment.log`.
 
 **Controller/Admin/ConfigController.php**:
 ```php
-#[Route('/admin/module/MyPayment', name: 'mypayment.admin.config')]
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
+use Thelia\Model\ConfigQuery;
+
+#[Route('/admin/module/MyPayment', name: 'mypayment.admin.config', methods: ['GET'])]
 public function indexAction(): Response
 {
+    if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyPayment', AccessManager::VIEW)) {
+        return $response;
+    }
+
     return $this->render('module-config', [
         'api_key' => ConfigQuery::read('mypayment_api_key', ''),
         'merchant_id' => ConfigQuery::read('mypayment_merchant_id', ''),
@@ -527,6 +540,10 @@ public function indexAction(): Response
 #[Route('/admin/module/MyPayment', name: 'mypayment.admin.config.save', methods: ['POST'])]
 public function saveAction(): Response
 {
+    if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyPayment', AccessManager::UPDATE)) {
+        return $response;
+    }
+
     // Validate and save configuration
     $form = $this->createForm(ConfigurationForm::getName());
 
@@ -563,10 +580,17 @@ private function verifyWebhookSignature(Request $request): bool
         return false;
     }
 
+    $secret = (string) $this->getWebhookSecret();
+
+    // Anyone can compute a signature made with an empty secret
+    if ('' === $secret) {
+        return false;
+    }
+
     $expectedSignature = hash_hmac(
         'sha256',
         $timestamp . '.' . $payload,
-        $this->getWebhookSecret()
+        $secret
     );
 
     return hash_equals($expectedSignature, $signature);

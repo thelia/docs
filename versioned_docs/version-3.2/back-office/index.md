@@ -126,23 +126,36 @@ renders a Twig template; it never persists data itself. Thelia is event-driven:
 // local/modules/MyModule/src/Controller/ConfigController.php
 namespace MyModule\Controller;
 
+use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
 use Twig\Environment;
 
 final class ConfigController
 {
-    public function __construct(private readonly Environment $twig)
-    {
+    public function __construct(
+        private readonly AdminAccessChecker $access,
+        private readonly Environment $twig,
+    ) {
     }
 
     #[Route('/admin/module/MyModule', name: 'mymodule.admin.config')]
     public function config(): Response
     {
+        if ($denied = $this->access->check(AdminResources::MODULE, 'MyModule', AccessManager::VIEW)) {
+            return $denied;
+        }
+
         return new Response($this->twig->render('@MyModule/config.html.twig'));
     }
 }
 ```
+
+:::caution Check the right in every action
+Nothing protects an address because it starts with `/admin`. Without the `check()` call, this page opens to a visitor who is not signed in. The call sends that visitor to the login page and answers 403 to an administrator who lacks the right.
+:::
 
 :::note No `@Route` annotations
 Symfony 7 removed Doctrine annotations. Always use the PHP 8 attribute
@@ -329,12 +342,12 @@ theme and the back-office bundle.
 ## Reference documentation
 
 - [Hooks Reference](./hooks.md): all back-office hooks and conventional extension points
-- [Forms](/docs/reference/forms): Thelia form handling
-- [Internationalization](/docs/reference/internationalization): translating admin strings
-- [Module Development](/docs/modules): creating modules
+- [Forms](../reference/forms.md): Thelia form handling
+- [Internationalization](../reference/internationalization.md): translating admin strings
+- [Module Development](../modules/index.md): creating modules
 
 ## Next steps
 
 - [Hooks](./hooks.md): extend the admin interface through hooks
-- [Module controllers](/docs/modules/controllers): add admin pages from a module
-- [Front-office LiveComponents](/docs/front-office/live-components): the Symfony UX patterns reused by the back-office
+- [Module controllers](../modules/controllers.md): add admin pages from a module
+- [Front-office LiveComponents](../front-office/live-components.md): the Symfony UX patterns reused by the back-office

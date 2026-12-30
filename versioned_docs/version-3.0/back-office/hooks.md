@@ -20,7 +20,7 @@ A template declares a hook by its name. When the page is rendered, that name is 
 :::info Hooks are the back-office extension mechanism
 In Thelia 3, hooks remain the way modules extend the back-office UI. The back-office is now the `default-twig` bundle (Bootstrap 5 / Twig / Stimulus), so hook content is consumed through Twig functions (`hook()`, `hook_block()`, and so on), not the Smarty `{hook}` tag.
 
-For the front-office (Flexy theme), prefer [LiveComponents](/docs/front-office/live-components) or override Twig templates directly.
+For the front-office (Flexy theme), prefer [LiveComponents](../front-office/live-components.md) or override Twig templates directly.
 :::
 
 ## Consuming hooks in Twig
@@ -299,7 +299,7 @@ The legacy Smarty front-office themes exposed page-level hooks across the `404`,
 * block hooks: `account.additional`, `product.additional`, `category.sidebar-top/.sidebar-body/.sidebar-bottom`, `brand.sidebar-*`, `content.sidebar-*`
 * `home.body` (index), `mini-cart`, `contact.success`, `recaptcha.check` / `recaptcha.js`
 
-In Thelia 3, the front-office is the **Flexy** Twig theme. Front-office customisation is done with [LiveComponents](/docs/front-office/live-components) and Twig template overrides rather than this Smarty hook set.
+In Thelia 3, the front-office is the **Flexy** Twig theme. Front-office customisation is done with [LiveComponents](../front-office/live-components.md) and Twig template overrides rather than this Smarty hook set.
 
 ### PDF (Smarty `default` theme)
 
@@ -315,5 +315,5 @@ In Thelia 3, the front-office is the **Flexy** Twig theme. Front-office customis
 
 ## Learn more
 
-- [Back-office overview](/docs/back-office): the `default-twig` bundle architecture.
-- [LiveComponents](/docs/front-office/live-components): the front-office extension mechanism.
+- [Back-office overview](./index.md): the `default-twig` bundle architecture.
+- [LiveComponents](../front-office/live-components.md): the front-office extension mechanism.

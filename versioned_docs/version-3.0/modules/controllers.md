@@ -19,7 +19,7 @@ Admin controllers render through the **active back-office template**, resolved b
 :::
 
 :::caution Authorization is not automatic
-Extending `BaseAdminController` does **not** secure your routes by itself. You must call `checkAuth()` at the start of each action that needs protection (see [Authorization Checks](#authorization-checks)).
+Extending `BaseAdminController` only makes the core ask for a signed-in administrator, whatever their rights. You must call `checkAuth()` at the start of each action that needs protection (see [Authorization Checks](#authorization-checks)).
 :::
 
 ## Front controllers
@@ -226,7 +226,13 @@ return $this->generateRedirectFromRoute(
 
 ## Admin controllers
 
-Admin controllers render back-office pages through the active back-office template (the `default-twig` bundle). They run behind the `/admin` firewall, but fine-grained permission checks are **not** automatic: call `checkAuth()` in each action that modifies data or exposes restricted resources.
+Admin controllers render back-office pages through the active back-office template (the `default-twig` bundle). Permission checks are **not** automatic, so call `checkAuth()` in each action that modifies data or exposes restricted resources.
+
+:::caution The `/admin` prefix protects nothing
+The core asks for a signed-in administrator only before a method of a controller that extends `BaseAdminController`. Any other controller on a `/admin/...` route is open to every visitor until it checks the right itself. So is a `BaseAdminController` reduced to an `__invoke()` method, but its `checkAuth()` call refuses that visitor too.
+:::
+
+A controller that does not extend `BaseAdminController` checks the right with the `AdminAccessChecker` service of the `default-twig` bundle. See [the example of the back-office page](../back-office/index.md).
 
 ### Basic admin controller
 
@@ -240,12 +246,18 @@ namespace MyProject\Controller\Admin;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Thelia\Controller\Admin\BaseAdminController;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
 
 final class ConfigController extends BaseAdminController
 {
     #[Route('/admin/module/MyProject', name: 'myproject.admin.config')]
     public function indexAction(): Response
     {
+        if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyProject', AccessManager::VIEW)) {
+            return $response;
+        }
+
         return $this->render('module-config');
     }
 }
@@ -271,6 +283,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Thelia\Controller\Admin\BaseAdminController;
 use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Model\ConfigQuery;
 
 final class ConfigController extends BaseAdminController
@@ -278,6 +291,10 @@ final class ConfigController extends BaseAdminController
     #[Route('/admin/module/MyProject', name: 'myproject.admin.config', methods: ['GET'])]
     public function indexAction(): Response
     {
+        if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyProject', AccessManager::VIEW)) {
+            return $response;
+        }
+
         return $this->render('module-config', [
             'api_key' => ConfigQuery::read('myproject_api_key', ''),
             'enabled' => ConfigQuery::read('myproject_enabled', '1'),
@@ -288,7 +305,7 @@ final class ConfigController extends BaseAdminController
     public function saveAction(): Response
     {
         // Check authorization
-        if (null !== $response = $this->checkAuth([], [], AccessManager::UPDATE)) {
+        if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyProject', AccessManager::UPDATE)) {
             return $response;
         }
 
@@ -323,21 +340,21 @@ Control access to specific actions:
 
 ```php
 use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
 
-// Check for specific permission
-if (null !== $response = $this->checkAuth([], [], AccessManager::DELETE)) {
-    return $response; // User not authorized
-}
-
-// Check for module-specific permission
+// The right on the modules section, and on your module
 if (null !== $response = $this->checkAuth(
-    ['MYPROJECT_ADMIN'],     // Resources
-    ['MyProject'],           // Modules
+    AdminResources::MODULE,  // Resources
+    'MyProject',             // Modules
     AccessManager::UPDATE    // Access type
 )) {
-    return $response;
+    return $response; // User not authorized
 }
 ```
+
+:::caution Name what you protect
+`checkAuth([], [], AccessManager::DELETE)`, with no resource and no module, lets every administrator through.
+:::
 
 Access types:
 - `AccessManager::VIEW` - Read access
@@ -349,13 +366,17 @@ Access types:
 
 ```php
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 
-#[Route('/admin/module/MyProject/ajax/toggle/{id}', name: 'myproject.admin.toggle')]
-public function toggleAction(int $id): JsonResponse
+#[Route('/admin/module/MyProject/ajax/toggle/{id}', name: 'myproject.admin.toggle', methods: ['POST'])]
+public function toggleAction(Request $request, int $id): JsonResponse
 {
-    if (null !== $response = $this->checkAuth([], [], AccessManager::UPDATE)) {
+    if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyProject', AccessManager::UPDATE)) {
         return new JsonResponse(['error' => 'Unauthorized'], 403);
     }
+
+    // CSRF token sent in the `_token` body field
+    $this->tokenProvider->checkToken((string) $request->request->get('_token'));
 
     try {
         $item = \MyProject\Model\MyProjectDataQuery::create()->findPk($id);

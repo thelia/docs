@@ -51,7 +51,7 @@ See the [CLI reference](./cli/index.md) for all available commands.
 
 ## Legacy references
 
-These sections document the Smarty data layer kept for the transitional legacy back-office. Prefer [API resources](/docs/api/index.md) in new code.
+These sections document the Smarty data layer kept for the transitional legacy back-office. Prefer [API resources](../api/index.md) in new code.
 
 | Topic | Description |
 |-------|-------------|

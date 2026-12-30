@@ -8,7 +8,7 @@ sidebar_position: 1
 :::caution Loops are a legacy Smarty mechanism
 Loops are a **legacy data-access mechanism** tied to the Smarty templating engine. They are **not** the recommended way to fetch data in Thelia 3:
 
-- The **front-office** (Flexy/Twig theme) reads data through `resources()` / the `DataAccessService`. See [Front-Office Data Access](/docs/front-office/data-access).
+- The **front-office** (Flexy/Twig theme) reads data through `resources()` / the `DataAccessService`. See [Front-Office Data Access](../../front-office/data-access.md).
 - The new **Twig back-office** (the `default-twig` bundle) fetches data through dedicated **Repositories** (Propel queries) and renders lists with Twig UI components (DataTable). It does **not** use loops.
 
 The loop classes (in `core/lib/Thelia/Core/Template/Loop/`, around 70 of them) are retained mainly for the legacy Smarty `default` back-office theme and for third-party Smarty templates. If you are building a module against the Twig back-office or the Flexy front-office, prefer the modern data paths linked above.
@@ -433,6 +433,6 @@ if($timestampable === true) //available if your table is timestampable
 
 Loops remain useful for the legacy Smarty back-office and third-party Smarty templates. For new development, prefer the modern data paths:
 
-- [Front-Office Data Access](/docs/front-office/data-access) - fetch data with `resources()` / the `DataAccessService` in Flexy/Twig templates.
-- [Back-Office Bundle structure](/docs/back-office/bundle-structure) - how the `default-twig` back-office bundle uses Repositories and presenters (not loops) to feed its DataTable lists.
-- [Module Structure](/docs/modules/structure) - directory layout for a Thelia 3 module.
+- [Front-Office Data Access](../../front-office/data-access.md) - fetch data with `resources()` / the `DataAccessService` in Flexy/Twig templates.
+- [Back-Office Bundle structure](../../back-office/bundle-structure.md) - how the `default-twig` back-office bundle uses Repositories and presenters (not loops) to feed its DataTable lists.
+- [Module Structure](../../modules/structure.md) - directory layout for a Thelia 3 module.

@@ -17,9 +17,9 @@ The Twig back-office replaces the most common Smarty plugins with Twig functions
 
 | Smarty plugin | Twig equivalent | Provided by |
 |---|---|---|
-| `{url}` / `{token_url}` | `path()` / `url()`, and `token_url()` for CSRF-protected GET links | Symfony Twig bridge; `token_url()` from `BackOfficeUrlExtension` |
+| `{url}` / `{token_url}` | `path()` / `url()`, with `assignToken()` in a POST form for a CSRF-protected action | Symfony Twig bridge; `assignToken()` from `BackOfficeUrlExtension` |
 | `{config}` | `thelia_config('key', default)` | `ConfigExtension` |
-| `{hook}` / `{hookblock}` | `safe_hook('name', {...})`, `hook_block('name', {...})`, `has_hook('name', {...})` | `HookExtension` (see [Hooks](/docs/back-office/hooks)) |
+| `{hook}` / `{hookblock}` | `safe_hook('name', {...})`, `hook_block('name', {...})`, `has_hook('name', {...})` | `HookExtension` (see [Hooks](../../back-office/hooks.md)) |
 | `{intl l="..."}` | the `\|trans` filter | Symfony translator |
 
 ```twig
@@ -28,8 +28,12 @@ The Twig back-office replaces the most common Smarty plugins with Twig functions
 {# {url path="..."} → path()/url() #}
 <a href="{{ path('admin.products.default') }}">{{ 'Products'|trans }}</a>
 
-{# {token_url} → token_url() (adds the CSRF _token query parameter) #}
-<a href="{{ token_url('admin.products.delete', { product_id: product.id }) }}">{{ 'Delete'|trans }}</a>
+{# {token_url} → a POST form with assignToken() in its _token field #}
+<form method="post" action="{{ path('admin.products.delete') }}">
+    <input type="hidden" name="_token" value="{{ assignToken() }}">
+    <input type="hidden" name="product_id" value="{{ product.id }}">
+    <button type="submit">{{ 'Delete'|trans }}</button>
+</form>
 
 {# {config key="..."} → thelia_config() #}
 <title>{{ thelia_config('store_name', 'Thelia') }}</title>
@@ -47,7 +51,7 @@ The Twig back-office replaces the most common Smarty plugins with Twig functions
 ```
 
 :::note
-`token_url()` reuses the per-session CSRF token, so concurrent AJAX fragments rendered on the same page do not invalidate links already rendered. `safe_hook()` swallows listener errors (returns an empty string and logs a warning) so a faulty module hook cannot break the page. See [Hooks](/docs/back-office/hooks) for the full hook reference.
+`assignToken()` reuses the per-session CSRF token, so concurrent AJAX fragments rendered on the same page do not invalidate forms already rendered. `safe_hook()` swallows listener errors (returns an empty string and logs a warning) so a faulty module hook cannot break the page. See [Hooks](../../back-office/hooks.md) for the full hook reference.
 :::
 
 ## Authoring a Smarty plugin (legacy)

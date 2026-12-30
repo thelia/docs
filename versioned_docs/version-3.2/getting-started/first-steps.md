@@ -285,7 +285,7 @@ php Thelia thelia:demo:import
 
 ## Next steps
 
-- [Architecture](/docs/architecture) - understand the full system
-- [Front-Office Development](/docs/front-office) - build custom UIs
-- [API Documentation](/docs/api) - work with the API
-- [Module Development](/docs/modules) - extend functionality
+- [Architecture](../architecture/index.md) - understand the full system
+- [Front-Office Development](../front-office/index.md) - build custom UIs
+- [API Documentation](../api/index.md) - work with the API
+- [Module Development](../modules/index.md) - extend functionality

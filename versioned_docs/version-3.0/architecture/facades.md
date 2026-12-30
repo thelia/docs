@@ -498,6 +498,6 @@ final class MyModule extends BaseModule
 
 ## Next steps
 
-- [Module Development](/docs/modules): creating modules with facades
-- [API Resources](/docs/api/resources): exposing data via API
-- [LiveComponents](/docs/front-office/live-components): using facades in components
+- [Module Development](../modules/index.md): creating modules with facades
+- [API Resources](../api/resources.md): exposing data via API
+- [LiveComponents](../front-office/live-components.md): using facades in components

@@ -11,8 +11,8 @@ This guide walks through the pieces of a theme, using Flexy as the reference, an
 
 ## Prerequisites
 
-- A working Thelia 3 installation (see [Installation](/docs/getting-started/installation)).
-- Familiarity with [Twig basics in Thelia](/docs/front-office/twig-basics) and [data access](/docs/front-office/data-access).
+- A working Thelia 3 installation (see [Installation](../../getting-started/installation.md)).
+- Familiarity with [Twig basics in Thelia](../twig-basics.md) and [data access](../data-access.md).
 
 A front-office theme served through AssetMapper needs no Node.js and no bundler. Flexy is one, and
 the guide below follows it.
@@ -260,7 +260,7 @@ Flexy registers exactly two Twig namespaces from its bundle class: `@Flexy` for 
 
 ### Homepage (index.html.twig)
 
-The homepage is served at `/` by the route named `index`. Fetch data with `resources()` (see [Data access](/docs/front-office/data-access)). Product and category URLs are rewritten, so link with the resource's `publicUrl` field. There is no `product_show` or `category` route to call.
+The homepage is served at `/` by the route named `index`. Fetch data with `resources()` (see [Data access](../data-access.md)). Product and category URLs are rewritten, so link with the resource's `publicUrl` field. There is no `product_show` or `category` route to call.
 
 ```twig
 {# templates/frontOffice/my-theme/index.html.twig #}
@@ -334,7 +334,7 @@ The current category id is read from the request attributes with `attr()`. The t
 ```
 
 :::tip
-Filtering, sorting and paginating a product grid is stateful work. Flexy delegates it to the `Layouts:ProductListing:Base` LiveComponent rather than rebuilding pagination by hand in the template. See [LiveComponents](/docs/front-office/live-components).
+Filtering, sorting and paginating a product grid is stateful work. Flexy delegates it to the `Layouts:ProductListing:Base` LiveComponent rather than rebuilding pagination by hand in the template. See [LiveComponents](../live-components.md).
 :::
 
 ### Product page (product.html.twig)
@@ -626,13 +626,13 @@ php Thelia template:set frontOffice my-theme
 Or from the back office: **Configuration → Templates**, select your theme for the front office, and save.
 
 :::tip
-`bin/install` accepts `--frontoffice_theme=my-theme` to set the active front-office template during installation. See [Installation](/docs/getting-started/installation).
+`bin/install` accepts `--frontoffice_theme=my-theme` to set the active front-office template during installation. See [Installation](../../getting-started/installation.md).
 :::
 
 ## Learn more
 
 - [Customizing Flexy](./customization): override specific parts of the Flexy theme
-- [LiveComponents](/docs/front-office/live-components): build interactive, server-rendered components
-- [TwigComponents](/docs/front-office/live-components): reusable Twig component classes
-- [Data access](/docs/front-office/data-access): fetch data with `resources()` and `attr()`
-- [Stimulus](/docs/front-office/stimulus): add behavior to your assets
+- [LiveComponents](../live-components.md): build interactive, server-rendered components
+- [TwigComponents](../live-components.md): reusable Twig component classes
+- [Data access](../data-access.md): fetch data with `resources()` and `attr()`
+- [Stimulus](../stimulus.md): add behavior to your assets
