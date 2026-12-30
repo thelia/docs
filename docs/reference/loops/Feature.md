@@ -14,7 +14,7 @@ The feature loop lists features.
 | id               | A single or a list of feature ids.                                                                  |         | id="2", id="1,4,7"                             |
 | lang             | A lang id                                                                                           |         | lang="1"                                       |
 | order            | A list of values see [sorting possible values](#feature-order-possible-values)                      | manual  | order="alpha-reverse"                          |
-| product          | A single or a list of product ids.                                                                  |         | product="2", product="1,4,7"                   |
+| product          | A single or a list of product ids. Only the features of their templates are returned, so a product without template gives none. |         | product="2", product="1,4,7"                   |
 | template         | A single or a list of template ids. Only features attached to these templates will be returned.     |         | template="2", template="1,4,7"                 |
 | title            | The exact title of a feature                                                                        |         | title="foo"                                    |
 | visible          | A boolean value.                                                                                    | yes     | visible="no"                                   |

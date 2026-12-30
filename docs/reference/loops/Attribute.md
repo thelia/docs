@@ -13,7 +13,7 @@ The attribute loop lists attributes.
 | exclude_template | A single or a list of template ids. Only attributes NOT attached to these templates will be returned. |         | exclude_template="2", exclude_template="1,4,7" |
 | id               | A single or a list of attribute ids.                                                                  |         | id="2", id="1,4,7"                             |
 | order            | A list of values <br/> [Expected values](#attribute-order-possible-values)                            | manual  | order="alpha_reverse"                          |
-| product          | A single or a list of product ids.                                                                    |         | product="2", product="1,4,7"                   |
+| product          | A single or a list of product ids. Only the attributes of their templates are returned, so a product without template gives none. |         | product="2", product="1,4,7"                   |
 | template         | A single or a list of template ids. Only attributes attached to these templates will be returned.     |         | template="2", template="1,4,7"                 |
 
 Plus the [global arguments](./global_arguments)
