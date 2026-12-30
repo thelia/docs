@@ -14,11 +14,11 @@ a given transition.
 
 ## Declaring the graph
 
-A transition is a row in `order_status_transition`, a pair of statuses: from, to. The pair is
+A transition is a row in `order_status_transition`, a pair of statuses, from and to. The pair is
 unique, and both ends point at a real status.
 
 A status with no declared transition stays free. Nothing is forbidden until something is
-allowed, so a fresh install and a shop updating from 3.0 behave exactly as they did: the graph
+allowed, so a fresh install and a shop updating from 3.0 behave exactly as they did. The graph
 is empty, and every move is permitted.
 
 Since 3.5, deleting the last status that a restricted status could move to keeps it restricted. Save its transitions with no status ticked to free it.
@@ -39,9 +39,7 @@ move is traced in the admin log.
 
 An action is a row in `order_status_action`. It names:
 
-- a trigger: `enter` (the order entered that status), `transition` (the order took that exact
-  from-to move) or, since Thelia 3.4, `edit` (the lines of an order in that status were changed,
-  see [Order Edition](./order-edition.md); only e-mail actions run on it);
+- a trigger. `enter` means the order entered that status, and `transition` that it took that exact from-to move. Since Thelia 3.4, `edit` means the lines of an order in that status were changed, and only e-mail actions run on it, see [Order Edition](./order-edition.md);
 - the statuses it watches, `from_status_id` and `to_status_id`;
 - an action type, its `payload`, its `position` in the run order, and whether it is `active`.
 
@@ -57,8 +55,15 @@ Five action types ship with the release:
 
 Four rows are seeded, all inactive, next to the core listeners that already do the same work:
 `allocate_invoice_ref` on entering *paid*, and `release_coupons` on entering *not paid*,
-*canceled* and *refunded*. The other action types ship as available services with no row: a
-merchant configures them when the shop needs them.
+*canceled* and *refunded*. The other action types ship as available services with no row, so a merchant configures them when the shop needs them.
+
+Since 3.5, `adjust_stock` decides the stock operation of the status changes it covers, in place of
+the fixed rule of the core. When several stock actions cover a change, the first active one in
+position order wins, and the actions of the status the order moves to come before those of the
+canonical status it stands for. The action can also leave the stock as it is, and be limited to
+some payment or delivery modules. A stock action that takes the stock out on entering *not paid*
+takes it when the order is placed. On the order status screen, **Check the stock operation of a
+status change** shows what a change would do to a given order, and moves nothing.
 
 A failing action is journalled, in the log and in the `order_status_action_failure` table, and
 skipped. The status change is not undone and the following actions still run, so one broken
@@ -67,8 +72,8 @@ mail server cannot leave an order stuck between two statuses.
 ## Configuring it
 
 The transitions and the actions of a status are edited from the order status screen, at
-`/admin/configuration/order-status/update/{order_status_id}`, reached from Configuration > Order
-path > Order status.
+`/admin/configuration/order-status/update/{order_status_id}`, reached from Configuration >
+Checkout > Order status.
 
 ## For developers
 
@@ -83,7 +88,7 @@ path > Order status.
 ### Shipping an action from a module
 
 Implement `OrderStatusActionInterface` and let autoconfiguration tag the service
-`thelia.order_status_action`. The `getType()` return value is the identifier a row stores in
+`thelia.order_status_action`. The return value of the static `getType()` method is the identifier a row stores in
 `order_status_action.action_type`, so it has to be stable:
 
 ```php
@@ -91,7 +96,7 @@ use Thelia\Domain\Order\StatusAction\OrderStatusActionInterface;
 
 final readonly class NotifyWarehouseAction implements OrderStatusActionInterface
 {
-    public function getType(): string
+    public static function getType(): string
     {
         return 'notify_warehouse';
     }
@@ -101,7 +106,7 @@ final readonly class NotifyWarehouseAction implements OrderStatusActionInterface
 ```
 
 The runner catches whatever the action throws. A domain exception meant to be read by a
-merchant keeps its message; anything else is logged server-side and stored as a generic message
+merchant keeps its message. Anything else is logged server-side and stored as a generic message
 naming only the exception class, so a transport credential in an exception message never reaches
 a screen.
 

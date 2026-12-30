@@ -5,8 +5,8 @@ sidebar_position: 1
 
 # Shipped Modules
 
-The distribution ships a set of modules that cover what most shops need on day one: taking a
-payment, being found by search engines, measuring the audience, searching the catalogue and so on.
+The distribution ships a set of modules that cover what most shops need on day one, such as taking a
+payment, being found by search engines, measuring the audience or searching the catalogue.
 They are installed with every new shop (see
 [What a fresh install contains](../../getting-started/what-a-fresh-install-contains.md)).
 
@@ -27,8 +27,7 @@ is missing.
 ## Active or not after the installation
 
 Modules that work without any setting are active as soon as the shop is installed. Modules that
-need a key from a third party (PayPal, StripePayment, GoogleTagManager, ReCaptcha) are installed
-but inactive: activate them once you have the keys.
+need a key from a third party (PayPal, StripePayment, GoogleTagManager, ReCaptcha) are installed but inactive, so activate them once you have the keys.
 
 To activate a module, open **Modules** in the back office and click **Activate** on its row, or run:
 

@@ -23,7 +23,7 @@ The back-office steps are explained for shop owners in the Academy: [Create a bu
 1. Open the product, tab **General**, and tick **Product bundle** in the **Bundle** card.
 2. Choose the **Bundle price**: **Fixed price** or **Sum of the components** (see [Prices](#prices)).
    With the sum, set a **Bundle discount** and its **Discount type**, **Percent** or **Amount**.
-3. Save. A **Composition** tab appears next to **Combinations**.
+3. Save. A **Composition** tab appears on the product.
 4. In **Composition**, pick a category, a product, then the combination the bundle is made of, and
    set the **Quantity**, an optional **Minimum** and **Maximum**, and whether the component is
    **Required**. Click **Add**.
@@ -51,6 +51,7 @@ The rules:
 - A bundle holds no bundle. A bundle cannot be added as a component, and a product that is already a
   component cannot become a bundle.
 - A combination appears once in a bundle.
+- A component quantity carries no more decimals than the component is sold with.
 - A component keeps its combination. To change it, remove the component and add another one.
 - Deleting a combination that is a component keeps the line, empty. If that component was required,
   the bundle cannot be sold until the line is removed or replaced. The back office flags it.
@@ -109,7 +110,7 @@ line, refunded at its own price, and the components go back in stock in proporti
 cannot be returned alone.
 
 The bundle is taxed with the tax rule of the bundle product. A bundle of components at different
-rates is taxed as a whole at the rate of the bundle product: check the consequence for VAT before
+rates is taxed as a whole at the rate of the bundle product, so check the consequence for VAT before
 selling one.
 
 The weight is the one of the bundle's combination when it is above 0, and the sum of the components
@@ -195,7 +196,7 @@ these events, handled by `Thelia\Action\ProductBundleItem`:
 | `TheliaEvents::PRODUCT_BUNDLE_ITEM_UPDATE_POSITION` | `ProductBundleItemPositionEvent` |
 
 A refused change throws `BundleDefinitionException`, with a translated message. The admin API does
-not dispatch these events: it calls the service directly.
+not dispatch these events, it calls the service directly.
 
 ### Templates
 
@@ -209,9 +210,9 @@ accept the line. The `cart` loop `STOCK` output follows the components.
   an "in stock" filter and a sort by price does not see the computed price. The price and quantity
   that are displayed are right.
 - Reordering from a purchase list takes the default composition.
-- The displayed availability ignores a component reserved to a customer group: the addition is
+- The displayed availability ignores a component reserved to a customer group. The addition is
   refused instead.
-- A computed bundle takes the national price of its components, even in a sale unit with its own
-  prices.
-- A pack line that the catalog no longer holds stays in the cart total until the customer removes
+- A computed bundle takes the national price of its components, even in a
+  [sale unit](./sale-units.md) with its own prices.
+- A bundle line that the catalog no longer holds stays in the cart total until the customer removes
   it. The cart step and the order refuse it.

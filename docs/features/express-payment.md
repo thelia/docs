@@ -8,7 +8,7 @@ sidebar_position: 16
 Added in Thelia 3.4.
 
 A wallet such as Google Pay or Apple Pay can take the payment of the checkout. The buyer goes
-through the checkout as usual: they sign in or order as a guest, then choose the addresses and
+through the checkout as usual. They sign in or order as a guest, then choose the addresses and
 the carrier. At the payment step the wallet is listed among the payment methods. Once the buyer
 chooses it, the wallet's own button takes the place of the order button. The wallet only pays
 for what the checkout already wrote on the cart.
@@ -56,9 +56,10 @@ cent. A difference places nothing.
 
 | Status | Meaning |
 | --- | --- |
+| 202 | The company of the buyer sends the order to an approver. Nothing is placed yet, and the answer carries `approvalRequestId`, `status`, `expiresAt` and `message`. See [Order approval](./order-approval.md). |
 | 403 | The token is not the one issued for this cart and module, or the module takes no express payment. |
 | 409 | A placement of this cart is already running, or the stock ran out meanwhile. |
-| 422 | A refusal whose message gives the reason: no carrier yet, a total that differs, a buyer nobody identified, nothing to pay. |
+| 422 | A refusal whose message gives the reason, such as no carrier yet, a total that differs, a buyer nobody identified or nothing to pay. |
 
 A decoupled front lists the buttons with `GET /api/front/payment/express-buttons?zone=checkout`.
 The answer carries the routes and the token of the shop for the cart in hand.
@@ -66,7 +67,7 @@ The answer carries the routes and the token of the shop for the cart in hand.
 ## Writing a wallet module
 
 The module implements `Thelia\Module\ExpressPaymentModuleInterface`. The interface does not
-extend `PaymentModuleInterface`: a wallet module implements both, and every module written
+extend `PaymentModuleInterface`. A wallet module implements both, and every module written
 before express payment keeps working untouched.
 
 | Method | What the module answers |
@@ -77,7 +78,7 @@ before express payment keeps working untouched.
 | `readExpressPaymentConfirmation(Request $request, Cart $cart): ExpressWalletAnswer` | What the wallet handed back, once the provider vouches for it. Throws `ExpressCheckoutRefusedException` otherwise. |
 
 `ExpressWalletAnswer` holds `totalTaxIncludedShownToTheBuyer` and an optional `consentAnswers`
-array. It names neither the cart nor the buyer: the shop already holds both.
+array. It names neither the cart nor the buyer, since the shop already holds both.
 
 `ExpressPaymentButton` holds `paymentModuleId`, `paymentModuleCode`, `code`, `label`, an optional
 `logo` and `attributes`. The shop adds `confirmationUrl`, `confirmationToken` and `amountUrl`. A
@@ -98,8 +99,7 @@ In the script:
 
 ### Releasing an authorization that was not used
 
-The module reads its provider's answer before the order exists, and the placement can still fail
-after that: the stock ran out, a placement is already running, or the total differs. The shop then
+The module reads its provider's answer before the order exists, and the placement can still fail after that, when the stock ran out, a placement is already running or the total differs. The shop then
 dispatches `Thelia\Core\Event\Checkout\ExpressPaymentNotPlacedEvent`.
 
 | Method | Returns |
@@ -108,7 +108,7 @@ dispatches `Thelia\Core\Event\Checkout\ExpressPaymentNotPlacedEvent`.
 | `getCart()` | The cart the module was handed. |
 | `getAnswer()` | The `ExpressWalletAnswer` the module returned. |
 | `getReason()` | The exception, or `null`. |
-| `wasAlreadyPlaced()` | `true` when `getReason()` is `null`: an earlier confirmation already placed the order. |
+| `wasAlreadyPlaced()` | `true` when `getReason()` is `null`, which means an earlier confirmation already placed the order. |
 
 A module whose provider takes the money in two steps should authorize in
 `readExpressPaymentConfirmation()`, capture in `pay()`, and release on this event the

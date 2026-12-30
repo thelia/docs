@@ -7,11 +7,13 @@ sidebar_position: 12
 
 Added in Thelia 3.3.
 
-Thelia 3.3 lets modules use language models, and lets an AI assistant outside your shop use some tools of the shop, under your control. This page explains the settings you manage and how to connect an external assistant. What the European AI Act asks of a shop is in [AI and the AI Act](./ai-act.md). Module developers: [Calling an AI model from a module](../modules/ai.md) and [Giving tools to an AI](../modules/ai-tools.md).
+Thelia 3.3 lets modules use language models, and lets an AI assistant outside your shop use some tools of the shop, under your control. This page explains the settings you manage and how to connect an external assistant. What the European AI Act asks of a shop is in [AI and the AI Act](./ai-act.md). Module developers can read [Calling an AI model from a module](../modules/ai.md) and [Giving tools to an AI](../modules/ai-tools.md).
 
-You find everything under **Configuration > Artificial intelligence**. The page has nine tabs under its title: Connections (it opens first), Models, Ranges, Usages, Register, Consumption, Tools, Approvals and MCP tokens. The **Add a connection** button is at the top right. The Connections tab lists the connections in a table with the columns Name, Identifier, Provider, Data processed, API key, Status, Last test and Actions.
+You find everything under **Configuration > Artificial intelligence**. The page opens on the **Connections** tab and has ten tabs under its title: Getting started, Connections, Models, Ranges, Usages, AI usage register, Consumption, Tools, Approvals and MCP tokens. The **Add a connection** button is at the top right. The Connections tab lists the connections in a table with the columns Name, Identifier, Provider, Data processed, API key, Status, Last test and Actions.
 
 ## Getting started
+
+The **Getting started** tab takes you through three steps on one page. You connect Mistral, Anthropic or OpenAI, you choose a model for each range, then you see the features that can run. The other tabs do the same work in detail.
 
 1. Open the **Connections** tab, add a connection to a provider and give its API key.
 2. Use **Test now** on the connection to check the address and the key.
@@ -29,7 +31,7 @@ A connection is the link between your shop and a company that runs AI models, wi
 | Name and identifier | The name you recognise it by, and a short identifier without spaces (`mistral-main`). The log and the modules refer to the connection by its identifier. |
 | Provider | Mistral AI (France), Anthropic (Claude), OpenAI, Compatible service (OpenAI format), Scaleway (France), OVHcloud (France), Albert (French State), Ollama (your own server) or Thelia AI. |
 | Server address | Empty for the usual address of the provider. Fill it in for your own server or a compatible service. The address must use `https`. Plain `http` is accepted only for a server on a private network, or when a developer has turned on the `thelia.ai.allow_insecure_urls` parameter of the shop. |
-| Where the data is processed | Asked only for a compatible service or your own server, with the choices "In the European Union" and "Outside the European Union". For the other providers it is deduced (see [AI and the AI Act](./ai-act.md#providers-and-where-data-goes)). |
+| Where the data is processed | Asked only for a compatible service or your own server, with the choices "In the European Union" and "Outside the European Union". For the other providers it is deduced, as [AI and the AI Act](./ai-act.md#providers-and-where-data-goes) explains. |
 | API key | Stored encrypted. It is never displayed again, not even to administrators. Leave the field empty when you edit a connection to keep the stored key. |
 | Environment variable holding the key | Optional, for a server that keeps its secrets out of the database. The name must start with `THELIA_AI_` and end with `_KEY` or `_TOKEN`. The usual variable of the provider (`ANTHROPIC_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_API_KEY`) is accepted too, but only while the connection uses the default address of that provider. Any other name is refused. When set, it wins over the saved key. Since 3.4, a `THELIA_AI_*` variable is sent only to the usual address of the provider or to the address the server sets next to it. For your own server, an OpenAI-compatible service or a proxy, set `THELIA_AI_X_BASE_URL` to the server address of the connection, next to `THELIA_AI_X_KEY` (or `THELIA_AI_X_TOKEN`). Without it the call, the test and the save stop and the message names the variable to set. |
 | The server is on a private network | Tick it only for a server of your own network (Ollama, for example). Otherwise addresses of a private network are refused. |
@@ -37,7 +39,7 @@ A connection is the link between your shop and a company that runs AI models, wi
 
 **Test now** sends one very short message to the provider. It costs a fraction of a cent at most. The list shows the result of the last test.
 
-The test calls a model the connection serves: the model of one of its ranges or usages, or else a cheap model that Thelia knows for that provider. When there is neither (an Ollama server or a compatible service with no model chosen yet), the test says there is no model to call instead of guessing one. A failed test names the model it called at the end of the message, so you know which one to fix.
+The test calls a model the connection serves, which is the model of one of its ranges or usages, or else a cheap model that Thelia knows for that provider. When there is neither, as on an Ollama server or a compatible service with no model chosen yet, the test says there is no model to call instead of guessing one. A failed test names the model it called at the end of the message, so you know which one to fix.
 
 ### Notes by provider
 
@@ -52,7 +54,7 @@ The form is titled **New connection**, or **Edit the connection** for an existin
 
 ### European Union only
 
-Below the list, in the block **European Union only**, the option **Refuse providers outside the European Union** is off by default (click **Save** to apply it). European providers are the defaults, and the others stay allowed. Turn it on to refuse every AI call that would process data outside the EU, including paid services of a module that run outside the EU.
+Below the list, in the block **European Union only**, the option **Refuse providers outside the European Union** is off by default, and **Save** applies it. European providers are the defaults, and the others stay allowed. Turn it on to refuse every AI call that would process data outside the EU, including paid services of a module that run outside the EU.
 
 ## Models and ranges
 
@@ -78,7 +80,7 @@ Each range has a **Reasoning effort** drop-down under its model, in the **Ranges
 
 A usage takes its own effort when you set one, else the effort of its range. The internal calls of Thelia itself (the connection test and the safety judge) take none.
 
-Only Anthropic models use the setting. The other providers ignore it: the value is kept, nothing is sent, and the screen says so. A module that sets its own effort in its request keeps it.
+Only Anthropic models use the setting. The other providers ignore it. The value is kept, nothing is sent, and the screen says so. A module that sets its own effort in its request keeps it.
 
 On an Anthropic model that cannot stop thinking, the effort you set replaces the lowest effort Thelia used to force, so such a model thinks at the effort you chose. For the other Anthropic models thinking stays off from Low to High and is kept at Very high and Maximum.
 
@@ -108,34 +110,34 @@ Open a usage to change:
 | Requests per minute, Requests per day | Rate limits of the usage. Empty means no limit for this kind of usage. |
 | Length of the answer (tokens) | Cap on the length of an answer. |
 | Length of what a person types (characters) | Cap on the size of a message. Empty means no limit. |
-| Keep the prompts in the log | Off by default: the log keeps the cost, the model and the checks, not the text sent. |
-| Days the prompts are kept | Retention period, used only when the prompts are kept (30 days by default). |
+| Keep the prompts in the log | Off by default. The log then keeps the cost, the model and the checks, without the text sent. |
+| Days the prompts are kept | Retention period, 30 days by default, used only when the prompts are kept. |
 | Tell people they are talking to an AI | The notice of Article 50(1). On by default. |
-| Mark generated content as made by an AI | The mark of Article 50(2). Off by default since 3.4: a usage that writes content for your visitors shows as not compliant until you turn it on. A usage whose settings you saved before keeps the value you saved. |
+| Mark generated content as made by an AI | The mark of Article 50(2). Off by default since 3.4. A usage that writes content for your visitors shows as not compliant until you turn it on. A usage whose settings you saved before keeps the value you saved. |
 | Reasoning effort for this usage | How hard the model thinks before it answers: Low, Medium, High, Very high or Maximum. "Follow the range" (the default) uses the effort of the range of the usage. See [Reasoning effort](#reasoning-effort). |
 
 Amounts are written in the currency of the prices of the model, US dollars for the models that come with Thelia. Nothing is converted. The budget of a usage and the cap of the shop add up the amounts as they were written, whatever their currency, so a budget only means something for a usage whose models are priced in one currency.
 
-The same settings are also available through the admin API, under `/api/admin/ai/usage-settings`. A usage does not store the text of its prompts unless you turn that on, with a retention period; the texts can hold personal data, so turn it on only to investigate.
+The same settings are also available through the admin API, under `/api/admin/ai/usage-settings`. A usage does not store the text of its prompts unless you turn that on, with a retention period. The texts can hold personal data, so turn it on only to investigate.
 
-The **Register** tab is the list of every usage with its provider, its model, its tools and its duties. You can export it as CSV or JSON. See [AI and the AI Act](./ai-act.md).
+The **AI usage register** tab is the list of every usage with its provider, its model, its tools and its duties. You can export it as CSV or JSON. See [AI and the AI Act](./ai-act.md).
 
 To open the edit page, go to **Configuration > Artificial intelligence > Usages** and click **Configure** on the row. The form has these sections, from top to bottom: the switch and the range, the budget and the model, **Safety checks**, **Limits**, **Privacy** and **Transparency (Article 50)**, then **Cancel** and **Save**.
 
 ## Consumption, budgets and the global switch
 
-The **Consumption** tab shows the calls and their cost, for the period you choose (fields **From** and **To**, then **Show**), in four tables: By usage, By module, By model and By day, each with the columns Calls and Cost. A cost keeps its currency: when models are priced in different currencies, a table shows one row per currency and the total of the period lists one amount per currency. Amounts in different currencies are never added together. It also holds the **Global settings**:
+The **Consumption** tab shows the calls and their cost, for the period you choose (fields **From** and **To**, then **Show**), in four tables: By usage, By module, By model and By day, each with the columns Calls and Cost. A cost keeps its currency. When models are priced in different currencies, a table shows one row per currency and the total of the period lists one amount per currency. Amounts in different currencies are never added together. It also holds the **Global settings**:
 
 - **AI is allowed in the shop** is the master switch. Turn it off and no module can use AI, whatever its own settings say. It also turns off the MCP server.
 - **Monthly cap for the whole shop (US dollars)**. `0` means no cap. All usages together stop when the month reaches it. The amounts counted against the cap are added as they were written, with no conversion between currencies.
 
 A call is refused before it is made when it would cross the budget of its usage or the cap of the shop. The cost the call can reach is reserved first, so budgets hold even when many calls come at once.
 
-The Global settings block, with its **Save** button, is at the top of **Configuration > Artificial intelligence > Consumption**; the period fields and the four tables follow.
+The Global settings block, with its **Save** button, is at the top of **Configuration > Artificial intelligence > Consumption**, followed by the period fields and the four tables.
 
 ## Tools, approvals and the MCP server
 
-A tool is something a module lets an AI do in your shop: read products, or propose a change. The **Tools** tab lists them with the columns Tool (name and description), Module, Effect (Reads, or Proposes a change (needs approval)), Right needed (for example "View admin.product"), Audience, Available over MCP (Yes or No) and Risks (for example "Private data").
+A tool is something a module lets an AI do in your shop, such as reading products or proposing a change. The **Tools** tab lists them with the columns Tool (name and description), Module, Effect (Reads, or Proposes a change (needs approval)), Right needed (for example "View admin.product"), Audience, Available over MCP (Yes or No) and Risks (for example "Private data").
 
 Three rules apply to every tool:
 
@@ -143,7 +145,7 @@ Three rules apply to every tool:
 - A tool that changes something only proposes. Nothing happens until an administrator approves it.
 - Every call is logged.
 
-The tab is read only: it shows what modules declare, and has no switch.
+The tab is read only. It shows what modules declare, and has no switch.
 
 ### The approval console
 
@@ -210,7 +212,7 @@ A token:
 - shows its last use in the list, which has the columns Name, Token, Reach, Expires on, Last used and Status, and a **Revoke** button. A red **Trifecta** badge follows the name of a token whose tools reach the three risks together. **Revoke** it when you stop using the assistant: the effect is immediate, at the next request.
 - opens `/api/mcp` and nothing else of the shop.
 
-**Give this token all my rights (no scopes)** makes the token able to propose anything you may do in the shop. It is risky: prefer scopes. A stronger warning shows for a super-administrator. Create one token per assistant.
+**Give this token all my rights (no scopes)** makes the token able to propose anything you may do in the shop. It is risky, so prefer scopes. A stronger warning shows for a super-administrator. Create one token per assistant.
 
 The token appears once, in a box titled **Your token**, above the list.
 
@@ -239,7 +241,7 @@ Once connected, the assistant sees the tools that its token allows and nothing e
 | 401 | No token, an unknown, revoked or expired token, a token of an administrator who no longer exists. |
 | 404 | The MCP server is off. |
 | 429, with a `Retry-After` | A token may make 60 requests per minute and 2 000 per day. |
-| 400 | A batch of messages. The server refuses batches: send one message per request. |
+| 400 | A batch of messages. The server refuses batches, so send one message per request. |
 | 413 | A request body larger than 256 KiB. |
 | "Unknown tool" | The tool does not exist, is not allowed for this token, or is kept away from MCP by its module. |
 
@@ -257,7 +259,7 @@ An AI assistant becomes dangerous when it holds three things at once:
 
 With all three, a hostile sentence hidden in a review could ask the assistant to send your private data to a stranger. Nobody has to hack anything, because the assistant simply obeys the text.
 
-Thelia flags this and does not block it. You see the "Tools together" column in the Usages tab, and a "Trifecta" badge and a warning on a token that reaches the three. What protects you most is the approval step, as nothing that changes the shop happens without a person. To reduce the risk: narrow the scopes of the token, switch off the usages that do not need all three, and read each proposal.
+Thelia flags this and does not block it. You see the "Tools together" column in the Usages tab, and a "Trifecta" badge and a warning on a token that reaches the three. What protects you most is the approval step, as nothing that changes the shop happens without a person. To reduce the risk, narrow the scopes of the token, switch off the usages that do not need all three, and read each proposal.
 
 ## Known limits
 
@@ -270,4 +272,4 @@ Thelia flags this and does not block it. You see the "Tools together" column in 
 - Keep the global cap and budgets realistic, and read the Consumption tab.
 - Keep tokens short-lived, narrow and one per assistant. Revoke the ones you no longer use.
 - Read the arguments of a proposal before approving it.
-- Treat the token like a password: do not put it in a ticket or a chat.
+- Treat the token like a password and do not put it in a ticket or a chat.

@@ -44,7 +44,7 @@ The Flexy theme serves the sitemap itself, whether the Sitemap module is active 
 | `/sitemap.xml` | Index of the files below |
 | `/sitemap-categories.xml` | Visible top-level categories |
 | `/sitemap-products.xml` | Products |
-| `/sitemap-content.xml` | Reserved for contents, lists no URL yet |
+| `/sitemap-content.xml` | Addresses added by modules, such as CMS pages. Empty without one |
 | `/sitemap-images.xml` | Product images |
 
 The files are cached. Add `?flush=1` to a sitemap URL to rebuild it after a large catalogue change.
@@ -53,9 +53,8 @@ Declare `https://<your-shop>/sitemap.xml` in the search engines' webmaster tools
 The Sitemap module adds what the theme does not decide on its own:
 
 - a default priority and change frequency per object type, and the image settings, on
-  `/admin/module/Sitemap`;
-- a priority field on the edit page of each product and category, to rank one object above the
-  default;
+  `/admin/module/Sitemap`,
+- a priority field on the edit page of each product and category, to rank one object above the default,
 - when several languages are active, each URL is listed once per language, with `hreflang`
   alternates pointing to the other languages.
 

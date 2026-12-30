@@ -16,7 +16,7 @@ combination already had: a minimum of 1, a step of 1, sold by the piece.
 
 ## Rules of a combination
 
-In the **Combinations** tab of a product, each combination has these fields:
+In the **Prices & stock** tab of a product, each combination has these fields:
 
 | Field | Column | Default | Meaning |
 | --- | --- | --- | --- |
@@ -27,9 +27,9 @@ In the **Combinations** tab of a product, each combination has these fields:
 | Content of one unit sold | `unit_quantity` | none | What one unit sold contains, in the unit: 0.75 for a 75 cl bottle sold in litres. |
 | Price shown per | `reference_unit_quantity` | none | The quantity the reference price is given for: 1 for a price per litre. |
 
-The form shows the resulting **Price per reference unit, incl. tax**. A bottle of 75 cl at 9.99
-gives 13.32 per litre. The button **Apply these settings to every combination and save** copies the
-rules to all the combinations of the product.
+The grid shows the resulting **Price per unit of measure**, taxes included. A bottle of 75 cl at
+9.99 gives 13.32 per litre. To set the same rules on several combinations, tick them in the grid,
+fill the fields of the bulk edit panel and click **Apply to the selection**.
 
 Changing a rule adjusts the quantities of the carts in progress, the next time they are read.
 
@@ -40,9 +40,9 @@ Examples:
 - A bottle of 0.75 l sold by the piece with a price per litre: 0 decimals, unit `l`, content 0.75,
   reference 1.
 
-A rule that cannot decide a quantity is refused: a step or a minimum that is not positive, more than
-3 decimals, a step or a minimum with more decimals than the combination allows, a unit quantity
-that is not positive, or an unknown unit.
+A rule that cannot decide a quantity is refused. This is the case with a step, a minimum or a unit
+quantity that is not positive, more than 3 decimals, a step or a minimum with more decimals than the
+combination allows, or an unknown unit.
 
 ## What the customer sees
 
@@ -56,8 +56,8 @@ The rules hold everywhere a quantity is written.
   even that is under the minimum. The checkout then stops once, so the customer sees the new
   quantities before paying.
 - **Offered lines** (a promotion, a free product coupon) are held to no rule.
-- The **quick order** and **purchase lists** refuse a line off the rules and a combination sold by
-  measure, which has to be ordered from its product page.
+- The **quick order** and **purchase lists** refuse a line off the rules. A combination sold by
+  measure is ordered there with its decimals, such as 1.25 kg.
 
 On an order, the unit and the decimals are frozen on each line when the order is placed. Totals are
 charged in cents, as the cart rounds them: 1.25 kg at 14.82 is charged 18.53.
@@ -67,7 +67,7 @@ A stock written by the back office, an import, the generation of combinations or
 decimals of its combination. 12.5 pieces of a combination sold by the piece is refused. The minimum
 and the step apply to a cart line, not to a stock.
 
-The Flexy theme sells by these rules from the Flexy release that follows Thelia 3.4: the product
+The Flexy theme sells by these rules. The product
 sheet starts at the minimum, offers a lot as a list, steps a quantity by its step, and shows the
 price per reference unit ("13,32 EUR / l") on the sheet and the product card. A custom theme does
 this with the classes below.
@@ -101,6 +101,7 @@ All in `Thelia\Domain\Catalog\Quantity`.
 | `QuantityPolicy::parse()` | Reads "1,25" and "1.25". Refuses an input that could be read two ways, such as "1.250" on a combination sold with fewer than three decimals (`UnreadableQuantityException`). |
 | `QuantityPolicy::assertStockFits()` | Judges a stock against the decimals of the combination. |
 | `ReferenceUnitPriceCalculator::compute()` | The price per reference unit. |
+| `QuantityScale` | Compares quantities in millionths (`isTheSameQuantity()`, `micro()`) and gives the finest number of decimals a combination takes (`MAXIMUM_DECIMALS`). |
 | `QuantityFormatter::format()`, `formatMeasure()` | Write a quantity with its decimals in a language. `format()` adds the unit only for a combination sold by measure. `formatMeasure()` always adds it. |
 
 `assertAcceptable()`, `normalize()` and `parse()` take a combination or a `QuantityRule`. Both

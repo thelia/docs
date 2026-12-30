@@ -16,7 +16,7 @@ connect to an online payment provider.
 | StripePayment | Card and other methods, through Stripe | Inactive | A Stripe account |
 
 A payment method that is not configured is never offered at checkout. A shop can therefore keep
-these modules active while it gathers its keys: the customer only sees the methods that work.
+these modules active while it gathers its keys, because the customer only sees the methods that work.
 
 After the order, the confirmation page of the Flexy theme says "Your payment has been confirmed" only
 when the order is paid. For an order still to be paid, such as a cheque or a bank transfer, it says
@@ -28,8 +28,8 @@ when the order is paid. For an order still to be paid, such as a cheque or a ban
 
 Open `/admin/module/WireTransfer` and fill in:
 
-- the account holder name;
-- the IBAN and the BIC, which are checked for a valid format when you save;
+- the account holder name,
+- the IBAN and the BIC, which are checked for a valid format when you save,
 - an optional message shown to the customer with the bank details.
 
 Once the order is placed, the bank details are displayed on the order confirmation page and in
@@ -49,9 +49,9 @@ Module: [thelia-modules/WireTransfer](https://github.com/thelia-modules/WireTran
 1. Create a REST application in the PayPal developer dashboard, for the sandbox and for live.
 2. Activate the PayPal module.
 3. Open `/admin/module/PayPal` and enter:
-   - the sandbox client ID, secret and merchant ID;
-   - the live client ID, secret and merchant ID;
-   - the sandbox switch, which selects the set of credentials in use;
+   - the sandbox client ID, secret and merchant ID,
+   - the live client ID, secret and merchant ID,
+   - the sandbox switch, which selects the set of credentials in use,
    - the list of allowed IP addresses.
 
 In sandbox mode, only visitors whose IP address is in the allowed list see PayPal at checkout. Add
@@ -78,19 +78,25 @@ Module: [thelia-modules/PayPal](https://github.com/thelia-modules/PayPal)
    https://<your-shop>/module/StripePayment/stripe_webhook/<secure-url-segment>/listen
    ```
 
-   and subscribe it to the events `checkout.session.completed`, `payment_intent.succeeded` and
-   `payment_intent.payment_failed`.
+   and subscribe it to the events `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
+   `payment_intent.succeeded` and `payment_intent.payment_failed`.
 5. Copy the signing secret of that webhook into the **webhook signing secret** field.
 
-The webhook is how the shop learns that a payment succeeded or failed: without it, orders paid on
+The webhook is how the shop learns that a payment succeeded or failed. Without it, orders paid on
 Stripe stay unpaid in the back office.
 
-With the Flexy theme, use the Checkout mode, where the customer pays on a page hosted by Stripe and
-comes back to the shop. The embedded card form ("Elements" mode) does not render in Flexy.
+The customer pays in one of two ways, chosen with the **Activate Element** setting. By default
+(Checkout), the payment page is hosted by Stripe and the customer comes back to the shop afterwards.
+With the embedded form (Stripe Elements), the customer pays on a page of the shop's own checkout.
+
+A method that confirms days later, such as a SEPA direct debit, leaves the order unpaid until Stripe
+announces the money. If the shop follows up its unpaid orders, delay the reminders for these orders
+or exclude StripePayment from the follow-up, otherwise the customer is asked to pay twice.
 
 ### Without keys
 
-Stripe is not offered at checkout and no Stripe script is loaded on the shop's pages.
+Stripe is not offered at checkout and no Stripe script is loaded on the shop's pages. It is not offered either on a page served without HTTPS, except in the `dev` environment.
 
 Module: [thelia-modules/StripePayment](https://github.com/thelia-modules/StripePayment)
 

@@ -15,14 +15,14 @@ The follow-up is off by default. Nothing is sent or cancelled until you set a sc
 
 1. Exclude the payment modules whose orders are normally paid days later, such as a bank transfer or a cheque.
 2. Save the reminders and the cancellation, then read what the page announces for the next run.
-3. To see the orders one by one, list them without sending or cancelling anything:
+3. To see which orders are due, count them and list the first ones, without sending or cancelling anything:
 
 ```shell
 php Thelia order:unpaid-followup --dry-run
 ```
 
 :::warning
-The orders already unpaid count too. An order older than the last step is due that step at once: if the schedule ends with a cancellation, the first run cancels the old unpaid orders. Read the list before you let the command run.
+The orders already unpaid count too. An order older than the last step is due that step at once. If the schedule ends with a cancellation, the first run cancels the old unpaid orders. Read the list before you let the command run.
 :::
 
 ## Set the schedule
@@ -38,9 +38,9 @@ Once the settings are saved, the page tells how many customers the next run will
 
 The page refuses settings that cannot be applied, and saves nothing:
 
-- a delay is a whole number, from 1 hour to 365 days;
-- two reminders cannot have the same delay (1 day and 24 hours are the same delay);
-- the cancellation comes after the last reminder;
+- a delay is a whole number, from 1 hour to 365 days,
+- two reminders cannot have the same delay, and 1 day and 24 hours are the same delay,
+- the cancellation comes after the last reminder,
 - the e-mail must exist in the shop.
 
 To take a reminder away, use its delete button. Clearing its delay alone is refused.
@@ -71,11 +71,11 @@ A schedule that cannot be read turns the whole follow-up off and is written in t
 
 ## Which orders are followed up
 
-An order is followed up when its status is `not_paid`, or a custom status equivalent to it. An order whose payment is authorized and waits for its capture is left alone.
+An order is followed up when its status is `not_paid`, or a custom status equivalent to it. An order whose payment is authorized and waits for its capture is left alone, and so are an order placed on account, an order partly settled and the order of a subscription installment. A customer who paid the same cart with another order gets no reminder, but the unpaid order is still cancelled when its time comes.
 
-Each step is applied once per order and written in the order history. If a run was missed, the order gets the step it is due now, not every step it went past. A reminder that could not be sent is tried again on the next run.
+Each step is applied once per order and written in the order history. If a run was missed, the order gets the step it is due now, not every step it went past. A reminder that could not be sent is tried again on the next run. Fill in `url_site`, because no reminder is sent while Thelia does not know the address of the shop.
 
-The reminder is about an order, not an offer: it is sent whatever the marketing consent of the customer.
+The reminder is about an order, not an offer, so it is sent whatever the marketing consent of the customer.
 
 ## The payment link
 
@@ -87,7 +87,7 @@ A front-office theme answers the link with a route named `checkout_resume_paymen
 
 ## Run the follow-up
 
-The command [`order:unpaid-followup`](../reference/cli/order_unpaid_followup.md) applies the schedule. Run it every hour, in one of two ways:
+The command [`order:unpaid-followup`](../reference/cli/order_unpaid_followup.md) applies the schedule. A run follows up 100 orders at most, a figure that its `--limit` option changes. Run it every hour, in one of two ways:
 
 - **A worker consumes `scheduler_thelia`:** there is nothing to add. It runs at twenty past every hour. The variable `THELIA_SCHEDULE_ORDER_UNPAID_FOLLOWUP` changes the time, and an empty value turns the task off. See [Running the workers](../getting-started/background-workers.md).
 - **A crontab:** add this line.
@@ -96,7 +96,7 @@ The command [`order:unpaid-followup`](../reference/cli/order_unpaid_followup.md)
 20 * * * * php /path/to/shop/Thelia order:unpaid-followup
 ```
 
-Use one or the other, not both. If two runs still meet, the second one stops without doing anything. On several servers, this needs a lock store they share: see `LOCK_DSN` in [Background jobs](../reference/background-jobs.md).
+Use one or the other, not both. If two runs still meet, the second one stops without doing anything. On several servers, this needs a lock store they share. See `LOCK_DSN` in [Background jobs](../reference/background-jobs.md).
 
 ## In the back office
 

@@ -5,8 +5,7 @@ sidebar_position: 6
 
 # Catalogue Search
 
-Two modules help a customer find a product: a search that tolerates typing mistakes, and a sort
-by best sales. Both are active on a fresh install and need no key.
+Two modules help a customer find a product, with a search that tolerates typing mistakes and a sort by best sales. Both are active on a fresh install and need no key.
 
 The search of the Flexy theme is deliberately a simple search on product titles. Full-text search
 is the job of a search engine module.
@@ -20,7 +19,7 @@ is the job of a search engine module.
 
 With no search module, Flexy searches the product titles, in the language of the visitor:
 
-- A term matches the beginning of a title or of a word that follows a space: `lair` does not find
+- A term matches the beginning of a title or of a word that follows a space, so `lair` does not find
   "Claire", and `Claire` does not find "Marie-Claire".
 - Descriptions, references, brand names and category names are not searched.
 - A product with no title in the current language is not found, even when a page shows it with
@@ -33,11 +32,11 @@ apply to this search too.
 
 ### What it does
 
-When TntSearch is active, the search page of the Flexy theme delegates to it: a query with a typo
+When TntSearch is active, the search page of the Flexy theme delegates to it, so a query with a typo
 still finds the product. The search terms that returned no product are listed in the back office
-(see [Conversion report](../../back-office/conversion-report.md)).
+in the [conversion report](../../back-office/conversion-report.md).
 
-TntSearch needs no search server: its indexes are SQLite files written by the application.
+TntSearch needs no search server, since its indexes are SQLite files written by the application.
 
 | Thelia | TntSearch | How it plugs in |
 | --- | --- | --- |
@@ -85,7 +84,7 @@ From Thelia 3.5, any engine can answer the search by implementing
 | `purge(string $family): void` | Empty the index of one family |
 | `search(SearchQuery $query): SearchResult` | The matching hits, most relevant first |
 
-The core builds the documents (products, categories, contents, folders and brands), and calls
+The core builds the documents for products, categories, contents, folders and brands, and calls
 `index()` and `remove()` when the catalogue changes. The module only talks to its engine. In the
 example below, `AcmeClient` stands for the client of that engine, which you write:
 
@@ -156,7 +155,7 @@ final readonly class AcmeSearchEngine implements SearchEngineInterface
 }
 ```
 
-A module that loads its services with `autoconfigure()` needs no tag: the interface carries it.
+A module that loads its services with `autoconfigure()` needs no tag, because the interface carries it.
 Then build the index once:
 
 ```bash
@@ -176,12 +175,40 @@ database then answers instead.
 
 Things to know:
 
-- Only one engine answers: the one with the highest tag priority.
+- Only one engine answers, the one with the highest tag priority.
 - When the engine is unavailable or throws during a search, the database answers on titles.
 - A module written for the Flexy interface (`FlexyBundle\Search\ProductSearchEngineInterface`,
   as TntSearch 4.x is) takes precedence over a core engine in Flexy. Disable it first.
 - Flexy asks the engine for 1,000 matching products at most, then applies visibility, sort and
   pagination itself.
+
+### Synonyms and redirects
+
+From Thelia 3.5, the back office keeps a dictionary per language, under **Configuration > Search >
+Search synonyms** and **Search redirections**, and each list can be imported from a CSV file. It
+belongs to the core, so a shop that changes engine keeps it. A redirect sends the visitor to a
+product, a category, a content, a folder, a brand or a path of the shop before any engine is asked.
+Synonyms reach the engine in `SearchQuery::$alternativeTerms`, and an engine that ignores them
+searches the term alone.
+
+### Other contracts
+
+A module can add to the search without writing an engine. These interfaces, in
+`Thelia\Domain\Search\Contract`, are tagged by autoconfiguration:
+
+| Interface | What it adds |
+| --- | --- |
+| `SearchableDocumentProviderInterface` | A family of documents to index, next to the five of the core. Add `CountableDocumentProviderInterface` for a progress bar |
+| `SearchTermRewriterInterface` | Changes the term before the search |
+| `SearchTermExpanderInterface` | Gives equivalent terms |
+| `SearchRedirectResolverInterface` | Sends a term to a page of the shop |
+
+A rewriter or a redirect resolver that throws is skipped and logged.
+
+`thelia:search:reindex` also takes `--family` to limit the run to some families, `--batch-size`,
+`--purge` to empty a family before filling it again, `--queue` to hand the batches to the
+`async_heavy` queue and `--restart` to forget where an interrupted run stopped. `--purge` cannot be
+combined with `--locale`. See [the console commands](../../reference/cli/index.md).
 
 ## Sort by best sales (BestSellers)
 

@@ -13,7 +13,7 @@ can pay by bank transfer only. Members of a closed club browse a few categories 
 sees.
 
 Every customer belongs to exactly one group. A visitor who is not signed in, a console command and
-a guest account (checkout without an account) are all treated as members of the default group.
+a guest account, used to check out without an account, are all treated as members of the default group.
 
 :::tip Merchant guide
 The back-office steps are explained for shop owners in the Academy: [Customer groups](https://academy.thelia.net/en/customers/customer-groups/).
@@ -59,7 +59,7 @@ groups and the group of a customer, but cannot change them.
 ### Deleting a group
 
 Deleting a group moves its customers to the default group. The orders already placed keep the group
-they were placed under: the group, its discount rate and its display mode are frozen on the order,
+they were placed under. The group, its discount rate and its display mode are frozen on the order,
 so an invoice does not change when the group does.
 
 ## Prices for a group
@@ -84,11 +84,13 @@ target customer groups.
 For one combination, one currency and one customer, the core goes through these steps. Each step
 starts from the result of the previous one.
 
-1. **Price list.** If an active [price list](./price-lists.md) assigned to the customer or their
-   group has a line for the combination and the quantity, that price is final. No group price,
-   group discount, rule, sale or customer discount applies on top of it.
+1. **Price list.** If an active [price list](./price-lists.md) that applies to the customer has a
+   line for the combination and the quantity, the [tier policy](./price-lists.md#tier-policy) of the
+   shop decides what the line gives. With the `tier` policy, the line is the price and no group price,
+   group discount, rule, sale or customer discount applies on top of it. With the `lowest` and
+   `compose` policies, the following steps take part.
 2. **Group or catalog price.**
-   - If a sale unit prices the combination, that price is used, less the group discount.
+   - If a [sale unit](./sale-units.md) prices the combination, that price is used, less the group discount.
    - Otherwise, if the group has a price of its own, it replaces the catalog price and the catalog
      promotional price.
    - Otherwise the group discount applies to the catalog price. The catalog promotional price is
@@ -123,7 +125,8 @@ The `min_price` and `max_price` orders of the `product` loop stay on the public 
 
 When a group, a group price, a price list, a rule or a sale moves the price of a line after it was
 added to the cart, the payment prices the lines again and stops. Through the checkout API this is
-a `409`. The same request, posted again, is placed on the new prices.
+a `409` with a `cart-prices-changed` violation whose `details.cartItemIds` names the lines. The same
+request, posted again, is placed on the new prices.
 
 ## Prices with or without tax
 
@@ -163,7 +166,7 @@ only. The default group, which has no list, sees everything and pays with every 
 ### The restriction flag
 
 A list only counts while the group is flagged as restricted. The flag follows the list when you
-save the group in the back office or through the API: a non-empty list sets it and an empty list
+save the group in the back office or through the API. A non-empty list sets it and an empty list
 clears it.
 
 A restricted group sees and pays with what its list holds, an empty list included. If you delete
@@ -181,7 +184,7 @@ the category list. A product is visible when both open it.
 
 The cart holds only what the catalog shows its visitor.
 
-- Adding a product the customer's group hides is refused, whatever the path: the cart API, a live
+- Adding a product the customer's group hides is refused, whether it comes from the cart API, a live
   component or a module dispatching `CART_ADDITEM`. The error is a `ProductNotAvailableException`,
   which the front API answers with a 422.
 - When a customer signs in, or when a cart is restored from its cookie, the lines they can no longer
@@ -203,9 +206,9 @@ On the group page:
 - **Regenerate** gives a new token. The links already handed out answer 404.
 - **Close** removes the token.
 
-The default group has no link: its members sign up on the standard registration page. The Flexy
+The default group has no link, as its members sign up on the standard registration page. The Flexy
 theme serves the standard registration form at `/register/<token>`. The token is read from the URL
-only, and the group is looked up on the server: it is never a field of the form.
+only and the group is looked up on the server, so it is never a field of the form.
 
 Registration is limited to 5 attempts per e-mail address and 20 per client and per hour. Behind a
 proxy or a CDN, declare it in `framework.trusted_proxies` (`TRUSTED_PROXIES`). Without it every
@@ -294,6 +297,21 @@ group and price list included, in the currency browsed.
 | `TheliaEvents::CUSTOMER_GROUP_CHANGED` | An administrator moves a customer, through the API, the back office or `CustomerGroupAssignment::assign()`. The `CustomerGroupChangedEvent` carries the previous and the new group ids. A customer created in a group raises nothing. |
 | `TheliaEvents::CART_LINES_REPRICED` | The payment priced the lines again because a price moved. The coupon action computes the discount of the automatic promotions again. |
 | `TheliaEvents::CART_LINES_REMOVED` | A cart restored from its cookie lost lines the customer cannot see. The discount and the postage are computed again. |
+
+### Adding to the price of a cart line
+
+Added in Thelia 3.5.
+
+A module that adds a paid option to a line, such as an engraving, implements
+`Thelia\Domain\Cart\Service\CartLineSupplementProviderInterface`. It is tagged
+`thelia.cart_line_supplement` by autoconfiguration. `supplementsOf()` receives all the lines of a
+pricing and returns an untaxed amount for one unit, in the given currency, by line key. The cart
+counts it wherever it prices or compares a line, so the option survives a price that moves. Without
+it, on a shop with group prices or discounts, the sign-in and the payment bring the line back to the
+price of the product alone.
+
+The method also runs for a mere comparison, so it reads and never writes. A line that is not saved
+yet has no id, and the module is asked again once it is saved.
 
 ### Targeting groups from a promotion
 

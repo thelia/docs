@@ -37,6 +37,8 @@ a guest account and a console command use the rules of the default group.
 - Once a customer has an allow rule, everything that no allow rule opens is closed.
 - A product filed in no category is opened only by an allow rule on the product or on its brand.
 - A brand stays listed while it carries a product the customer can see.
+- Deleting the last category, brand or product that an assortment allows keeps the catalog closed
+  to its customers.
 
 Assortments add to the list of categories of a [customer group](./customer-groups.md#restricting-the-catalog-and-the-payment-methods).
 A product is visible when both open it.
@@ -48,7 +50,7 @@ never narrowed.
 
 ### In the back office
 
-Open **Prices and assortments > Assortments**, then create a rule. It needs the `admin.pricing`
+Open **Prices and promotions > Assortments**, then create a rule. It needs the `admin.pricing`
 right. Choose who the rule applies to (customer groups, one rule per group, or a customer you
 search by name, e-mail or reference), what it is about (a category, a brand or a product), and the
 direction.
@@ -84,7 +86,7 @@ An unknown value falls back on `visible`.
 
 ### Setting the mode
 
-The shop default is the **Display of the prices** setting in **Configuration > Store**
+The shop default is the **Display of the prices** setting in **Configuration > Store info**
 (`price_display_mode`). A product can override it. On the product page, **Display for this product**
 offers **Like the shop**, or one of the three modes.
 
@@ -111,15 +113,16 @@ shared cache.
 
 `Thelia\Domain\Pricing\PriceVisibility\PriceDisplayMode` is the enum behind the modes, with
 `showsPrice()` and `purchasable()`. `PriceVisibilityResolver` is the one place every reader of a
-price and every door of the cart ask: it answers from the mode of the product, else the one of the
+price and every door of the cart ask. It answers from the mode of the product, else the one of the
 shop. A shop where every price is visible pays no extra query.
 
 Several services take new constructor arguments with no default, after their existing ones. A
 module that extends or decorates one of them passes the new arguments:
 
-- `Thelia\Api\EventListener\EffectivePriceListener` and
-  `Thelia\Api\Service\DataAccess\ProductSaleElementsAccessService`: `PriceVisibilityResolver`, then
-  `PriceTierPublisher`.
+- `Thelia\Api\EventListener\EffectivePriceListener`: `PriceVisibilityResolver`,
+  `PriceTierPublisher`, then `SaleInitialPriceDisplay` since Thelia 3.5.
+- `Thelia\Api\Service\DataAccess\ProductSaleElementsAccessService`: `PriceVisibilityResolver`,
+  `PriceTierPublisher`, `VisitorSellableStock`, then `SaleInitialPriceDisplay` since Thelia 3.5.
 - `Thelia\Api\EventListener\EffectivePriceCollectionWarmer` and
   `Thelia\Api\Bridge\Propel\Filter\CustomFilters\ProductFilter\ProductPriceOrderFilter`:
   `PriceVisibilityResolver`.
