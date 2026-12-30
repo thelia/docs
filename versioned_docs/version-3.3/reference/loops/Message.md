@@ -7,13 +7,13 @@ Message loop lists all defined messages.
 
 ## Arguments {#area-arguments}
 
-| Argument | Description                              | Default | Example                     |
-|----------|:-----------------------------------------|:-------:|:----------------------------|
-| exclude  | A list of message IDs to exclude         |         | exclude="1,2,3"             |
-| hidden   | A boolean to show or hide hidden message |         | hidden="1"                  |
-| id       | The message ID                           |         | id="2"                      |
-| secured  | Boolean to show or hide secured messages |         | secured="1"                 |
-| variable | variable                                 |         | variable="rewriting_enable" |
+| Argument | Description                               | Default | Example                       |
+|----------|:------------------------------------------|:-------:|:------------------------------|
+| exclude  | A list of message IDs to exclude          |         | exclude="1,2,3"               |
+| hidden   | Accepted, but it does not filter anything |         | hidden="1"                    |
+| id       | The message ID                            |         | id="2"                        |
+| secured  | Boolean to show or hide secured messages  |         | secured="1"                   |
+| variable | The name of the message                   |         | variable="order_confirmation" |
 
 Plus the [global arguments](./global_arguments)
 

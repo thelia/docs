@@ -13,7 +13,7 @@ Thelia 3 runs on Symfony and adds the pieces an e-commerce application needs on 
 
 | Layer | Technology | Purpose |
 |-------|------------|---------|
-| Language | PHP 8.3 or 8.4 | `composer.json` requires `>= 8.3`, and the CI matrix runs both |
+| Language | PHP 8.3, 8.4 or 8.5 | `composer.json` requires `>= 8.3`, and the CI runs all three |
 | Framework | Symfony 7.4 LTS | HTTP handling, DI, routing, security |
 | ORM | Propel ORM (not Doctrine) | Database abstraction and queries |
 | API | API Platform 4.3 (standalone) | RESTful API generation (`api-platform/symfony`) |
@@ -38,7 +38,7 @@ thelia/
 │       │   ├── Resource/           # API resources
 │       │   ├── Bridge/Propel/      # Propel state providers
 │       │   └── Service/DataAccess/ # DataAccessService
-│       ├── Domain/                 # Business logic facades (17 folders)
+│       ├── Domain/                 # Business logic, one folder per domain
 │       │   ├── Cart/               # e.g. Cart, Customer, Order, Checkout,
 │       │   ├── Customer/           #      Catalog, Promotion, Shipping,
 │       │   ├── Order/              #      Taxation, Media, CMS, Addressing,

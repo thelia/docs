@@ -13,26 +13,27 @@ The script runs in two phases:
 
 **Standalone phase** (no kernel needed):
 
-1. Checks permissions on `var/`, `public/`, `local/` directories
-2. Creates the database if it does not exist
-3. Applies the core schema (`thelia.sql` + `insert.sql`)
-4. Generates a form secret for CSRF protection
-5. Writes database credentials to `.env.local`
-6. Registers all modules and applies their SQL schemas
+1. Checks permissions on the `var/`, `public/` and `local/` directories
+2. Checks the module descriptors
+3. Creates the database if it does not exist
+4. Applies the core schema (`thelia.sql` + `insert.sql`), which drops the tables already there
+5. Generates a form secret for CSRF protection
+6. Writes the database credentials to `.env.local`, with a random `APP_SECRET` when none is set
+7. Registers all modules and applies their SQL schemas
 
 **Kernel phase** (boots Symfony for these steps only):
 
-7. Generates the JWT key pair the API authenticates with
-8. Configures and installs templates
-9. Runs the post-activation hooks of the modules
-10. Imports demo data (if `--with-demo`)
-11. Creates admin user (if `--with-admin`)
-12. Builds the assets
+8. Generates the JWT key pair the API authenticates with
+9. Configures and installs templates
+10. Runs the post-activation hooks of the modules
+11. Imports demo data (if `--with-demo`)
+12. Creates admin user (if `--with-admin`)
+13. Builds the assets
 
 ## Assets
 
 The last step runs `importmap:install`, `tailwind:build`, then `sass:build`. All three read the
-templates that step 8 selected, which is why they run at the end. `importmap:install` and
+templates that step 9 selected, which is why they run at the end. `importmap:install` and
 `tailwind:build` build the front-office assets; `sass:build` compiles the back-office stylesheet.
 
 None of these commands belongs to the core: they come from packages the templates require,
@@ -77,10 +78,10 @@ lean production install, not on a development checkout where you switch template
 | Option | Default | Description |
 |--------|---------|-------------|
 | `--admin_login` | `thelia` | Admin username |
-| `--admin_password` | `thelia` | Admin password |
+| `--admin_password` | generated | Admin password. Without it, a random one is generated and printed once at the end |
 | `--admin_first_name` | `Admin` | Admin first name |
 | `--admin_last_name` | `Thelia` | Admin last name |
-| `--admin_email` | `admin@thelia.net` | Admin email |
+| `--admin_email` | `admin@thelia.net` | Admin email. It also becomes the recipient of the shop notifications when none is set |
 
 ## Database credentials
 
@@ -98,8 +99,9 @@ in this order: **CLI option, then environment variable, then default.**
 Host and name have no default: the script exits with an error if neither the option nor the variable
 is set. Whichever way you pass them, `bin/install` writes the resolved values to `.env.local`.
 
-With DDEV, the variables are injected automatically (all set to `db`), so no database option is
-needed.
+In a clone of `thelia/thelia` run with DDEV, `.ddev/config.yaml` injects the variables, so no
+database option is needed. A project created from `thelia/thelia-project` passes them itself, see
+[DDEV](./ddev.md).
 
 ## Examples
 
@@ -152,10 +154,12 @@ You do not need to configure anything.
 
 ## bin/test-prepare
 
-A stripped-down variant for CI and test environments. It creates the database, applies the schema, and registers modules. It skips the permission checks, form secret generation, templates, admin, and demo data. It accepts no CLI options.
+A stripped-down variant for CI and test environments. It creates the database, applies the schema, and registers modules. It also runs the post-activation hooks of the modules and generates the JWT
+keys. It skips the permission checks, the form secret, the templates, the admin user and the demo
+data. It accepts no CLI options.
 
 ```bash
 APP_ENV=test php bin/test-prepare
 ```
 
-See [Testing](/docs/testing) for details.
+See [Testing](../testing/index.md) for details.

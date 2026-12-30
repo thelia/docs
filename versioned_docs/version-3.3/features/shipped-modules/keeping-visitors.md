@@ -40,7 +40,7 @@ When the selected combination of a product is out of stock, the product page off
 The visitor leaves an e-mail address, and an e-mail is sent when the stock of that combination
 comes back.
 
-The module can also send price-drop alerts.
+The module can also send price-drop alerts, which are off by default.
 
 ### Set it up
 

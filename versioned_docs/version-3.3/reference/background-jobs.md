@@ -73,9 +73,12 @@ parameters:
 | `failed` | none | Replay with `messenger:failed:retry` or from the back office. |
 | `scheduler_thelia` | none | The recurring tasks of the `thelia` schedule. |
 
-The core routes `Symfony\Component\Mailer\Messenger\SendEmailMessage` to `async`, and
-`Thelia\Domain\DataTransfer\Job\RunExportJob` and `Thelia\Domain\DataTransfer\Job\RunImportJob`
-to `async_heavy`.
+The core routes these messages to `async`:
+
+- `Symfony\Component\Mailer\Messenger\SendEmailMessage`,
+- `Thelia\Domain\Webhook\Message\DeliverWebhook`.
+
+It routes `Thelia\Domain\DataTransfer\Job\RunExportJob` and `RunImportJob` to `async_heavy`.
 
 ## Commands
 

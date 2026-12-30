@@ -8,10 +8,10 @@ sidebar_position: 1
 :::caution Loops are a legacy data layer
 Loops are the **legacy data-access mechanism** of Thelia 2, built for Smarty templates. They are **not** the recommended way to fetch data in Thelia 3:
 
-- The **front-office** (Flexy/Twig theme) reads data through `resources()` / the `DataAccessService`. See [Front-Office Data Access](/docs/front-office/data-access).
+- The **front-office** (Flexy/Twig theme) reads data through `resources()` / the `DataAccessService`. See [Front-Office Data Access](../../front-office/data-access.md).
 - The new **Twig back-office** (the `default-twig` bundle) fetches data through dedicated **Repositories** (Propel queries) and renders lists with Twig UI components (DataTable). It does **not** use loops.
 
-The loop classes (in `core/lib/Thelia/Core/Template/Loop/`, around 70 of them) stay in the core. A Twig template runs them with the `loop()` and `loopCount()` functions of the TwigEngine module, as the default email and PDF templates do (see [Emails and PDF](/docs/reference/emails-and-pdf#available-twig-functions)). A Smarty template runs them with `{loop}`, which needs the `TheliaSmarty` module, no longer installed as of Thelia 3.2. If you are building a module against the Twig back-office or the Flexy front-office, prefer the modern data paths linked above.
+The loop classes (in `core/lib/Thelia/Core/Template/Loop/`, around 70 of them) stay in the core. A Twig template runs them with the `loop()` and `loopCount()` functions of the TwigEngine module, as the default email and PDF templates do (see [Emails and PDF](../emails-and-pdf.md#available-twig-functions)). A Smarty template runs them with `{loop}`, which needs the `TheliaSmarty` module, no longer installed as of Thelia 3.2. If you are building a module against the Twig back-office or the Flexy front-office, prefer the modern data paths linked above.
 :::
 
 Loops are Smarty plugins that query the database and iterate over results. They provide a convenient way to fetch and display data in Smarty templates.
@@ -145,10 +145,18 @@ List of output parameters :
         <tbody>
             <tr>
                 <td>
+                    $START
+                </td>
+                <td>
+                    The first displayed page number
+                </td>
+            </tr>
+            <tr>
+                <td>
                     $PAGE
                 </td>
                 <td>
-                    Current page number. This value is equal to the ```page``` loop parameter.
+                    The page number of the current iteration. It goes from $START to $END.
                 </td>
             </tr>
             <tr>
@@ -164,7 +172,7 @@ List of output parameters :
                     $CURRENT
                 </td>
                 <td>
-                    on each loop, this value is incremented. So it's started with the $PAGE value and end with the $END value
+                    The number of the page being displayed, equal to the ```page``` loop parameter
                 </td>
             </tr>
             <tr>
@@ -180,7 +188,7 @@ List of output parameters :
                     $PREV
                 </td>
                 <td>
-                    previous page number. This value is always $PAGE-1 if $PAGE is greater than 1. The value is 1 therefore
+                    The previous page number, $CURRENT-1. It stays at 1 on the first page.
                 </td>
             </tr>
             <tr>
@@ -188,7 +196,7 @@ List of output parameters :
                     $NEXT
                 </td>
                 <td>
-                    next page number. This value is always $PAGE+1 if $PAGE is less than $LAST. The value is $LAST therefore
+                    The next page number, $CURRENT+1. It stays at $LAST on the last page.
                 </td>
             </tr>
         </tbody>
@@ -229,7 +237,7 @@ The only thing to do is create a new class that to extend the `Thelia\Core\Templ
 
 NB : Instead of `BaseLoop` you can also extend `BaseI18nLoop`. This will provide tools to manage i18n in your loop.
 
-The type of your loop will be the class name in snake_case for example the `type` of `MyLoop.php` will be `my_loop`  
+The type of your loop is the class name in kebab-case. The `type` of `MyLoop.php` is `my-loop`, and `my_loop` is accepted too.  
 So to call it in template `{loop type="my_loop" name="a_loop_name"}{/loop}`
 
 ## Array loop
@@ -242,68 +250,68 @@ If data in your loop doesn't come directly from a model, use an array loop.
 - `parseResults` to assign data to smarty variables for each loop iteration
 
 ```php
- <?php
- namespace MyModule\Loop;
+<?php
+namespace MyModule\Loop;
 
- use Thelia\Core\Template\Element\BaseLoop;
- use Thelia\Core\Template\Element\LoopResult;
- use Thelia\Core\Template\Element\LoopResultRow;
- use Thelia\Core\Template\Element\ArraySearchLoopInterface;
- use Thelia\Core\Template\Loop\Argument\ArgumentCollection;
- use Thelia\Core\Template\Loop\Argument\Argument;
+use Thelia\Core\Template\Element\BaseLoop;
+use Thelia\Core\Template\Element\LoopResult;
+use Thelia\Core\Template\Element\LoopResultRow;
+use Thelia\Core\Template\Element\ArraySearchLoopInterface;
+use Thelia\Core\Template\Loop\Argument\ArgumentCollection;
+use Thelia\Core\Template\Loop\Argument\Argument;
 
- class MyLoop extends BaseLoop implements ArraySearchLoopInterface {
+class MyLoop extends BaseLoop implements ArraySearchLoopInterface {
 
-    public $countable = true;
-    public $timestampable = false;
-    public $versionable = false;
+   protected $countable = true;
+   protected $timestampable = false;
+   protected $versionable = false;
 
-     public function getArgDefinitions()
-     {
-         // Always return an ArgumentCollection
-         return new ArgumentCollection(
-             Argument::createIntListTypeArgument('start', 0),
-             Argument::createIntListTypeArgument('stop', null, true)
-         );
-     }
+    protected function getArgDefinitions(): ArgumentCollection
+    {
+        // Always return an ArgumentCollection
+        return new ArgumentCollection(
+            Argument::createIntTypeArgument('start', 0),
+            Argument::createIntTypeArgument('stop', null, true)
+        );
+    }
 
-     public function buildArray()
-     {
-         $items = [];
+    public function buildArray(): array
+    {
+        $items = [];
 
-         // These magics methods will get the loop arguments "start" and "stop"
-         $start = $this->getStart();
-         $stop = $this->getStop();
+        // These magics methods will get the loop arguments "start" and "stop"
+        $start = $this->getStart();
+        $stop = $this->getStop();
 
-         // Get the data from where you want
-         for ( $i = $start; $i <= $stop; $i++) {
-            $items[] = [
-                'number' => $i,
-                'numberNext' => $i + 1
-            ];
-         }
+        // Get the data from where you want
+        for ( $i = $start; $i <= $stop; $i++) {
+           $items[] = [
+               'number' => $i,
+               'numberNext' => $i + 1
+           ];
+        }
 
-         return $items;
-     }
+        return $items;
+    }
 
-     public function parseResults(LoopResult $loopResult)
-     {
-         // "getResultDataCollection" return an iterator that contain the items given by "buildArray"
-         foreach ($loopResult->getResultDataCollection() as $item) {
-             // Create a new result
-             $loopResultRow = new LoopResultRow();
+    public function parseResults(LoopResult $loopResult): LoopResult
+    {
+        // "getResultDataCollection" return an iterator that contain the items given by "buildArray"
+        foreach ($loopResult->getResultDataCollection() as $item) {
+            // Create a new result
+            $loopResultRow = new LoopResultRow();
 
-             // Assign variable that will be accessible in smarty by $CURRENT_NUMBER for example
-             $loopResultRow->set("CURRENT_NUMBER", $item['number']);
-             $loopResultRow->set("NEXT_NUMBER", $item['numberNext']);
+            // Assign variable that will be accessible in smarty by $CURRENT_NUMBER for example
+            $loopResultRow->set("CURRENT_NUMBER", $item['number']);
+            $loopResultRow->set("NEXT_NUMBER", $item['numberNext']);
 
-             // Add the result to loop result list
-             $loopResult->addRow($loopResultRow);
-         }
+            // Add the result to loop result list
+            $loopResult->addRow($loopResultRow);
+        }
 
-         return $loopResult;
-     }
- }
+        return $loopResult;
+    }
+}
 ```
 
 ## Propel loop
@@ -320,6 +328,7 @@ If data in your loop comes directly from a model, use a Propel loop.
 namespace Thelia\Core\Template\Loop;
 
 use Propel\Runtime\ActiveQuery\Criteria;
+use Propel\Runtime\ActiveQuery\ModelCriteria;
 use Thelia\Core\Template\Element\BaseLoop;
 use Thelia\Core\Template\Element\LoopResult;
 use Thelia\Core\Template\Element\LoopResultRow;
@@ -331,7 +340,7 @@ use Thelia\Model\AdminQuery;
 
 class Admin extends BaseLoop implements PropelSearchLoopInterface
 {
-    protected function getArgDefinitions()
+    protected function getArgDefinitions(): ArgumentCollection
     {
          // Always return an ArgumentCollection
         return new ArgumentCollection(
@@ -340,7 +349,7 @@ class Admin extends BaseLoop implements PropelSearchLoopInterface
         );
     }
 
-    public function buildModelCriteria()
+    public function buildModelCriteria(): ModelCriteria
     {
         $search = AdminQuery::create();
 
@@ -361,7 +370,7 @@ class Admin extends BaseLoop implements PropelSearchLoopInterface
         return $search;
     }
 
-    public function parseResults(LoopResult $loopResult)
+    public function parseResults(LoopResult $loopResult): LoopResult
     {
         /** @var AdminModel $admin */
         foreach ($loopResult->getResultDataCollection() as $admin) {
@@ -392,25 +401,27 @@ class Admin extends BaseLoop implements PropelSearchLoopInterface
 
 In `Argument` class you have multiple static function that will help you to specify which argument is expected
 
-| function                               | argument accepted                                    |
-|:---------------------------------------|:-----------------------------------------------------|
-| createAnyTypeArgument()              | Anything                                             |
-| createIntTypeArgument()              | Only an integer                                      |
-| createFloatTypeArgument()            | Only a float                                         |
-| createBooleanTypeArgument()          | Only a boolean                                       |
-| createBooleanOrBothTypeArgument()    | A boolean or "*" for both                            |
-| createIntListTypeArgument()          | A list of integers separated by a comma              |
-| createAnyListTypeArgument()          | A list of anythings separated by a comma             |
-| createAlphaNumStringTypeArgument()   | An alpha numeric string                              |
-| createAlphaNumStringListTypeArgument() | A list of alpha numeric strings separated by a comma |
+| function                               | argument accepted                                        |
+|:---------------------------------------|:---------------------------------------------------------|
+| createAnyTypeArgument()                | Anything                                                 |
+| createIntTypeArgument()                | Only an integer                                          |
+| createFloatTypeArgument()              | Only a float                                             |
+| createBooleanTypeArgument()            | Only a boolean                                           |
+| createBooleanOrBothTypeArgument()      | A boolean or "*" for both                                |
+| createIntListTypeArgument()            | A list of integers separated by a comma                  |
+| createAnyListTypeArgument()            | A list of anythings separated by a comma                 |
+| createAlphaNumStringTypeArgument()     | An alpha numeric string                                  |
+| createAlphaNumStringListTypeArgument() | A list of alpha numeric strings separated by a comma     |
+| createEnumListTypeArgument()           | A comma separated list of values taken from a given list |
 
 ## Options
 
-Baseloop class declares 3 public properties you might overload in your new loop.
+The `BaseLoop` class declares three protected properties you can override in your loop.
 
 ```php
-public $countable = true;
-public $timestampable = false;
+protected $countable = true;
+protected $timestampable = false;
+protected $versionable = false;
 ```
 
 With these properties set to true, the loop will automatically render - or not - the following outputs :
@@ -429,10 +440,16 @@ if($timestampable === true) //available if your table is timestampable
 - `CREATE_DATE`  Date of creation
 - `UPDATE_DATE`  Date of last update
 
+```php
+if($versionable === true) //available if your table is versionable
+```
+
+- `VERSION`, `VERSION_DATE` and `VERSION_AUTHOR`
+
 ## Learn more
 
 Loops remain available to Smarty templates maintained outside the core and to Twig templates through the `loop()` function, which the default e-mail and PDF themes use. For new development, prefer the modern data paths:
 
-- [Front-Office Data Access](/docs/front-office/data-access) - fetch data with `resources()` / the `DataAccessService` in Flexy/Twig templates.
-- [Back-Office Bundle structure](/docs/back-office/bundle-structure) - how the `default-twig` back-office bundle uses Repositories and presenters (not loops) to feed its DataTable lists.
-- [Module Structure](/docs/modules/structure) - directory layout for a Thelia 3 module.
+- [Front-Office Data Access](../../front-office/data-access.md) - fetch data with `resources()` / the `DataAccessService` in Flexy/Twig templates.
+- [Back-Office Bundle structure](../../back-office/bundle-structure.md) - how the `default-twig` back-office bundle uses Repositories and presenters (not loops) to feed its DataTable lists.
+- [Module Structure](../../modules/structure.md) - directory layout for a Thelia 3 module.

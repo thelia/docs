@@ -226,15 +226,14 @@ See the [bundle README](https://github.com/SensioLabs/minify-bundle) for the oth
 
 Ensure Nginx (www-data) has write access to:
 
-- `var/cache`
-- `var/log`
-- `local/session`
+- `var/` (cache, logs, sessions)
+- `local/config`
 - `local/media`
-- `public/cache`
+- `public/`
 
 ```bash
-chmod -R 755 var/cache var/log local/session local/media public/cache
-chown -R www-data:www-data var/ local/ public/cache
+chown -R www-data:www-data var local public
+chmod -R u+rwX var local/config local/media public
 ```
 
 ## Serving files from a CDN

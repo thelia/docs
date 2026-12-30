@@ -15,8 +15,7 @@ The feature ships switched off. A shop that updates keeps its prices and its che
 
 ## Turning it on
 
-The settings are on the store configuration screen of the back office, under Configuration, then
-Store. Each one is stored under the key shown here.
+The settings are on the **Store info** screen of the back office, at **Configuration > Store info**. Each one is stored under the key shown here.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -60,8 +59,7 @@ The mode is read on every request, so a change applies to visitors who already h
 
 Whatever the mode, these rules hold:
 
-- An address entered by the customer always wins. An order is taxed on its billing address, never
-  on the detected country.
+- An address entered by the customer always wins. An order is taxed on its delivery address, never on the detected country.
 - A value the shop does not recognise, a forged value, or a country that is not sold on the
   storefront is ignored. The visitor keeps the default country, and no message is shown.
 - Detection runs once per session. With source `header`, a request that carries no usable header

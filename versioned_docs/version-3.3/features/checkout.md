@@ -266,8 +266,7 @@ Two refusals that used to end on a server error now come back to the buyer:
 
 | Moment | What the buyer sees |
 | --- | --- |
-| Adding to the cart from the product page, when a module refuses the line (an `InvalidCartException` from a cart listener) or the stock ran out since the page was rendered | The message "This product could not be added to your cart." on the product page. |
+| Adding to the cart from the product page, when a module refuses the line (an `InvalidCartException` from a cart listener) or the stock ran out since the page was rendered | The message "This product could not be added to your cart." on the product page. When a module refused the line, the message of its exception follows the sentence, so write it for the buyer. |
 | Placing the order, when a line sells out between the check and the stock decrement (`StockShortageException`) | A redirect to the cart, with a message that names the product reference when it is known, and the cart showing the shortage line by line. |
 
-Both messages are the theme's own, translated in the language of the page. The message of a
-module's exception is written for a log and never reaches the buyer.
+Both sentences are the theme's own, translated in the language of the page.

@@ -100,7 +100,7 @@ A form component needs no base class. Inject the exact services you need, as abo
 
 ## Handling submission with a LiveAction
 
-Add a `#[LiveAction]` method that calls `submitForm()` then checks validity. The `Forms:PromoCode:Base` component shows the pattern:
+Add a `#[LiveAction]` method that calls `submitForm()`, then uses the data. The `Forms:PromoCode:Base` component shows the pattern:
 
 ```php
 // templates/frontOffice/flexy/components/Forms/PromoCode/Base.php
@@ -112,10 +112,16 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\ComponentWithFormTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
+use Thelia\Condition\Exception\InvalidConditionException;
+use Thelia\Condition\Exception\UnmatchableConditionException;
 use Thelia\Core\Event\Coupon\CouponConsumeEvent;
 use Thelia\Core\Event\TheliaEvents;
 use Thelia\Core\Form\FormServiceInterface;
 use Thelia\Domain\Cart\CartFacade;
+use Thelia\Domain\Promotion\Coupon\Exception\CouponExpiredException;
+use Thelia\Domain\Promotion\Coupon\Exception\CouponNotReleaseException;
+use Thelia\Domain\Promotion\Coupon\Exception\CouponNoUsageLeftException;
+use Thelia\Domain\Promotion\Coupon\Exception\InactiveCouponException;
 use Thelia\Form\CouponCode;
 
 #[AsLiveComponent]
@@ -142,29 +148,30 @@ class Base
         $this->submitForm();
 
         $couponCode = $this->getForm()->get('coupon-code')->getData();
-        $this->eventDispatcher->dispatch(
-            new CouponConsumeEvent($couponCode),
-            TheliaEvents::COUPON_CONSUME,
-        );
+
+        try {
+            $this->eventDispatcher->dispatch(
+                new CouponConsumeEvent($couponCode),
+                TheliaEvents::COUPON_CONSUME,
+            );
+        } catch (InactiveCouponException|CouponExpiredException|CouponNotReleaseException|CouponNoUsageLeftException|UnmatchableConditionException|InvalidConditionException) {
+            return; // a real component shows a message here
+        }
 
         $this->cartFacade->recalculatePostage($this->cartFacade->getOrCreateFromSession());
     }
 }
 ```
 
-The flow follows Thelia's event-driven model: the component never persists data itself. It dispatches an event (`CouponConsumeEvent`) and an Action listener does the work.
+The flow follows Thelia's event-driven model: the component never persists data itself. It dispatches an event (`CouponConsumeEvent`) and an Action listener does the work. The form only checks that the code exists, so a code that cannot be used throws from the listener, and the component has to catch it.
 
-To guard against invalid input, check `getForm()->isValid()` after `submitForm()`:
+`submitForm()` also validates the form. When a field is invalid it throws an `UnprocessableEntityHttpException`, which stops the action and renders the component again with its errors, so the code after the call only ever sees valid data:
 
 ```php
 #[LiveAction]
 public function save(): void
 {
-    $this->submitForm();
-
-    if (!$this->getForm()->isValid()) {
-        return; // Validation errors are rendered automatically by the form theme
-    }
+    $this->submitForm(); // stops here when the form is invalid
 
     // Dispatch your event with the valid data
 }
@@ -228,18 +235,13 @@ protected function instantiateForm(): FormInterface
 
 ## Real-time validation
 
-LiveComponents can validate fields as the user types, using `data-model` bindings:
+`ComponentWithFormTrait` puts `data-model="on(change)|*"` on the form that `form_start()` renders, so each field is sent and validated when it changes. No attribute is needed on the fields. To change the timing, override `getDataModelValue()`. `Forms:PromoCode:Base` does it to send nothing before the button is pressed:
 
-```twig
-{# Validate on change #}
-{{ form_widget(form.email, {
-    attr: {'data-model': 'on(change)|email'}
-}) }}
-
-{# Debounced validation #}
-{{ form_widget(form.username, {
-    attr: {'data-model': 'debounce(500)|username'}
-}) }}
+```php
+private function getDataModelValue(): ?string
+{
+    return 'norender|*';
+}
 ```
 
 ## Flexy form theme
@@ -313,7 +315,7 @@ protected function instantiateForm(): FormInterface
 
 - **Use a named Thelia form** (`FrontForm::*` or a theme form constant) over a hand-built one.
 - **Inject `FormServiceInterface`** rather than a concrete service or the container.
-- **Validate server-side**: call `submitForm()`, then check `getForm()->isValid()` before acting.
+- **Validate server-side**: call `submitForm()` before acting, since it stops the action when the form is invalid.
 - **Never persist in the component**: dispatch a Thelia event and let the Action listener save.
 
 ## Learn more

@@ -29,6 +29,24 @@ relies on, and a module or a template you depend on may need its own bump in
 
 If the shop runs background workers, stop them before you start and restart them at the end, as described in [Deploying](../getting-started/background-workers.md#deploying).
 
+Close the shop to visitors before you run Composer, because the new code does not run on the old
+database until the script of [step 2](#2-update-the-database) has run. Thelia has no maintenance
+switch, so this is done in the web server. With Nginx, `return 503;` in the `server` block is
+enough.
+
+### Staying on your current series
+
+A project created from `thelia/thelia-project` accepts every later 3.x release, so a plain
+`composer update` moves the shop to the next minor as soon as it is out. To receive only the
+fixes of your series, pin the core in the `require` section of your `composer.json`, here on 3.3:
+
+```json
+"thelia/core": "~3.3.0"
+```
+
+The setup scripts and the themes follow the core. Pinning `thelia/thelia-skeleton` is not enough,
+because the skeleton accepts any later 3.x core. Remove the pin the day you want the next minor.
+
 ## 1. Update the code
 
 A project installed with `composer create-project thelia/thelia-project` depends on
@@ -88,11 +106,10 @@ its owner, and goes on. When it cannot even move the directory, it stops with co
 touching the database and prints that command: run it, or run the script as the web server
 user, then start again.
 
-This does not cover a shop that keeps serving requests during the update: the web server can
-recreate `var/cache/prod` between the move and the boot, and the script then dies before
-touching the database ([#4055](https://github.com/thelia/thelia/issues/4055)). Until that is
-fixed, put the shop in maintenance or stop the web server while `update.php` runs, or run it
-as the web server user.
+A shop that keeps serving requests during the update can still stop the script, because the web
+server recreates `var/cache/prod` under its own user between the move and the boot. The script then
+exits with code `8`, the database unchanged, and prints the command that removes the directory. To
+avoid it, close the shop while `update.php` runs, or run the script as the web server user.
 
 :::danger Never run `thelia:install` on an existing shop
 That command is the initial installer, not a migration tool. It replays `thelia.sql`, which
@@ -145,7 +162,8 @@ composer update thelia/module-name
 ```
 
 Then let Thelia compare the version in `module.xml` with the one stored in the database and
-run the module's own `update()` method:
+run the module's own `update()` method. Do it even when you updated no module by hand, because
+the skeleton brings modules of its own, which step 1 may have moved:
 
 ```bash
 php Thelia module:refresh
@@ -159,7 +177,7 @@ Each release can ask for something the generic procedure above does not cover: a
 change, a module to bump, a behaviour that moves. Read the page for every minor version you
 cross, in order:
 
-- [Updating from 3.0 to 3.1](./from-3.0-to-3.1.md), patch releases 3.1.1, 3.1.2, 3.1.3 and 3.1.4 included.
+- [Updating from 3.0 to 3.1](./from-3.0-to-3.1.md), patch releases 3.1.1 to 3.1.6 included.
 - [Updating from 3.1 to 3.2](./from-3.1-to-3.2.md), patch releases 3.2.1 to 3.2.5 included.
 - [Updating from 3.2 to 3.3](./from-3.2-to-3.3.md): the background jobs, the AI layer, behaviour changes and constructor changes for modules.
 

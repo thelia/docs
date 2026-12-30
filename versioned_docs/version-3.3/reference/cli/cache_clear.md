@@ -1,13 +1,13 @@
 ---
-title: cache:clear
+title: thelia:cache:clear
 ---
 
 ## Description
-Invalidate all caches
+Invalidate the application, assets, image and document caches. Symfony's own `cache:clear` is a different command, which only empties the container cache: see [Application cache](../../getting-started/application-cache.md).
 
 ## Usage
 ```shell
-cache:clear [options]
+thelia:cache:clear [options]
 ```
 
 ## Options
@@ -18,5 +18,5 @@ cache:clear [options]
 
 ## Example
 ```shell
-php Thelia cache:clear
+php Thelia thelia:cache:clear
 ```

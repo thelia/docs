@@ -95,7 +95,7 @@ Either way, the storefront still has to cap its own visitors, because Thelia can
 
 Read this before deploying. Without it, everything above counts wrongly.
 
-An application behind a reverse proxy, a load balancer or a CDN sees the proxy's address on every request, not the visitor's. All three caps are counted per caller, so every visitor in the world shares one budget: the shop starts refusing its own customers, and one caller trying passwords spends everybody's login attempts.
+An application behind a reverse proxy, a load balancer or a CDN sees the proxy's address on every request, not the visitor's. The login, token refresh and anonymous caps are counted per caller, so every visitor in the world shares one budget: the shop starts refusing its own customers, and one caller trying passwords spends everybody's login attempts.
 
 Symfony reads the real address from the forwarded headers only when it is told which proxies to trust:
 

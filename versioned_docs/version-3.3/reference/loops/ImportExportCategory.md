@@ -2,26 +2,26 @@
 title: Import Export Category
 ---
 
-Import export category loop lists all defined import export categories.  
+This class is abstract. The [export category](./ExportCategory) and [import category](./ImportCategory) loops inherit its arguments, outputs and orders.  
 
 ## Arguments {#area-arguments}
 
-| Argument | Description      | Default | Example         |
-|----------|:-----------------|:-------:|:----------------|
-| id       | The category ID  |         | id="2"          |
-| order    | Sorting order    |         | order="id"      |
-| ref      | The ref column   |         | ref="reference" |
+| Argument | Description                                                           | Default | Example                      |
+|----------|:----------------------------------------------------------------------|:-------:|:-----------------------------|
+| id       | A single or a list of category ids                                    |         | id="2"                       |
+| order    | A list of values, see [Order possible values](#order-possible-values) | manual  | order="id"                   |
+| ref      | A single or a list of category references                             |         | ref="thelia.export.customer" |
 
 Plus the [global arguments](./global_arguments)
 
 ## Outputs {#area-outputs}
 
-| Variable         | Value                 |
-|:-----------------|:----------------------|
-| $ID_VALUE$       | The category ID       |
-| $REF_VALUE$      | The ref column        |
-| $TITLE_VALUE$    | The category title    |
-| $POSITION_VALUE$ | The category position |
+| Variable  | Value                  |
+|:----------|:-----------------------|
+| $ID       | The category ID        |
+| $REF      | The category reference |
+| $TITLE    | The category title     |
+| $POSITION | The category position  |
 
 Plus the [global outputs](./global_outputs)
 
@@ -31,7 +31,7 @@ Plus the [global outputs](./global_outputs)
 
 | Ascending value | Descending value | Sorted fields |
 |-----------------|------------------|:--------------|
-| alpha           | alpha_reverse    | I18n title    |
+| alpha           | alpha_reverse    | title         |
 | id              | id_reverse       | id            |
 | manual          | manual_reverse   | position      |
 | ref             | ref_reverse      | ref           |

@@ -65,7 +65,8 @@ php Thelia module:refresh
 ### API Platform stays on 4.3
 
 The core pins API Platform to 4.3.x and conflicts with 4.4 on purpose. A project that requires
-`^4.4` cannot resolve: set the constraint back to `^4.3` in `composer.json`.
+`^4.4` cannot resolve: set the constraint back to `^4.3` in `composer.json`. Thelia 3.4.2 lifted
+this pin, so leave the constraint alone if you move straight to 3.4.2 or later.
 
 Add one setting to `config/packages/api_platform.yaml`. It removes the "multiple ApiResource
 with the same shortName" warnings:
@@ -99,8 +100,8 @@ adds `thelia/backoffice-default-template` itself; that package is no longer main
 
 ### Back-office CSRF token
 
-The back-office still accepts the CSRF token in the URL, but this is deprecated and 3.3 will
-refuse it. A module that builds back-office requests sends the token in the POST body
+The back-office still accepts the CSRF token in the URL, but this is deprecated and a later
+minor release will refuse it. A module that builds back-office requests sends the token in the POST body
 instead. Toggles, position changes and deletions require the token: a request without a valid
 one answers 403.
 

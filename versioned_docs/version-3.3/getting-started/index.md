@@ -14,7 +14,7 @@ Install Thelia 3 and get your store running.
 | PHP | 8.3, 8.4 or 8.5 (8.3 recommended) |
 | Database | MariaDB 10.11 or later (recommended), or MySQL 8.x |
 
-PHP extensions: PDO_MySQL, openssl, intl, gd, curl, dom. You also need Composer 2+ and a GitHub token for Composer, described in the next section.
+PHP extensions: PDO_MySQL, openssl, intl, gd, curl, dom, fileinfo, mbstring, zip. You also need Composer 2+ and a GitHub token for Composer, described in the next section.
 
 How long each release series receives security fixes is described in the [security policy](../security/security-policy.md).
 
@@ -54,7 +54,10 @@ cd my-shop
 ```
 
 The skeleton gives you a project without the core sources in your repository. From there, follow
-either of the two setups below, starting at `bin/install`.
+either of the two setups below, starting at `bin/install`. Such a project has no `.ddev/`
+directory: with DDEV, run `ddev config --project-type=symfony --docroot=public` and
+`ddev start` first, and add `--database_host=db --database_name=db --database_user=db
+--database_password=db` to `bin/install`.
 
 To work on Thelia itself, clone the repository instead: `git clone https://github.com/thelia/thelia.git`.
 

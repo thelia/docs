@@ -177,7 +177,7 @@ What to do:
   | `X-CSRF-Token` header | Accepted |
   | Query string | Still accepted, with a deprecation. The same applies to a value a caller read from the URL itself and handed to `checkToken()` |
 
-  A token in the URL leaks through access logs, browser history and Referer headers. Move the action to a POST request that carries the token in the body. Setting the `thelia.token.accept_query_string` parameter to `false` refuses a token in the URL; a later version will make that the default (3.3).
+  A token in the URL leaks through access logs, browser history and Referer headers. Move the action to a POST request that carries the token in the body. Setting the `thelia.token.accept_query_string` parameter to `false` refuses a token in the URL; a later minor release will make that the default.
 
   ```yaml
   # config/services.yaml of the project, to test your module before the default changes

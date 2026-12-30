@@ -231,7 +231,8 @@ data again, chooses the locale explicitly, and builds absolute URLs from `DEFAUL
 
 ## What the core sends through the queue
 
-The core routes three jobs: mails to `async`, exports and imports to `async_heavy`.
+The core routes mails and webhook deliveries to `async`, and
+back-office exports and imports to `async_heavy`.
 
 ### E-mails
 

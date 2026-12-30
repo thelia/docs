@@ -36,7 +36,8 @@ reporter: details stay confidential until a fixed release is available.
    temporary private fork), so nothing leaks before the release.
 3. Like any change to Thelia, the fix is reviewed by a maintainer and must pass the
    full test suites and static analysis before it is merged.
-4. The fix is applied to every supported series (see [Supported versions](#supported-versions)).
+4. The fix is applied to the latest series, and to the one before it when it is critical (see
+   [Supported versions](#supported-versions)).
 
 ## How a fix is released
 
@@ -79,9 +80,10 @@ by a published advisory.
 
 Thelia is stewarded by OpenStudio as an open source software steward within the meaning of
 article 24 of the EU Cyber Resilience Act (regulation 2024/2847), not as a manufacturer:
-no CE marking and no conformity assessment apply. What does apply is a coordinated
+no CE marking and no conformity assessment apply. The duties of a steward are a coordinated
 vulnerability disclosure policy, cooperation with market surveillance authorities, and the
-notification of actively exploited vulnerabilities and severe incidents.
+notification of actively exploited vulnerabilities and severe incidents. These duties apply from
+11 December 2027, with the rest of the regulation.
 
 Two situations trigger a notification: a vulnerability under **active exploitation**
 (exploitation observed in the wild, not a theoretical report), and a **severe incident**
@@ -96,10 +98,11 @@ on the article 14 timeline:
 | --- | --- |
 | 24 hours from awareness | Early warning |
 | 72 hours from awareness | Vulnerability or incident notification, with severity, impact and mitigations |
-| 14 days from the fix being available | Final report (one month for a severe incident) |
+| 14 days after a fix or mitigation is available | Final report on an exploited vulnerability |
+| One month after the incident notification | Final report on a severe incident |
 
-The reporting obligations of the regulation apply from 11 September 2026. The full
-process, including the internal checklist, lives in
+Manufacturers have had to report on this timeline since 11 September 2026. The obligation of a
+steward starts on 11 December 2027. The full process, including the internal checklist, lives in
 [`docs/security/cra-incident-response.md`](https://github.com/thelia/thelia/blob/main/docs/security/cra-incident-response.md)
 in the main repository.
 

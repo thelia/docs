@@ -5,7 +5,7 @@ sidebar_position: 2
 
 # Templating Engines
 
-Thelia 3 renders its interfaces with Twig. The front-office (Flexy theme) and the modern back-office (`default-twig` theme) are Twig bundles built on Symfony UX (Stimulus, TwigComponent, LiveComponent) and Bootstrap 5, and the transactional emails and order PDF are Twig themes too.
+Thelia 3 renders its interfaces with Twig. The front-office (Flexy theme) and the modern back-office (`default-twig` theme) are Twig bundles built on Symfony UX (Stimulus, TwigComponent, LiveComponent). Flexy is styled with Tailwind CSS and `default-twig` with Bootstrap 5, and the transactional emails and order PDF are Twig themes too.
 
 Smarty, the engine of Thelia 2, is no longer part of a default install: it only served the legacy `default` back-office theme, which is retired.
 
@@ -21,7 +21,7 @@ The Smarty `default` back-office theme (`thelia/backoffice-default-template`) is
 | **Data access** | `resources()` / `attr()` Twig functions (DataAccessService) | Repositories + presenters (Propel) | Loops (Propel) |
 | **Components** | TwigComponent / LiveComponent | TwigComponent / LiveComponent | Template includes |
 | **JavaScript** | Stimulus | Stimulus | jQuery |
-| **Styling** | Theme SCSS | Bootstrap 5.3 | Theme CSS |
+| **Styling** | Tailwind CSS | Bootstrap 5.3 | Theme CSS |
 | **Routing** | `#[Route]` attributes | `#[Route]` attributes | `admin.xml` route files |
 | **Packaging** | `FlexyBundle` | `BackOfficeDefaultTwigBundle` | Thelia templates |
 

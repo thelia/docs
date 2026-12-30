@@ -57,11 +57,12 @@ Module: [thelia-modules/SiretManagement](https://github.com/thelia-modules/Siret
 
 ### Set it up
 
-1. Register the shop's domain in the Google reCAPTCHA admin console and get a site key and a secret
-   key.
+1. Register the shop's domain in the Google reCAPTCHA admin console, with reCAPTCHA v3, and get a site key and a
+   secret key.
 2. Activate the ReCaptcha module.
 3. Open `/admin/module/ReCaptcha` and enter both keys. The secret key is not displayed back once
-   saved.
+   saved. Google scores each submission from 0 to 1, and the shop refuses those below the **Captcha minimum score**, 0.3
+   by default.
 
 ### What it does
 

@@ -39,7 +39,7 @@ An order is exempt when all of these hold:
 
 - the mode is `verified_vat_number`;
 - the shop is not itself out of the VAT scope;
-- the billing address carries a VAT number;
+- the billing address carries a VAT number, whose prefix is the one of the country of that address;
 - the country of the billing address is in the European Union and is not the shop's country;
 - the billing address carries a verification that has not expired.
 

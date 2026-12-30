@@ -7,12 +7,12 @@ Export category loop lists all defined export categories.
 
 ## Arguments {#export-arguments}
 
-| Argument | Description                                                                   | Default | Example                                                                          |
-|----------|:------------------------------------------------------------------------------|:-------:|:---------------------------------------------------------------------------------|
-| id       | A single or a list of export category ids.                                    |         | id="2", id="1,4,7"                                                               |
-| order    | A list of values see [sorting possible values](#export-order-possible-values) | manual  | order="alpha"                                                                    |
-| ref      | A single or a list of export category references.                             |         | ref="thelia.export.customer", id="thelia.export.customer,thelia.export.products" |
-|          | And the [Import export category arguments](./ImportExportCategory)            |         |                                                                                  |
+| Argument | Description                                                                   | Default | Example                                                                           |
+|----------|:------------------------------------------------------------------------------|:-------:|:----------------------------------------------------------------------------------|
+| id       | A single or a list of export category ids.                                    |         | id="2", id="1,4,7"                                                                |
+| order    | A list of values see [sorting possible values](#export-order-possible-values) | manual  | order="alpha"                                                                     |
+| ref      | A single or a list of export category references.                             |         | ref="thelia.export.customer", ref="thelia.export.customer,thelia.export.products" |
+|          | And the [Import export category arguments](./ImportExportCategory)            |         |                                                                                   |
 
 Plus the [global arguments](./global_arguments)
 
@@ -33,7 +33,7 @@ Plus the [global outputs](./global_outputs)
 
 | Ascending value | Descending value | Sorted fields |
 |-----------------|------------------|:--------------|
-| alpha           | alpha-reverse    | title         |
+| alpha           | alpha_reverse    | title         |
 | id              | id_reverse       | id            |
 | manual          | manual_reverse   | position      |
 | ref             | ref_reverse      | reference     |

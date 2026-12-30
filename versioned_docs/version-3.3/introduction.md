@@ -19,7 +19,7 @@ Version 3 introduces a modern front-office powered by Twig and Symfony UX, a ful
 | API | API Platform 4.3 standalone (`api-platform/symfony`), JWT authentication |
 | Front-office | Twig, LiveComponents, TwigComponent, Stimulus |
 | Back-office | Twig (`default-twig` bundle), Repositories + UiComponents, Hooks |
-| Default front theme | Flexy (Tailwind CSS, ~50 components) |
+| Default front theme | Flexy (Tailwind CSS, more than 100 components) |
 
 ## How data flows
 
@@ -88,14 +88,13 @@ The sections build on each other, from installation to reference:
 
 ## Requirements
 
-- PHP 8.3 or 8.4 with extensions: PDO_MySQL, openssl, intl, gd, curl, dom
-- MySQL 8.0+ or MariaDB 10.6+
+- PHP 8.3, 8.4 or 8.5 with extensions: PDO_MySQL, openssl, intl, gd, curl, dom, fileinfo, mbstring, zip
+- MariaDB 10.11 or later (recommended), or MySQL 8.x
 - Composer 2+
 
 ## Community
 
 - [GitHub](https://github.com/thelia/thelia): source code and issues
-- [Forum](https://forum.thelia.net): community discussions
 - [Discord](https://discord.gg/YgwpYEE3y3): real-time chat
 
 Thelia is licensed under [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.en.html).

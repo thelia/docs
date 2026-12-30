@@ -5,8 +5,8 @@ sidebar_position: 2.1
 
 # Updating from 3.0 to 3.1
 
-This page lists what is specific to the move from Thelia 3.0 to 3.1, patch releases 3.1.1,
-3.1.2, 3.1.3 and 3.1.4 included. The procedure itself (backup, Composer, database script, cache, assets,
+This page lists what is specific to the move from Thelia 3.0 to 3.1, patch releases 3.1.1
+to 3.1.6 included. The procedure itself (backup, Composer, database script, cache, assets,
 modules) is on [Update](./update.md). Moving on to 3.2 is covered in
 [Updating from 3.1 to 3.2](./from-3.1-to-3.2.md).
 
@@ -90,9 +90,9 @@ this core, its 3.1.2 tag being already taken; `thelia/config` does not change an
 3.1.1. The full notes are on the
 [GitHub release](https://github.com/thelia/thelia/releases/tag/3.1.2).
 
-The 3.1 series now gets critical security fixes only (see
-[Security policy](../security/security-policy.md#supported-versions)): plan the move to 3.2,
-described in [Updating from 3.1 to 3.2](./from-3.1-to-3.2.md).
+The 3.1 series has received no fix since 29 October 2026 (see
+[Security policy](../security/security-policy.md#supported-versions)): move on to a supported
+series, starting with [Updating from 3.1 to 3.2](./from-3.1-to-3.2.md).
 
 To stay on 3.1, update the core and the setup package rather than the skeleton. The project
 keeps the 3.1 line of the skeleton, so Composer keeps the core on 3.1:
@@ -167,3 +167,14 @@ php Thelia cache:warmup --env=prod
 
 Modules see the same change as on 3.2.3: see
 [Patch release 3.2.3](./from-3.1-to-3.2.md#patch-release-323).
+
+## Patch releases 3.1.5 and 3.1.6
+
+These two security releases are the last ones of the 3.1 line. They bring it the fixes of 3.2.4
+and 3.2.5 and are installed with the same commands as 3.1.4. `thelia/setup` ships as 3.1.6 with
+the 3.1.5 core and as 3.1.7 with the 3.1.6 core.
+
+3.1.5 enforces the usage limits of the coupons on paid and pending orders. It adds the setting
+`coupon_unpaid_order_hold_days`, described in
+[Patch release 3.2.4](./from-3.1-to-3.2.md#patch-release-324). 3.1.6 refuses with 422 a return
+request that names a return line which already exists.

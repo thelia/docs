@@ -5,99 +5,58 @@ sidebar_position: 2
 
 # Customizing Flexy
 
-This guide covers how to customize the Flexy theme for your project. Flexy is a Symfony bundle (`FlexyBundle\`), so you customize it the way you customize any bundle-based theme: clone it, register it as a Composer path repository, and activate it.
+This guide covers how to customize the Flexy theme for your project. The usual way is a child theme, which ships only the files it changes and reads everything else from Flexy.
 
 ## Creating your custom theme
 
-The recommended approach is to clone the `thelia-templates/flexy` repository into your project and declare it as a Composer path repository. You keep the upstream git history (so you can pull future Flexy updates), and Composer installs your local copy instead of the published package.
+A child theme is a directory of `templates/frontOffice/` whose `template.xml` names Flexy as its parent. It needs no `composer.json` and no bundle class as long as it adds no PHP, and a Flexy update keeps applying to every file you did not replace.
 
-### Step 1: Clone Flexy into your templates directory
+### Step 1: Create the theme directory
+
+```xml
+<!-- templates/frontOffice/myCustomTheme/template.xml -->
+<template xmlns="http://thelia.net/schema/dic/template"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://thelia.net/schema/dic/template http://thelia.net/schema/dic/template/template-1_0.xsd">
+    <descriptive locale="en">
+        <title>My front office template</title>
+    </descriptive>
+    <parent>flexy</parent>
+    <languages>
+        <language>en_US</language>
+    </languages>
+    <version>1.0.0</version>
+    <stability>prod</stability>
+</template>
+```
+
+[Inheriting from another theme](./creating-theme.md#inheriting-from-another-theme) lists what the chain does with pages, components, assets, icons and translations.
+
+### Step 2: Activate it
+
+Check `config/packages/twig_component.yaml` first. The file written when the project was created sets `anonymous_template_directory` to the `components/` directory of the active theme alone. Set it to `'@Flexy'`, otherwise a child theme loses the anonymous components of Flexy, form fields included:
+
+```yaml
+# config/packages/twig_component.yaml
+twig_component:
+    anonymous_template_directory: '@Flexy'
+    # keep the other keys of the file
+```
+
+Then activate the theme and build its stylesheet:
 
 ```bash
-git clone https://github.com/thelia-templates/flexy.git templates/frontOffice/myCustomTheme
+php Thelia template:set frontOffice myCustomTheme
+php Thelia tailwind:build
 ```
 
-The Flexy `composer.json` declares the package name `thelia/flexy`, the PSR-4 root `FlexyBundle\` and the Twig component `name_prefix: Flexy`. Those identifiers are global. If you keep both the original Flexy and your copy installed at the same time, they collide. See the caution below before going further.
+`template:set` writes `ACTIVE_FRONT_TEMPLATE=myCustomTheme` in `.env.local` and clears the cache. In production, run `php Thelia asset-map:compile` afterwards, because the public path of the assets carries the name of the theme.
 
-### Step 2: Add a path repository to the root composer.json
+Keep `FlexyBundle` enabled in `config/bundles.php`, since it is what reads the chain.
 
-In your project's root `composer.json`, point a `path` repository at your clone:
+### Changing Flexy itself
 
-```json
-{
-    "repositories": [
-        {
-            "type": "path",
-            "url": "templates/frontOffice/myCustomTheme/",
-            "options": {
-                "symlink": false
-            }
-        }
-    ]
-}
-```
-
-A `path` repository with `"symlink": false` copies the directory into `vendor/`, so your edits in `templates/frontOffice/myCustomTheme/` are the source of truth and Composer mirrors them on install/update.
-
-### Step 3: Activate the theme
-
-Set your theme as the active front-office template via the environment variable in `.env.local`:
-
-```bash
-# .env.local
-ACTIVE_FRONT_TEMPLATE=myCustomTheme
-```
-
-Or pass it to the installer when you (re)install:
-
-```bash
-php Thelia thelia:install --frontoffice_theme=myCustomTheme
-```
-
-:::caution Namespace and component-name collisions
-Flexy registers three project-global identifiers:
-
-- the Composer package name `thelia/flexy` (`composer.json`)
-- the PSR-4 roots `FlexyBundle\` (on `src/`) and `FlexyBundle\Components\` (on `components/`)
-- the Twig namespaces `@Flexy` and `@FlexyForm`
-
-Component names carry no prefix at all: Flexy sets `name_prefix: ''`, so a component is named after
-its class path under `FlexyBundle\Components\`. `Organisms:ProductCard:Base` is one name in the
-project, whichever theme declares it.
-
-If you install your copy alongside the original Flexy, both register the same PSR-4 roots, the same
-Twig namespaces and the same component names. Symfony loads one class definition over the other.
-
-To run both side by side, rename them in your copy:
-
-1. In `composer.json`, change the package `name` and both `autoload.psr-4` roots (for example `MyThemeBundle\` and `MyThemeBundle\Components\`).
-2. Rename the `FlexyBundle\` namespace in every PHP file under `src/` and `components/`.
-3. In your bundle class, change the Twig namespaces and the `twig_component` defaults key:
-
-```php
-// templates/frontOffice/myCustomTheme/src/MyThemeBundle.php
-$builder->prependExtensionConfig('twig', [
-    'paths' => [
-        \dirname(__DIR__).'/components' => 'MyTheme',
-        \dirname(__DIR__).'/form' => 'MyThemeForm',
-    ],
-]);
-
-$builder->prependExtensionConfig('twig_component', [
-    'anonymous_template_directory' => 'frontOffice/%thelia_front_template%/components/',
-    'defaults' => [
-        'MyThemeBundle\\Components\\' => [
-            'template_directory' => '@MyTheme',
-            'name_prefix' => 'MyTheme',
-        ],
-    ],
-]);
-```
-
-4. Update the component calls in your templates to the prefix you chose (`<twig:MyTheme:Organisms:ProductCard:Base />`).
-
-If you only need one active front-office theme (the common case), you do not have to rename anything: keep the Flexy identifiers, and do not require the upstream `thelia/flexy` package at the same time.
-:::
+To change the PHP classes of Flexy for every page, fork `thelia-templates/flexy` and point a Composer repository of your project at your fork. The theme keeps its names (`thelia/flexy`, `FlexyBundle`) and Composer still installs it in `templates/frontOffice/flexy`, so you merge the upstream changes with git.
 
 ## Customization strategies
 
@@ -105,49 +64,29 @@ If you only need one active front-office theme (the common case), you do not hav
 |----------|----------|
 | CSS/Tailwind overrides | Colors, fonts, spacing |
 | Template overrides | Layout changes, new sections |
-| Component overrides | Modified behavior |
-| Full theme clone | Major customizations |
+| Component overrides | Modified markup or JavaScript of a component |
+| Fork of Flexy | Changes to the PHP classes of the theme |
 
 ## CSS customization
 
 ### Tailwind configuration
 
-Tailwind v4 is CSS-first: there is no `tailwind.config.js`. `assets/styles/app.css` is the
-configuration, and it lists the directories Tailwind scans with `@source`. They are spelled out
-because the theme directory is git-ignored from the project root, which makes Tailwind's automatic
-source detection skip it:
+Tailwind v4 is CSS-first: there is no `tailwind.config.js`. `assets/styles/app.css` is the configuration, and it lists with `@source` the directories Tailwind scans. A child theme that ships its own `app.css` replaces Flexy's entry point, so it imports it and adds its own sources. Without this file, a class that only your templates use is never compiled:
 
 ```css
 /* templates/frontOffice/myCustomTheme/assets/styles/app.css */
-@import "tailwindcss";
+@import "../../../flexy/assets/styles/app.css";
 
 @source "../../components";
-@source "../../partials";
 @source "../../*.html.twig";
-@source "../../form";
-@source "../../blocks";
-```
 
-:::note
-Flexy's default theme colors (`theme`, `theme-dark`, `grey`, `error`, ...) are defined as `var(--...)` CSS variables, not hard-coded hex values. The cleanest way to re-skin Flexy is to override those CSS variables in your stylesheet rather than rewriting the Tailwind palette.
-:::
-
-### Custom CSS
-
-Edit the theme stylesheets under `templates/frontOffice/myCustomTheme/assets/styles/`. Component CSS
-lives next to the component it styles, and `app.css` imports it.
-
-```css
-/* templates/frontOffice/myCustomTheme/assets/styles/variables.css */
-
-/* Override Flexy theme variables */
-:root {
-    --theme: #0ea5e9;
-    --theme-dark: #0369a1;
-    --theme-light: #7dd3fc;
+/* A token declared here replaces the one of Flexy */
+@theme {
+    --color-dark: #0369a1;
+    --color-base: #0ea5e9;
+    --color-light: #e0f2fe;
 }
 
-/* Custom component styles */
 .ProductCard {
     @apply rounded-xl shadow-lg hover:shadow-xl transition-shadow;
 }
@@ -185,7 +124,7 @@ Files under the theme's `assets/` are addressed by their path inside that direct
 
 ## Template customization
 
-Since you have a full clone of the theme, you can directly edit any template file. The real Flexy layout is:
+A file of your theme replaces the file of the same path in Flexy. These are the paths you are most likely to override:
 
 ```
 templates/frontOffice/myCustomTheme/
@@ -193,23 +132,37 @@ templates/frontOffice/myCustomTheme/
 ├── index.html.twig           # Homepage
 ├── product.html.twig         # Product page
 ├── category.html.twig        # Category page
-├── components/               # Every component, PHP-backed or anonymous (namespace @Flexy)
-│   ├── Layouts/
-│   │   ├── Header/
-│   │   │   ├── Base.php
-│   │   │   └── Base.html.twig
-│   │   └── Footer/
-│   ├── Molecules/
-│   └── Organisms/
-│       └── ProductCard/
-│           ├── Base.php
-│           ├── Base.css
-│           └── Base.html.twig
-└── src/                      # Bundle class, controllers, DTOs, services
+└── components/               # Templates of the components, PHP-backed or anonymous (namespace @Flexy)
+    ├── Layouts/
+    │   ├── Header/
+    │   │   └── Base.html.twig
+    │   └── Footer/
+    │       └── Base.html.twig
+    └── Organisms/
+        └── ProductCard/
+            └── Base.html.twig
 ```
 
-A component is a directory holding its PHP class, its Twig template, its CSS and, when it needs one,
-its Stimulus controller. Anonymous components (no PHP class) sit in the same tree, template only.
+In Flexy, a component is a directory holding its PHP class, its Twig template, its CSS and, when it
+needs one, its Stimulus controller. A child theme replaces the template and the controller by shipping
+a file of the same name. It does not replace the PHP class, which is autoloaded from Flexy, nor the
+`Base.css`, which the `app.css` of Flexy imports from its own directory. Write your rules in your own
+`app.css` instead, as shown above.
+
+### Fonts and favicons
+
+The base layout of Flexy puts them in two blocks, `fonts` and `favicons`. Extend the layout of the
+parent through its `@theme_flexy` namespace and replace the block. Declare the font itself with
+`@font-face` in your `app.css`:
+
+```twig
+{# templates/frontOffice/myCustomTheme/base.html.twig #}
+{% extends '@theme_flexy/base.html.twig' %}
+
+{% block fonts %}
+    <link rel="preload" href="{{ asset('fonts/my-font.woff2') }}" as="font" type="font/woff2" crossorigin>
+{% endblock %}
+```
 
 ### Modify page templates
 
@@ -239,7 +192,7 @@ its Stimulus controller. Anonymous components (no PHP class) sit in the same tre
 ```
 
 :::tip
-`attr('product', 'id')` reads an attribute set by the controller (it takes the type and the attribute name), and `resources('/api/front/...')` calls the API resource through the `DataAccessService`. See [Data Access](/docs/front-office/data-access) for the full reference.
+`attr('product', 'id')` reads an attribute set by the controller (it takes the type and the attribute name), and `resources('/api/front/...')` calls the API resource through the `DataAccessService`. See [Data Access](../data-access.md) for the full reference.
 :::
 
 ### Modify the header
@@ -299,43 +252,14 @@ Flexy ships two kinds of server-rendered components under `components/`:
 
 ### Modify an existing component
 
-`Organisms:ProductCard:Base` is a Twig component. It accepts either a `productId` (it then fetches the product itself) or a `product` (a `ProductDTO` or a raw array). Here is its real signature:
+`Organisms:ProductCard:Base` is a Twig component. It accepts either a `productId`, and it then fetches the product itself, or a `product`, which is a `ProductDTO` or a raw array. Its class, in Flexy, looks like this:
 
 ```php
-<?php
-// templates/frontOffice/myCustomTheme/components/Organisms/ProductCard/Base.php
-
-declare(strict_types=1);
-
-namespace FlexyBundle\Components\Organisms\ProductCard;
-
-use FlexyBundle\DTO\ProductDTO;
-use FlexyBundle\Service\ProductImageResolver;
-use FlexyBundle\Service\ProductTaxationResolver;
-use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
-use Symfony\UX\TwigComponent\Attribute\PreMount;
-use Thelia\Api\Service\DataAccess\DataAccessService;
-
+// templates/frontOffice/flexy/components/Organisms/ProductCard/Base.php (excerpt)
 #[AsTwigComponent]
 class Base extends AbstractProductCard
 {
     public ?int $productId = null;
-
-    public function __construct(
-        DataAccessService $dataAccessService,
-        ProductImageResolver $productImageResolver,
-        private readonly ProductTaxationResolver $productTaxationResolver,
-    ) {
-        parent::__construct($dataAccessService, $productImageResolver);
-    }
-
-    #[PreMount]
-    public function preMount(?array $data): void
-    {
-        if (isset($data['productId']) && $data['productId']) {
-            $this->productId = (int) $data['productId'];
-        }
-    }
 
     public function mount(ProductDTO|array|null $product = null): void
     {
@@ -344,21 +268,21 @@ class Base extends AbstractProductCard
 }
 ```
 
-To customize it, edit the file in your theme: add helper methods, change the price logic, or edit the template next to it, `components/Organisms/ProductCard/Base.html.twig`.
+To change its markup, create `components/Organisms/ProductCard/Base.html.twig` in your theme. To change the logic of the class, you need the fork described above, or a component of your own.
 
 :::caution
-`Organisms:ProductCard:Base` is a Twig component (`#[AsTwigComponent]`), not a Live component, and its data property is a typed `ProductDTO` (resolved in `mount()`), not a public `array $product` LiveProp. If you need reactivity (a property writable from the browser that triggers a re-render), create a Live component instead.
+Its data is a typed `ProductDTO` resolved in `mount()`, not a public `array $product` LiveProp. If you need a property writable from the browser that triggers a re-render, create a Live component instead.
 :::
 
 ### Add a new Live component
 
-Create reactive components under `components/`. The attribute stays bare: Flexy sets `name_prefix: ''`
+A component with a PHP class needs autoloading, so it belongs to a fork of Flexy or to a theme that ships its own bundle. In Flexy, reactive components live under `components/`. The attribute stays bare: Flexy sets `name_prefix: ''`
 and `template_directory: '@Flexy'`, so both the component name and its template are derived from the
 class path.
 
 ```php
 <?php
-// templates/frontOffice/myCustomTheme/components/Organisms/Newsletter/Base.php
+// templates/frontOffice/flexy/components/Organisms/Newsletter/Base.php
 
 declare(strict_types=1);
 
@@ -392,13 +316,13 @@ class Base
 Its template is `components/Organisms/Newsletter/Base.html.twig`, and it renders as
 `<twig:Organisms:Newsletter:Base />`.
 
-See [Live Components](/docs/front-office/live-components) for the full reference.
+See [Live Components](../live-components.md) for the full reference.
 
 ## JavaScript customization
 
 ### Add Stimulus controllers
 
-The theme registers `assets/controllers/` and `components/` as Stimulus controller paths. Drop a
+The `assets/controllers/` and `components/` directories of every theme of the chain are Stimulus controller paths. Drop a
 controller in either and it is picked up, with no build step. Add controllers under
 `templates/frontOffice/myCustomTheme/assets/controllers/`:
 
@@ -440,7 +364,7 @@ export default class extends Controller {
 
 A controller that only some pages use should carry the `/* stimulusFetch: 'lazy' */` comment, so that the browser loads it on demand. See [Stimulus](../stimulus.md#3-load-it-on-demand).
 
-See [Stimulus](/docs/front-office/stimulus) for more.
+See [Stimulus](../stimulus.md) for more.
 
 ## Adding product sections
 
@@ -471,7 +395,7 @@ Use the `Organisms:ProductCard:Base` Twig component to render a grid of products
 ```
 
 :::caution NotInFilter syntax
-The Thelia `NotInFilter` is keyed `not_in[<property>]` and expects an array of values, for example `'not_in[id]': [product.id]`. This matches the `Layouts:CrossSelling:Base` component, which queries `'not_in[id]' => $this->productIdsToIgnore`. The reverse form `id[not_in]` is not supported and will be ignored.
+The Thelia `NotInFilter` is keyed `not_in[<property>]` and expects an array of values, for example `'not_in[id]': [product.id]`. The reverse form `id[not_in]` is not supported and will be ignored.
 :::
 
 `Organisms:ProductCard:Base` accepts a `product` (a `ProductDTO` or a raw array), both handled by its `mount()` method, or a `productId` if you only have the id.
@@ -570,7 +494,7 @@ final readonly class ReferenceSort implements ProductSortProviderInterface
 }
 ```
 
-Flexy adds `order[ref]=asc` to the parameters of every sort that does not set `order[ref]` itself, as a tiebreaker, so pagination stays stable when products share a value. A sort that reads data the module stores needs a filter on the product collection that answers its parameters, registered by the same module (see [Filters](/docs/api/filters)). Without it the listing comes back in the default order under a heading that claims otherwise.
+Flexy adds `order[ref]=asc` to the parameters of every sort that does not set `order[ref]` itself, as a tiebreaker, so pagination stays stable when products share a value. A sort that reads data the module stores needs a filter on the product collection that answers its parameters, registered by the same module (see [Filters](../../api/filters.md)). Without it the listing comes back in the default order under a heading that claims otherwise.
 
 A provider that returns the `value()` of a sort already offered replaces it, which lets a project swap one of the theme's sorts for its own. A URL carrying a sort the shop does not know, a removed module's for instance, falls back on the default order of the listing.
 
@@ -609,7 +533,7 @@ Flexy renders the listing of a brand page with the `ProductListing` live compone
 
 ## Form customization
 
-Flexy ships a form theme at `form/flexy_form_theme.html.twig`, reached as `@FlexyForm/flexy_form_theme.html.twig`. Each of its blocks delegates the markup to an anonymous component under `components/Fields/`, so restyling an input usually means editing the component rather than the theme:
+Flexy ships a form theme at `form/flexy_form_theme.html.twig`, reached as `@FlexyForm/flexy_form_theme.html.twig`. Each of its blocks delegates the markup to an anonymous component under `components/Fields/`, so restyling an input usually means replacing that component rather than the theme. A form theme of your own replaces the file of Flexy as a whole, so start from a copy of it and change the blocks you need. Here are two of them:
 
 ```twig
 {# templates/frontOffice/myCustomTheme/form/flexy_form_theme.html.twig #}
@@ -639,21 +563,21 @@ Templates apply the theme explicitly, one form at a time:
 {% form_theme form with flexy_form_themes only %}
 ```
 
-See [Forms](/docs/front-office/forms) for the front-office form workflow.
+See [Forms](../forms.md) for the front-office form workflow.
 
 ## Best practices
 
-1. Version control your theme. You cloned a git repository, so keep committing.
-2. Override CSS variables rather than rewriting the Tailwind palette.
+1. Version control your theme.
+2. Override the color tokens rather than rewriting the Tailwind palette.
 3. Link catalog pages via `publicUrl`, never via a route + id.
 4. Keep component changes minimal: override only what you need.
 5. Run `tailwind:build --watch` while you edit the CSS. Nothing else needs a build.
-6. Test after Thelia updates. Pull upstream Flexy, then re-test.
+6. Test after Thelia updates, above all the files that replace one of Flexy.
 
 ## Learn more
 
 - [Creating a Theme](./creating-theme): build a theme from scratch
-- [Live Components](/docs/front-office/live-components): reactive component reference
-- [Data Access](/docs/front-office/data-access): fetching data with `resources()` and `attr()`
-- [Stimulus](/docs/front-office/stimulus): front-office JavaScript controllers
-- [Modules](/docs/modules/): packaging additional customizations
+- [Live Components](../live-components.md): reactive component reference
+- [Data Access](../data-access.md): fetching data with `resources()` and `attr()`
+- [Stimulus](../stimulus.md): front-office JavaScript controllers
+- [Modules](../../modules/index.md): packaging additional customizations

@@ -2,16 +2,17 @@
 title: Order product
 ---
 
-Order product loop displays Order products information.  
+The order product loop displays the lines of an order.  
 `{loop type="order_product" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments {#order-arguments}
 
-| Argument | Description                              | Default | Example            |
-|----------|:-----------------------------------------|:-------:|:-------------------|
-| id       | A single or a list of order product ids. |         | id="2", id="1,4,7" |
-| order *  | A single order id.                       |  null   | order="2"          |
-| virtual  | A boolean value.                         |   *     | new="yes"          |
+| Argument | Description                                                                                                 | Default | Example            |
+|----------|:------------------------------------------------------------------------------------------------------------|:-------:|:-------------------|
+| id       | A single or a list of order product ids.                                                                    |         | id="2", id="1,4,7" |
+| order *  | A single order id.                                                                                          | null    | order="2"          |
+| shipment | A shipment id. Only returns the lines of this shipment, and the quantities and totals are the shipped ones. |         | shipment="3"       |
+| virtual  | A boolean value.                                                                                            | *       | virtual="yes"      |
 
 Plus the [global arguments](./global_arguments)
 

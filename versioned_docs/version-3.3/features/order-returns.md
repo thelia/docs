@@ -13,7 +13,7 @@ and the paperwork.
 
 ## Turning it on
 
-Returns ship switched off. Three settings drive them:
+Returns ship switched off. These settings drive them:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
@@ -30,8 +30,8 @@ integration cannot tell a disabled feature from a missing resource.
 
 ## What the customer does
 
-A customer opens a request from their account, on an order that is paid and still inside the
-return window. The request carries the lines to send back, a reason chosen from a list the
+A customer opens a request from their account, on an order that is paid, or in one of the
+statuses of `order_return_order_statuses`, and still inside the return window. The request carries the lines to send back, a reason chosen from a list the
 merchant manages, and an optional comment.
 
 Eligibility is checked line by line: the quantity asked for cannot exceed what was ordered minus

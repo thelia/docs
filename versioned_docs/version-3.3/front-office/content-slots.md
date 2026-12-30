@@ -7,7 +7,7 @@ sidebar_position: 9
 
 Added in Thelia 3.2. A content slot is a named place in a theme that holds a list of links: the header menu, the footer links, the page a consent box points at. The theme asks for a slot by its code. It never names a content or a folder by its id.
 
-The shop decides what a slot holds. By default the core fills it from folders and contents. A module, [TheliaCMS](/docs/features/pages-with-theliacms) for instance, can take a slot over without the theme changing a line.
+The shop decides what a slot holds. By default the core fills it from folders and contents. A module, [TheliaCMS](../features/pages-with-theliacms.md) for instance, can take a slot over without the theme changing a line.
 
 ```
 Theme template                       Core                         Resolvers
@@ -22,7 +22,7 @@ content_slot('footer_links')  ──►  ContentSlotService  ──►  highest 
 | Code | What it holds | Where the shop sets it |
 |------|---------------|------------------------|
 | `header_links` | The header menu entries, folders and contents, in order | `header_menu_items` configuration variable |
-| `footer_links` | The visible contents of one folder, in their position in it | `information_folder_id` configuration variable |
+| `footer_links` | The visible contents of one folder, in their position in it. Nothing while that folder is a draft or waits for its publication date | `information_folder_id` configuration variable |
 | `consent.<code>` | The content a consent links to, for instance `consent.terms_and_conditions` | The consent screen of the back office |
 
 A slot nobody owns, an unknown code included, is empty. A theme asking for it renders nothing and raises no error.
@@ -99,7 +99,7 @@ The Flexy header builds its menu this way. A link that brings `children` is draw
 
 ## Configuring the native slots
 
-The core resolver reads two configuration variables. Edit them in the back office, or with [`thelia:config`](/docs/reference/cli/thelia_config).
+The core resolver reads two configuration variables. Edit them in the back office, or with [`thelia:config`](../reference/cli/thelia_config.md).
 
 ### `header_menu_items`
 
@@ -155,9 +155,9 @@ The rules:
 - The core resolver sits at priority `-100`, so any module that declares a higher priority with `#[AsTaggedItem]` answers before it.
 - Take the locale from the argument, never from the request.
 
-[TheliaCMS](/docs/features/pages-with-theliacms) works this way. Its resolver (priority `100`) answers `header_links` and `footer_links` from the menus of the CMS as soon as a menu holds an entry. An empty menu returns `null`, which leaves the slot to the folders and contents of the shop. It does not answer the consent slots.
+[TheliaCMS](../features/pages-with-theliacms.md) works this way. Its resolver (priority `100`) answers `header_links` and `footer_links` from the menus of the CMS as soon as a menu holds an entry. An empty menu returns `null`, which leaves the slot to the folders and contents of the shop. It does not answer the consent slots.
 
 ## Related
 
-- [Theme hooks](/docs/front-office/theme-hooks): the other way a module reaches a theme, by injecting HTML.
-- [Checkout](/docs/features/checkout): consent boxes and the terms and conditions.
+- [Theme hooks](./theme-hooks.md): the other way a module reaches a theme, by injecting HTML.
+- [Checkout](../features/checkout.md): consent boxes and the terms and conditions.

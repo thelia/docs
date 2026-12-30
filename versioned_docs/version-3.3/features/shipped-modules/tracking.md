@@ -29,10 +29,14 @@ fallback in the `<body>`. The module pushes these events to the `dataLayer`:
 | --- | --- |
 | `view_item` | A product page is displayed |
 | `view_cart` | The cart is displayed |
-| `begin_checkout` | The checkout starts |
-| `add_payment_info` | A payment method is chosen |
+| `begin_checkout` | The delivery step is displayed |
+| `add_shipping_info` | The invoicing step is displayed |
+| `add_payment_info` | The payment step is displayed |
 | `purchase` | The order confirmation page is displayed, once per order |
-| `login` | A customer logs in |
+| `thelia_auth_success` | The page that follows a login or a registration |
+
+When the ConsentManager module is active, the container script loads only once the visitor accepts
+its category, `analytics` by default, and the `<noscript>` fallback is not rendered.
 
 Collecting audience data may require the visitor's consent depending on your jurisdiction. Handle
 consent in your Google Tag Manager configuration or with a consent management tool.

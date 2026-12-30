@@ -48,7 +48,8 @@ breaking.
 Set the attribute **once, on the page shell**. It is inherited by the whole
 document, it drives the browser's own behaviour, and it enables the `rtl:` variants
 of Tailwind. Do not recompute it deeper in the page: the global is not set when a
-LiveComponent re-renders on its own.
+LiveComponent re-renders on its own. A template that needs the value there calls the
+`lang_direction()` function, which answers everywhere.
 
 :::warning Never build the attribute from the URL
 The direction comes from the core's list. Deriving it from a query parameter would
@@ -59,13 +60,14 @@ let a visitor inject an attribute value.
 
 ```php
 use Thelia\Domain\Localization\LocalizationFacade;
+use Thelia\Domain\Localization\Service\LocaleDirection;
 
-$facade->getCurrentLangDirection();   // 'ltr' | 'rtl'
-$facade->getLangDirection($lang);     // for a language you already hold
+$facade->getCurrentLangDirection();                        // 'ltr' | 'rtl'
+(new LocaleDirection())->forLocale($lang->getLocale());    // for a language you already hold
 ```
 
-Both are safe outside an HTTP request — in a command or a worker they answer for the
-shop's default language. They never throw and never return null.
+Both are safe outside an HTTP request. In a command or a worker, `getCurrentLangDirection()` answers
+for the shop's default language. They never throw and never return null.
 
 ## Writing styles that follow the reading direction
 
@@ -92,9 +94,10 @@ the element wrapping it:
 <span class="rtl:-scale-x-100">{{ ux_icon('chevron-left') }}</span>
 ```
 
-Never ship a second set of SVG files. In Flexy, the `Button`, `Link` and
-`Tabulation` components add the class on their own as soon as the icon name ends in
-`-left` or `-right`.
+Never ship a second set of SVG files. Flexy names its directional icons, `arrow-left`,
+`arrow-right`, `chevron-left` and `chevron-right`, in `components/Atoms/Icon/direction.html.twig`,
+and the `Button`, `Link` and `Tabulation` components add the class on their own for these four.
+A new directional icon of your theme has to be added to that list.
 
 Vertical icons — a caret that opens a panel, a sort arrow — are not directional.
 Leave them.

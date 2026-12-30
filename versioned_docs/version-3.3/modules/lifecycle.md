@@ -95,7 +95,7 @@ final class MyProject extends BaseModule
 ```
 
 :::note Every method has a default no-op implementation
-`BaseModule` provides empty bodies for all lifecycle methods, so you only override the ones you need. `preActivation()` and `preDeactivation()` return `true` by default.
+`BaseModule` provides empty bodies for all lifecycle methods, so you only override the ones you need. `preActivation()` and `preDeactivation()` return `true` by default. A ninth method, `postUpdate()`, is described under [Updates](#updates).
 :::
 
 ## Installation
@@ -106,7 +106,7 @@ The `install()` method runs once when the module is first installed.
 
 Thelia ships a `Thelia\Core\Install\Database` helper that runs a `.sql` file against the Propel connection. Generate the file from your `Config/schema.xml` with `php Thelia module:generate:sql MyProject`, then load it.
 
-Load the install SQL from `postActivation()`, guarded by a config flag so it runs only once. Activation runs inside a database transaction. If `postActivation()` throws, the transaction is rolled back and the module is left deactivated, so the next activation attempt re-runs the same code. The guard makes that re-run safe.
+Load the install SQL from `postActivation()`, guarded by a config flag so it runs only once. Activation runs inside a database transaction. If `postActivation()` throws, the transaction is rolled back and the module is left deactivated, so the next activation attempt re-runs the same code. The guard makes that re-run safe. A schema change such as `CREATE TABLE` commits the transaction on MySQL, so the rollback does not undo it.
 
 ```php
 // local/modules/MyProject/MyProject.php
@@ -210,9 +210,6 @@ Use `postActivation()` for initialization that requires the module to be active.
 ```php
 public function postActivation(?ConnectionInterface $con = null): void
 {
-    // Register default hook positions
-    $this->registerHookPositions();
-
     // Create initial data
     $this->createDefaultCategories($con);
 
@@ -222,25 +219,9 @@ public function postActivation(?ConnectionInterface $con = null): void
         'myproject.activated'
     );
 }
-
-private function registerHookPositions(): void
-{
-    // Register module hooks with specific positions
-    $hook = \Thelia\Model\HookQuery::create()
-        ->filterByCode('product.additional-info')
-        ->findOne();
-
-    if ($hook) {
-        $moduleHook = new \Thelia\Model\ModuleHook();
-        $moduleHook
-            ->setModuleId($this->getModuleId())
-            ->setHookId($hook->getId())
-            ->setActive(true)
-            ->setPosition(1)
-            ->save();
-    }
-}
 ```
+
+You do not register your hook listeners yourself. The core reads them from `getSubscribedHooks()` in your [hook classes](./structure.md#hook), where an optional `position` key sets the place the listener takes when it is first registered.
 
 ## Deactivation
 
@@ -263,7 +244,10 @@ public function preDeactivation(?ConnectionInterface $con = null): bool
     // Check for pending orders using this payment module
     $pendingOrders = \Thelia\Model\OrderQuery::create()
         ->filterByPaymentModuleId($this->getModuleId())
-        ->filterByStatusId([1, 2]) // Not paid, processing
+        ->filterByStatusId([
+            \Thelia\Model\OrderStatusQuery::getNotPaidStatus()->getId(),
+            \Thelia\Model\OrderStatusQuery::getProcessingStatus()->getId(),
+        ])
         ->count();
 
     if ($pendingOrders > 0) {
@@ -317,10 +301,6 @@ The `update()` method handles version migrations:
 public function update($currentVersion, $newVersion, ?ConnectionInterface $con = null): void
 {
     // Run migrations based on version
-    if (version_compare($currentVersion, '1.1.0', '<')) {
-        $this->migrateToV110($con);
-    }
-
     if (version_compare($currentVersion, '1.2.0', '<')) {
         $this->migrateToV120($con);
     }
@@ -328,15 +308,6 @@ public function update($currentVersion, $newVersion, ?ConnectionInterface $con =
     if (version_compare($currentVersion, '2.0.0', '<')) {
         $this->migrateToV200($con);
     }
-}
-
-private function migrateToV110(ConnectionInterface $con): void
-{
-    // Add new column
-    $con->exec('
-        ALTER TABLE my_project_data
-        ADD COLUMN new_field VARCHAR(255) DEFAULT NULL
-    ');
 }
 
 private function migrateToV120(ConnectionInterface $con): void
@@ -400,7 +371,7 @@ public function destroy(?ConnectionInterface $con = null, $deleteModuleData = fa
 The second argument, `$deleteModuleData`, tells you whether the operator asked to drop the module's data. When it is `false`, leave user data untouched and only remove what is safe to recreate.
 
 :::caution `destroy()` runs inside a transaction
-The module deletion handler wraps `destroy()` in a database transaction and removes the module files afterwards. If `destroy()` throws, the whole deletion is rolled back. Keep it idempotent (`DROP TABLE IF EXISTS`, guarded deletes), since a module can be deleted more than once if a previous attempt failed.
+The module deletion handler wraps `destroy()` in a database transaction and removes the module files afterwards. If `destroy()` throws, the deletion is rolled back, except for a `DROP TABLE` that already ran, which MySQL committed. Keep it idempotent (`DROP TABLE IF EXISTS`, guarded deletes), since a module can be deleted more than once if a previous attempt failed.
 :::
 
 ## CLI commands
@@ -429,7 +400,7 @@ php Thelia module:generate:model MyProject
 # Generate SQL from schema
 php Thelia module:generate:sql MyProject
 
-# Run postActivation() for every active module (used after a fresh install)
+# Run postActivation() and register the hooks of every active module (used after a fresh install)
 php Thelia module:post-activate-all
 
 # Apply a module's Propel schema to the database

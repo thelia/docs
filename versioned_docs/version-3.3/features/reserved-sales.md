@@ -104,6 +104,6 @@ from the front collection for anyone not named on them, and the item operation a
 
 :::note The `sale` loop
 The legacy `sale` loop applies the same visibility filters and exposes the countdown outputs,
-but price *sorting* still uses the raw catalogue columns, so a reserved price does not take part
-in it. See the [Sale loop reference](../reference/loops/Sale.md).
+but it has no price order. The price orders of the `product` loop read the public prices, so a
+reserved price does not take part in them. See the [Sale loop reference](../reference/loops/Sale.md).
 :::

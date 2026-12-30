@@ -46,7 +46,8 @@ All commands below live in `Thelia\Command\` (core: `core/lib/Thelia/Command/`).
 | --- | --- |
 | `thelia:cache:clear` | Invalidate the application, assets, image and document caches. |
 | `image-cache:clear` | Empty part or all of the web-space image cache. |
-| `hook:clean` | Delete all hooks, then recreate them from the module declarations. |
+| [`hook:clean`](./hook_clean.md) | Delete the module hooks and recreate them from the module declarations, keeping the positions set in the back office. |
+| `catalog-price-rule:recompute` | Recompute the stored prices of the [catalog price rules](../../features/catalog-price-rules.md): the rules still to be recomputed, or every rule with `--full`, one with `--rule=<id>`, one product with `--product=<id>`. `--purge-only` only drops the price segments already over. |
 
 :::note
 `thelia:cache:clear` empties the Thelia caches; `image-cache:clear` empties the images generated in
@@ -74,7 +75,15 @@ through `php Thelia`, and empties the Symfony cache only.
 | Command | Description |
 | --- | --- |
 | `admin:create` | Create a new administrator user. |
-| `admin:updatePassword` | Change an administrator password. |
+| `admin:updatePassword` | Change an administrator password. A random one is printed when `--password` is omitted. |
+| `admin:two-factor:reset <login>` | Remove the second factor of an administrator who lost their phone and their backup codes. |
+
+### Secrets and AI
+
+| Command | Description |
+| --- | --- |
+| `thelia:ai:rotate-keys` | Encrypt the API keys of the AI connections again after `APP_SECRET` changed. The former secret is read from `THELIA_AI_PREVIOUS_SECRET`, or from the standard input with `--stdin`. `--dry-run` writes nothing. |
+| `thelia:ai:usages` | List the AI usages of the shop with their AI Act status, with `--format=table`, `json` or `csv`, and `--locale`. |
 
 ### Data import/export and generation
 

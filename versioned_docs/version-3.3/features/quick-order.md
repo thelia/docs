@@ -44,7 +44,7 @@ element is kept once, with the quantities added up.
 Only visible sale elements of visible products are searched. A product hidden from the customer by
 a reserved sale answers as an unknown reference, so the answer never reveals that it exists.
 
-Each line ends up with one of five statuses:
+Each line ends up with one of six statuses:
 
 | Status | Meaning |
 | --- | --- |
@@ -52,7 +52,8 @@ Each line ends up with one of five statuses:
 | `ambiguous` | Several sale elements carry the reference. The customer picks one. |
 | `unknown` | Nothing the customer may order carries the reference. |
 | `unavailable` | The sale element exists but cannot be sold: out of stock, or without a price. |
-| `quantity_refused` | The quantity asked for is more than the stock holds. |
+| `quantity_refused` | The quantity asked for is more than the stock holds, or breaks the quantity rules of the sale element. |
+| `destination_refused` | A destination restriction keeps the product from the address of the cart. It is only set when adding, and then nothing of the table reaches the cart. |
 
 The core gives every sale element of a product the product's reference by default, so
 `ambiguous` is common. The line then lists its candidates with their attributes. When they all

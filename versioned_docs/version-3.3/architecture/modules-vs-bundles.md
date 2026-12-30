@@ -50,7 +50,7 @@ local/modules/MyModule/
 ├── I18n/                   # fr_FR.php, en_US.php
 ├── templates/
 │   ├── frontOffice/flexy/  # Twig overrides
-│   └── backOffice/default/ # Back-office hook templates
+│   └── backOffice/default-twig/  # Back-office templates
 └── MyModule.php            # Module class: extends BaseModule + configureServices()
 ```
 
@@ -218,29 +218,27 @@ templates/frontOffice/flexy/
 │   ├── EventListener/
 │   ├── Form/
 │   ├── Service/
-│   ├── UiComponents/            # Live/Twig components
 │   └── Twig/
 ├── assets/                      # Stimulus controllers, JS/CSS sources
-├── components/                  # Twig component templates
+├── components/                  # Twig and Live components, PHP classes and templates
+├── config/services.yaml         # service registration
 └── composer.json                # "type": "thelia-frontoffice-template"
 ```
 
-`FlexyBundle` wires its services in `loadExtension()` with the same `autowire()->autoconfigure()` pattern modules use:
+`FlexyBundle` imports `config/services.yaml` from its `loadExtension()` method. The file registers the classes of `src/` and `components/` with the same `autowire` and `autoconfigure` defaults modules use:
 
-```php
-// templates/frontOffice/flexy/src/FlexyBundle.php
-public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
-{
-    $serviceConfigurator = $container->services();
+```yaml
+# templates/frontOffice/flexy/config/services.yaml
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
 
-    $resourcePath = $this->getResourcePath();
-    if (is_dir($resourcePath)) {
-        $serviceConfigurator->load('FlexyBundle\\', $resourcePath)
-            ->autowire()
-            ->autoconfigure();
-    }
-    // ...
-}
+    FlexyBundle\:
+        resource: '../src/'
+
+    FlexyBundle\Components\:
+        resource: '../components/'
 ```
 
 ### The back-office theme: BackOfficeDefaultTwigBundle
@@ -364,8 +362,8 @@ A service from another module only exists when that module is active. Declare th
 
 ## Learn more
 
-- [Module structure](/docs/modules/structure): full breakdown of a module's files
-- [Module lifecycle](/docs/modules/lifecycle): install, activate, update, destroy
-- [API resources](/docs/api/resources): exposing API endpoints from a module
-- [Live components](/docs/front-office/live-components): building reactive UI inside a theme bundle
+- [Module structure](../modules/structure.md): full breakdown of a module's files
+- [Module lifecycle](../modules/lifecycle.md): install, activate, update, destroy
+- [API resources](../api/resources.md): exposing API endpoints from a module
+- [Live components](../front-office/live-components.md): building reactive UI inside a theme bundle
 - [Propel](./propel.md): the ORM and `schema.xml` format

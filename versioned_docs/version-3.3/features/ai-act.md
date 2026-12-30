@@ -8,7 +8,7 @@ sidebar_position: 13
 Added in Thelia 3.3.
 
 :::caution This guide is not legal advice
-It explains in plain words what the European AI Act asks of a shop that uses artificial intelligence, and what Thelia does to help. It reflects the texts as read in October 2026. For your own situation, ask a lawyer.
+It explains in plain words what the European AI Act asks of a shop that uses artificial intelligence, and what Thelia does to help. It reflects the texts as read in December 2026. For your own situation, ask a lawyer.
 :::
 
 ## What Thelia's AI layer is
@@ -19,7 +19,7 @@ Each thing a module does with a model is called a usage. A usage has a name such
 
 The settings are under **Configuration > Artificial intelligence**. They are described in [AI settings and MCP](./ai-settings.md).
 
-Open **Configuration > Artificial intelligence**. The page shows nine tabs under its title: Connections (the one that opens first), Models, Ranges, Usages, Register, Consumption, Tools, Approvals and MCP tokens. The **Add a connection** button sits at the top right.
+Open **Configuration > Artificial intelligence**. The page opens on the **Connections** tab, with the **Add a connection** button at the top right. It has ten tabs under its title: Getting started, Connections, Models, Ranges, Usages, AI usage register, Consumption, Tools, Approvals and MCP tokens.
 
 ## What the AI Act says about transparency
 
@@ -35,7 +35,7 @@ The AI Act is the European regulation (EU) 2024/1689. Its article 50 is about tr
 Dates:
 
 - Article 50 has applied since 2 August 2026.
-- For a system that was already on the market before that date, the marking of generated content (50(2)) is due on 2 December 2026.
+- For a system that was already on the market before that date, the marking of generated content (50(2)) has been due since 2 December 2026.
 
 The regulation sets a fine of up to 15 million euros or 3 % of turnover for a breach of article 50 (article 99(4)). In France the authority in charge has not been settled: the law is not yet promulgated.
 
@@ -56,7 +56,7 @@ Thelia supplies tools and explanations. It never stops an AI usage because of th
 | Register of AI usages | A list of every usage in the shop: module, purpose, audience, provider, model, obligations and status. It can be exported, and it is the record of how AI is used in your shop. |
 | Log | Every call is logged with its usage, provider, model, tokens, cost and a hashed identifier of who made it. The text of the prompts is not stored unless you turn that on for a usage, with a retention period. |
 
-The register is in **Configuration > Artificial intelligence > Register**. The table has the columns Module, Purpose (with the identifier of the usage under it), Audience, Provider, Model, Tools, Obligations and Status. The buttons **Export as CSV** and **Export as JSON** are at the top right of the page.
+The register is in **Configuration > Artificial intelligence > AI usage register**. The table has the columns Module, Purpose (with the identifier of the usage under it), Audience, Provider, Model, Tools, Obligations and Status. The buttons **Export as CSV** and **Export as JSON** are at the top right of the page.
 
 To change the duties of a usage, open **Configuration > Artificial intelligence > Usages** and click **Configure** on its row. At the bottom of the form, the section **Transparency (Article 50)** holds two switches: **Tell people they are talking to an AI** and **Mark generated content as made by an AI**. The **Article 50** column of the Usages list shows the status of each usage: Respects Article 50, Does not respect Article 50, To review or No duty.
 

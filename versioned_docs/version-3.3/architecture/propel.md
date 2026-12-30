@@ -20,7 +20,7 @@ $category->save();                                  // persisted immediately
 Each `->save()` runs the `INSERT`/`UPDATE` straight away. There is no unit of work to commit at the end of the request.
 
 :::caution Respect the native Propel types
-Propel generates strictly typed setters from your `schema.xml`. Passing the wrong scalar type throws a `TypeError` on PHP 8.3.
+Propel generates strictly typed setters from your `schema.xml`. In a file that declares `strict_types=1`, passing the wrong scalar type throws a `TypeError`.
 
 - `TINYINT` columns are `?int`, so pass `0` or `1`, never `true`/`false`.
   `setVisible(?int $v = null)` is the real generated signature.
@@ -214,7 +214,7 @@ Since Thelia 3.1, the core avoids reading the same rows several times for one pa
 
 A value written with an SQL `UPDATE` raises none of these events. To be read at once, write through the model. `ConfigQuery::read($name, $default, true)` reads one row again, bypassing the snapshot.
 
-On PHP-FPM the process ends with the request, so the language and country memo lasts one request. On a persistent worker runtime such as FrankenPHP or RoadRunner, it lasts as long as the worker: a change written outside the model is seen once the worker restarts.
+PHP-FPM forgets everything in memory at the end of a request, so the language and country memo lasts one request. On a persistent worker runtime such as FrankenPHP or RoadRunner, it lasts as long as the worker: a change written outside the model is seen once the worker restarts.
 
 ### Relations read by the API
 

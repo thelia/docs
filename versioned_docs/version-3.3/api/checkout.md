@@ -6,7 +6,7 @@ sidebar_position: 9
 # Checkout over the front API
 
 The whole order tunnel is reachable from the front API, for an authenticated account and
-without a session. Six operations live under `/api/front/account/checkout/{cartId}`: the four
+without a session. Seven operations live under `/api/front/account/checkout/{cartId}`: the five
 choices a buyer makes, the verdict on what is left to settle, and the placement itself.
 
 They are deliberately not writes on the cart resource. The postage, the discount and the totals
@@ -30,7 +30,8 @@ tunnel.
 | Delivery address | `POST …/delivery_address` | `{"addressId": 12}` | The cart, postage requoted |
 | Invoice address | `POST …/invoice_address` | `{"addressId": 12}` | The cart |
 | Carrier | `POST …/delivery_module` | `{"deliveryModuleId": 3}` | The cart, with the postage that carrier quoted |
-| Payment method | `POST …/payment_module` | `{"paymentModuleId": 5}` | The cart |
+| Delivery date | `POST …/delivery_date` | `{"deliveryDate": "2026-10-09", "deliverySlotId": 4}` | The cart with its date and slot |
+| Payment method | `POST …/payment_module` | `{"paymentModuleId": 5}`, plus an optional `customerPaymentMethodId` | The cart |
 | Verdict | `GET …/validation` | — | `{ready, violations}` |
 | Placement | `POST …/place` | Optional, the consent answers | The order, and what is left for the front to do |
 
@@ -60,7 +61,7 @@ AUTH="Authorization: Bearer $TOKEN"
 JSON='Content-Type: application/json'
 CART=886
 
-# 2. The four choices, each answered with the cart as the shop now prices it.
+# 2. The choices, each answered with the cart as the shop now prices it.
 curl -s -X POST "$BASE/api/front/account/checkout/$CART/delivery_address" \
   -H "$AUTH" -H "$JSON" -d '{"addressId": 12}'
 
@@ -85,10 +86,10 @@ curl -s -X POST "$BASE/api/front/account/checkout/$CART/place" \
 curl -s "$BASE/api/front/account/orders/42" -H "$AUTH"
 ```
 
-## The four choices
+## The choices
 
 The carriers the shop would offer are at `GET /api/front/delivery_modules`, the payment methods
-at `GET /api/front/payment/modules`. Each selection takes one identifier:
+at `GET /api/front/payment/modules`. An address, a carrier or a payment method is named by its identifier:
 
 ```http
 POST /api/front/account/checkout/886/delivery_module

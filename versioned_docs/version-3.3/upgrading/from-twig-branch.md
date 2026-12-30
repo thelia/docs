@@ -54,8 +54,9 @@ the project still carries it.
 Update the packages you changed, and nothing else:
 
 ```bash
-composer update thelia/thelia-skeleton thelia/flexy \
-    thelia/backoffice-default-twig-template --with-dependencies
+composer update thelia/thelia-skeleton thelia/core thelia/flexy \
+    thelia/backoffice-default-twig-template thelia/email-default-template \
+    thelia/pdf-default-template --with-all-dependencies
 ```
 
 A bare `composer update` also moves every unrelated dependency to its latest version. If something
@@ -104,7 +105,8 @@ starts using something a later release added. See [Release Policy](./release-pol
 ## Thelia 2 projects
 
 A Thelia 2 project following `dev-main` has to move off `main`: that branch now carries Thelia 3.
-Thelia 2 maintenance continues on the `2.6` branch:
+The last Thelia 2 series is on the `2.6` branch. Its support ended on 6 October 2026 and it gets no
+further security fix, so follow it only until you [migrate](./migrate.md):
 
 ```json
 {

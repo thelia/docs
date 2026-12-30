@@ -28,7 +28,7 @@ These are the four facades you will use most often in a front office.
 | `CheckoutFacade` | `Thelia\Domain\Checkout` | Checkout process orchestration |
 
 :::note
-These four are the most common front-office facades, but they are not the only ones. The core ships around sixteen domain facades. The others are organized by domain under `Thelia\Domain\`:
+These four are the most common front-office facades, but they are not the only ones. The core ships about twenty domain facades. The others are organized by domain under `Thelia\Domain\`:
 
 - `AddressFacade` in `Thelia\Domain\Addressing`
 - `ShippingFacade` in `Thelia\Domain\Shipping`
@@ -61,6 +61,7 @@ use Thelia\Domain\Cart\CartFacade;
 use Thelia\Domain\Cart\DTO\CartItemAddDTO;
 use Thelia\Domain\Cart\DTO\CartItemDeleteDTO;
 use Thelia\Domain\Cart\DTO\CartItemUpdateQuantityDTO;
+use Thelia\Model\Cart;
 
 final readonly class CartController
 {
@@ -137,6 +138,7 @@ declare(strict_types=1);
 
 use Thelia\Domain\Customer\CustomerFacade;
 use Thelia\Domain\Customer\DTO\CustomerRegisterDTO;
+use Thelia\Model\Customer;
 
 final readonly class AccountController
 {
@@ -175,11 +177,14 @@ final readonly class AccountController
 | `getCurrentCustomer(): ?Customer` | Get authenticated customer (nullable) |
 | `isLoggedIn(): bool` | Check if customer is authenticated |
 | `register(CustomerRegisterDTO): Customer` | Create new account, returns the created customer |
+| `registerGuest(CustomerGuestDTO): Customer` | Create the customer of a guest checkout |
+| `registerGuestReturningRegistration(CustomerGuestDTO): GuestRegistration` | Same, and tells whether the guest was created or found for that e-mail address |
+| `convertGuestToCustomer(Customer, string $plainPassword): Customer` | Turn a guest into an account with a password |
 | `update(CustomerRegisterDTO, Customer): void` | Update an existing customer profile |
 | `sendCode(Customer): void` | Resend an account code email |
 
 :::caution
-`update()` returns `void`, not `Customer`. The updated state is applied in place on the `Customer` model you pass in. Only `register()` returns a `Customer`.
+`update()` returns `void`, not `Customer`. The updated state is applied in place on the `Customer` model you pass in.
 :::
 
 ## CheckoutFacade
@@ -232,7 +237,7 @@ final readonly class CheckoutController
 | `selectPaymentModule(CheckoutDTO): void` | Select the payment module and refresh shipping |
 | `validateForOrder(Cart): void` | Check the cart is ready for order placement (items, addresses, payment) |
 | `pay(CheckoutDTO): ?Response` | Validate then run the payment module, returns the payment `Response` if any |
-| `cancelOrder(int): Order` | Cancel an order by its identifier |
+| `cancelOrder(int, ?string $guestOrderToken): Order` | Cancel an order by its identifier. A guest passes the tracking token of the order |
 | `resetCheckout(): void` | Reset checkout selections on the cart and clear postage |
 
 :::note
@@ -290,10 +295,11 @@ final readonly class PlaceOrderHandler
 
 | Method | Description |
 |--------|-------------|
-| `createOrder(EventDispatcherInterface, Order, Currency, Lang, Cart, UserInterface, bool): Order` | Persist a placed order from the session order and cart, in one transaction |
+| `createOrder(EventDispatcherInterface, Order, Currency, Lang, Cart, UserInterface, bool, bool): Order` | Persist a placed order from the session order and cart, in one transaction |
+| `findUnpaidOrderOf(Cart): ?Order` | Get the order of the cart that still waits for its payment |
 
 :::note
-`createOrder()` throws `TheliaProcessException` if the customer, currency, language, or cart has no identifier. The optional last argument `bool $useOrderDefinedAddresses = false`: when `true`, the existing `OrderAddress` rows are reused instead of creating new ones from the chosen addresses.
+`createOrder()` throws `TheliaProcessException` if the customer, currency, language, or cart has no identifier. Two optional arguments follow. `bool $useOrderDefinedAddresses` is `false` by default, and `true` reuses the existing `OrderAddress` rows instead of creating new ones from the chosen addresses. `bool $recordConsentAnswers` is `true` by default and records the consent answers.
 :::
 
 ## Using facades in LiveComponents
@@ -308,6 +314,7 @@ namespace App\LiveComponent;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 use Thelia\Domain\Cart\CartFacade;
 use Thelia\Domain\Cart\DTO\CartItemAddDTO;
@@ -315,6 +322,7 @@ use Thelia\Domain\Cart\DTO\CartItemAddDTO;
 #[AsLiveComponent(name: 'AddToCart')]
 final class AddToCart
 {
+    use ComponentToolsTrait;
     use DefaultActionTrait;
 
     #[LiveProp]
@@ -349,7 +357,7 @@ final class AddToCart
 
 ## Using facades in Twig
 
-Facades are mostly used in PHP, but you can also reach them in templates through services:
+Facades are mostly used in PHP, but you can also reach them in templates through a component that exposes them with a public getter:
 
 ```twig
 {# In a LiveComponent template #}
@@ -498,6 +506,6 @@ final class MyModule extends BaseModule
 
 ## Next steps
 
-- [Module Development](/docs/modules): creating modules with facades
-- [API Resources](/docs/api/resources): exposing data via API
-- [LiveComponents](/docs/front-office/live-components): using facades in components
+- [Module Development](../modules/index.md): creating modules with facades
+- [API Resources](../api/resources.md): exposing data via API
+- [LiveComponents](../front-office/live-components.md): using facades in components

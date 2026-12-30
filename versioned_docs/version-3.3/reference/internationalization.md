@@ -138,7 +138,7 @@ Under the hood, the back-office controller reads `kernel.debug` and sets it on t
 
 ### Contributing translations upstream
 
-There is no command to promote a local override into the versioned base files. Thelia's shared translations are managed on [translate.thelia.net](https://translate.thelia.net) (Crowdin), and the back-office translation screen links to it. That platform is the path for contributing a translation back to the project; it then ships in a release as a base file.
+There is no command to promote a local override into the versioned base files. The maintainers coordinate the translations of Thelia before each release, so a translation you want to contribute back is proposed on [Discord](https://discord.gg/YgwpYEE3y3) or on [GitHub](https://github.com/thelia/thelia). It then ships in a release as a base file.
 
 ### Pruning orphaned overrides
 

@@ -37,7 +37,9 @@ cd my-shop
 
 ddev config --project-type=symfony --docroot=public
 ddev start
-ddev exec php bin/install --frontoffice_theme=flexy
+ddev exec php bin/install --frontoffice_theme=flexy \
+    --database_host=db --database_name=db \
+    --database_user=db --database_password=db
 ```
 
 ### Contributing to Thelia
@@ -78,7 +80,8 @@ after the install.
 :::
 
 :::tip
-`bin/install` reads database credentials from DDEV's environment automatically (`DATABASE_HOST=db`, `DATABASE_NAME=db`, etc.). You do not need to pass any database options.
+In a clone of `thelia/thelia`, `.ddev/config.yaml` sets `DATABASE_HOST`, `DATABASE_NAME` and the
+other database variables, so `bin/install` needs no database option.
 :::
 
 ## Install with demo data and admin
@@ -203,4 +206,4 @@ ddev exec php bin/install --frontoffice_theme=flexy
 
 - [Configuration](./configuration): environment variables and settings
 - [First Steps](./first-steps): create your first product
-- [Architecture](/docs/architecture): understand Thelia 3
+- [Architecture](../architecture/index.md): understand Thelia 3
