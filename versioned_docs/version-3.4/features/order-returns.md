@@ -13,16 +13,18 @@ and the paperwork.
 
 ## Turning it on
 
-Returns ship switched off. Three settings drive them:
+Returns ship switched off. These settings drive them:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `order_return_enabled` | `0` | `1` turns returns on. |
 | `order_return_window_days` | `14` | How many days a return can be asked for, counted from the shipment of the order. |
-| `order_return_restock_mode` | `resellable` | What reception puts back in stock: `auto` (every received line), `resellable` (only the lines marked resellable) or `never`. |
+| `order_return_restock_mode` | `resellable` | What reception puts back in stock: `auto` puts back every received line, `resellable` only the lines marked resellable, and `never` nothing. |
+| `order_return_order_statuses` | empty | The order statuses a return can be opened on, comma separated. Empty means any paid status. |
+| `order_return_cumulative_quantity` | `1` | The returns already opened on a line hold part of its quantity. `0` bounds each request by the ordered quantity alone. |
 
 Since Thelia 3.2, the window starts when the order last moved to the `sent` status, as recorded
-in its history (3.1 counted it from the creation of the order). An order sent again after coming back therefore starts a new window. An order that was
+in its history. 3.1 counted it from the creation of the order. An order sent again after coming back therefore starts a new window. An order that was
 never marked as sent, or that predates the order history, counts from its creation date.
 
 While the feature is off, the whole API surface of returns answers 404 rather than 403, so an
@@ -30,8 +32,8 @@ integration cannot tell a disabled feature from a missing resource.
 
 ## What the customer does
 
-A customer opens a request from their account, on an order that is paid and still inside the
-return window. The request carries the lines to send back, a reason chosen from a list the
+A customer opens a request from their account, on an order that is paid, or in one of the
+statuses of `order_return_order_statuses`, and still inside the return window. The request carries the lines to send back, a reason chosen from a list the
 merchant manages, and an optional comment.
 
 Eligibility is checked line by line: the quantity asked for cannot exceed what was ordered minus

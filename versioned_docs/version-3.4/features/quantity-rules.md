@@ -40,9 +40,9 @@ Examples:
 - A bottle of 0.75 l sold by the piece with a price per litre: 0 decimals, unit `l`, content 0.75,
   reference 1.
 
-A rule that cannot decide a quantity is refused: a step or a minimum that is not positive, more than
-3 decimals, a step or a minimum with more decimals than the combination allows, a unit quantity
-that is not positive, or an unknown unit.
+A rule that cannot decide a quantity is refused. This is the case with a step, a minimum or a unit
+quantity that is not positive, more than 3 decimals, a step or a minimum with more decimals than the
+combination allows, or an unknown unit.
 
 ## What the customer sees
 
@@ -67,7 +67,7 @@ A stock written by the back office, an import, the generation of combinations or
 decimals of its combination. 12.5 pieces of a combination sold by the piece is refused. The minimum
 and the step apply to a cart line, not to a stock.
 
-The Flexy theme sells by these rules from the Flexy release that follows Thelia 3.4: the product
+The Flexy theme sells by these rules since Flexy 1.4. The product
 sheet starts at the minimum, offers a lot as a list, steps a quantity by its step, and shows the
 price per reference unit ("13,32 EUR / l") on the sheet and the product card. A custom theme does
 this with the classes below.

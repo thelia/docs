@@ -5,8 +5,7 @@ sidebar_position: 6
 
 # Catalogue Search
 
-Two modules help a customer find a product: a search that tolerates typing mistakes, and a sort
-by best sales. Both are active on a fresh install and need no key.
+Two modules help a customer find a product, with a search that tolerates typing mistakes and a sort by best sales. Both are active on a fresh install and need no key.
 
 | Module | What it does | Default state |
 | --- | --- | --- |
@@ -17,9 +16,9 @@ by best sales. Both are active on a fresh install and need no key.
 
 ### What it does
 
-When TntSearch is active, the search page of the Flexy theme delegates to it: a query with a typo
+When TntSearch is active, the search page of the Flexy theme delegates to it, so a query with a typo
 still finds the product. The search terms that returned no product are listed in the back office
-(see [Conversion report](../../back-office/conversion-report.md)).
+in the [conversion report](../../back-office/conversion-report.md).
 
 ### Indexes
 

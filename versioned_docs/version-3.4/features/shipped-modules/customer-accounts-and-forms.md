@@ -5,7 +5,7 @@ sidebar_position: 8
 
 # Customer Accounts and Forms
 
-Two modules act on the forms a customer fills in: one collects the identifiers of business
+Two modules act on the forms a customer fills in. One collects the identifiers of business
 customers, the other blocks automated submissions.
 
 | Module | What it does | Default state | Needs |
@@ -21,13 +21,12 @@ The module checks the SIRET number (French company identifier) and the intra-com
 of business customers.
 
 On the Flexy forms that already carry these identifiers, the registration step with a company and
-the address forms, the module adds no field of its own: the customer fills in one SIRET field and one
+the address forms, the module adds no field of its own. The customer fills in one SIRET field and one
 VAT number field. The module checks them on the server when the form is submitted and keeps a copy
 for its own use:
 
-- for a French address, the SIRET: its length, or its existence in the SIRENE directory when an API
-  key is set;
-- for an address in the European Union, the VAT number: its format, and its existence in VIES when
+- for a French address, the length of the SIRET, or its existence in the SIRENE directory when an API key is set,
+- for an address in the European Union, the format of the VAT number, and its existence in VIES when
   that check is turned on.
 
 The VAT number entered in the address is the one printed on the invoice.
@@ -42,8 +41,7 @@ key and the nine digits of the SIREN.
 
 On `/admin/module/SiretManagement`:
 
-- an API key for the SIRENE directory, optional. With a key, the SIRET is checked against the
-  directory;
+- an API key for the SIRENE directory, optional. With a key, the SIRET is checked against the directory,
 - the VIES check of the VAT number, optional, which asks the European Commission service whether
   the number exists.
 
@@ -57,11 +55,12 @@ Module: [thelia-modules/SiretManagement](https://github.com/thelia-modules/Siret
 
 ### Set it up
 
-1. Register the shop's domain in the Google reCAPTCHA admin console and get a site key and a secret
-   key.
+1. Register the shop's domain in the Google reCAPTCHA admin console, with reCAPTCHA v3, and get a site key and a
+   secret key.
 2. Activate the ReCaptcha module.
 3. Open `/admin/module/ReCaptcha` and enter both keys. The secret key is not displayed back once
-   saved.
+   saved. Google scores each submission from 0 to 1, and the shop refuses those below the **Captcha minimum score**, 0.3
+   by default.
 
 ### What it does
 

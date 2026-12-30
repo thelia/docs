@@ -7,7 +7,7 @@ sidebar_position: 10
 
 Added in Thelia 3.2.
 
-A signed-in customer can order by reference: they type or paste references and quantities, the
+A signed-in customer can order by reference. They type or paste references and quantities, the
 shop checks every line, and the lines it could resolve go to the cart. Orders that come back
 regularly are saved as purchase lists and loaded into the same table later.
 
@@ -44,7 +44,7 @@ element is kept once, with the quantities added up.
 Only visible sale elements of visible products are searched. A product hidden from the customer by
 a reserved sale answers as an unknown reference, so the answer never reveals that it exists.
 
-Each line ends up with one of five statuses:
+Each line ends up with one of six statuses:
 
 | Status | Meaning |
 | --- | --- |
@@ -52,7 +52,8 @@ Each line ends up with one of five statuses:
 | `ambiguous` | Several sale elements carry the reference. The customer picks one. |
 | `unknown` | Nothing the customer may order carries the reference. |
 | `unavailable` | The sale element exists but cannot be sold: out of stock, or without a price. |
-| `quantity_refused` | The quantity asked for is more than the stock holds. |
+| `quantity_refused` | The quantity asked for is more than the stock holds, or breaks the [quantity rules](./quantity-rules.md) of the sale element. |
+| `destination_refused` | A destination restriction keeps the product from the address of the cart. It is only set when adding, and then nothing of the table reaches the cart. |
 
 The core gives every sale element of a product the product's reference by default, so
 `ambiguous` is common. The line then lists its candidates with their attributes. When they all
@@ -100,7 +101,7 @@ lists" and "Quick order":
 | One purchase list | `account_purchase_list` | `/account/purchase-lists/{listId}` |
 
 The table is the `QuickOrderTable` live component (`components/Organisms/QuickOrderTable`). It
-checks the table only on an explicit action: the check button, the button that imports pasted
+checks the table only on an explicit action, which is the check button, the button that imports pasted
 lines, or the choice of a file.
 
 The cart page and the order page of the account carry a `SaveToPurchaseList` form, which saves the

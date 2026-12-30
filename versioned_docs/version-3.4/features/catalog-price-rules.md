@@ -18,7 +18,7 @@ to run.
 
 A rule is made of three things:
 
-- A scope: which products it prices.
+- A scope, the products it prices.
 - An audience: everyone, the customers named on the rule, or the customers of chosen
   [customer groups](./customer-groups.md).
 - An effect: a percentage off, an amount off per currency, or a fixed price per currency.
@@ -62,11 +62,11 @@ The scope is a set of criteria:
 - Attribute values.
 - Named products. A named product is covered whatever the other criteria say about it.
 
-The criteria combine with AND: a product has to match every type of criterion that names
+The criteria combine with AND, so a product has to match every type of criterion that names
 something. Within one type, naming several values means any of them. A type left empty restricts
 nothing, so a rule with no criterion at all covers the whole catalog.
 
-Deleting a category or a brand a rule names never widens the rule: the deleted target matches
+Deleting a category or a brand a rule names never widens the rule, because the deleted target matches
 nothing. The rule list flags such a criterion so the merchant can remove it.
 
 ### Previewing before turning on
@@ -83,7 +83,7 @@ the products it applies to.
 
 A rule always starts from the catalog price (`product_price.price`) and replaces the promo
 price the visitor would otherwise see. That includes a manual promo price and a running flash
-sale: while a rule covers a product, the visitor sees the rule price.
+sale. While a rule covers a product, the visitor sees the rule price.
 
 Nothing is ever written into `product_price` or `product_sale_elements.promo`. The manual promo
 price is back the moment the rule ends. A rule that would take a price below zero floors it at
@@ -117,7 +117,7 @@ gets its discount only when it beats the price they would otherwise pay (the rul
 
 Two details on the loops. When a public rule is on, the `min_price` and `max_price` orders and
 filters of the `product` loop read the rule prices. What a rule reserved for named customers
-gives is not in these orders: a customer entitled to such a rule sees a listing ordered by the
+gives is not in these orders, so a customer entitled to such a rule sees a listing ordered by the
 public prices. The `promo="1"` filter still reads `product_sale_elements.promo` and knows nothing
 of the rules.
 
@@ -143,7 +143,7 @@ takes effect at the second. The core rewrites them itself when:
 - a tax, a tax rule or a currency changes.
 
 A change touching more sale elements than the `catalog_price_rule_inline_recompute_limit` shop
-setting (5000 by default) is not replayed during the request. The rule is flagged as pending
+setting, 5000 by default, is not replayed during the request. The rule is flagged as pending
 ("Prices pending" in the list) and the recompute command finishes the job.
 
 ```bash
@@ -154,8 +154,8 @@ php bin/console catalog-price-rule:recompute --product=340  # one product agains
 php bin/console catalog-price-rule:recompute --purge-only   # only drop the segments already over
 ```
 
-Schedule it with the system cron, next to `sale:check-activation`. Every few minutes is plenty:
-the dates are carried by the segments, and the command only catches up what the events could not
+Schedule it with the system cron, next to `sale:check-activation`. Every few minutes is plenty,
+because the dates are carried by the segments and the command only catches up what the events could not
 finish. The **Recompute pending prices** button of the rule list does the same as the default run.
 
 The command exits with 1 when it fails or when `--rule` names a rule that does not exist.
@@ -163,9 +163,10 @@ The command exits with 1 when it fails or when `--rule` names a rule that does n
 ### Shared API cache
 
 A public rule gives everyone the same price, so the front API responses stay cacheable while it
-runs. A rule reserved for named customers makes the answer depend on who asks: the two endpoints
-above bypass the shared cache while such a rule is on. The cache is flushed on every
-`CATALOG_PRICE_RULE_*` event and by the recompute command.
+runs. A rule reserved for named customers makes the answer depend on who asks, so while such a
+rule is on, a signed-in customer is not served from the cache for the two endpoints above. A visitor
+with no account still is. The cache is flushed on every `CATALOG_PRICE_RULE_*` event and by the
+recompute command.
 
 ## For developers
 
@@ -244,7 +245,7 @@ mode (`audience_mode` 2, `AUDIENCE_MODE_CUSTOMER_GROUPS`), which reads
 
 `Thelia\Domain\Pricing\CatalogPriceResolverInterface` is the contract every reader of a price
 (loops, front API, product page service, cart) asks, once for the sale elements it is about to
-show. A module that prices by rules of its own decorates it: it answers for the sale elements it
+show. A module that prices by rules of its own decorates it. It answers for the sale elements it
 covers and hands the rest to the core resolver.
 
 ```php
@@ -269,9 +270,14 @@ untaxed. A sale element absent from the answer keeps its catalog price. The core
 `Rule\CatalogPriceRuleResolver` is declared in `Config/Resources/services/core/pricing.php`, so a
 decorator of a module does not remove it.
 
-If your prices depend on the visitor or on the cart, also decorate
-`Thelia\Domain\Pricing\PricingActivityChecker` and answer `hasVisitorDependentPricing()`. The
-core then makes the shared API cache step aside.
+If your prices depend on the customer, also decorate
+`Thelia\Domain\Pricing\PricingActivityChecker`. Answer `true` to `hasVisitorDependentPricing()`, and
+to `hasDiscountedCustomer()` for each customer you price apart. That customer is then not served from
+the data access cache. The first answer alone is not enough, because the cache then keeps one entry
+per customer group, which the customers of a group share.
+
+If your prices depend on the cart, take `/api/front/products` and `/api/front/product_sale_elements`
+out of the `thelia.api.data_access.cache.allowed_prefixes` parameter.
 
 ### Where things live
 

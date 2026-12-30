@@ -14,11 +14,11 @@ a given transition.
 
 ## Declaring the graph
 
-A transition is a row in `order_status_transition`, a pair of statuses: from, to. The pair is
+A transition is a row in `order_status_transition`, a pair of statuses, from and to. The pair is
 unique, and both ends point at a real status.
 
 A status with no declared transition stays free. Nothing is forbidden until something is
-allowed, so a fresh install and a shop updating from 3.0 behave exactly as they did: the graph
+allowed, so a fresh install and a shop updating from 3.0 behave exactly as they did. The graph
 is empty, and every move is permitted.
 
 A custom status follows the graph of the canonical status it stands for, through its
@@ -37,9 +37,7 @@ move is traced in the admin log.
 
 An action is a row in `order_status_action`. It names:
 
-- a trigger: `enter` (the order entered that status), `transition` (the order took that exact
-  from-to move) or, since Thelia 3.4, `edit` (the lines of an order in that status were changed,
-  see [Order Edition](./order-edition.md); only e-mail actions run on it);
+- a trigger. `enter` means the order entered that status, and `transition` that it took that exact from-to move. Since Thelia 3.4, `edit` means the lines of an order in that status were changed, and only e-mail actions run on it, see [Order Edition](./order-edition.md);
 - the statuses it watches, `from_status_id` and `to_status_id`;
 - an action type, its `payload`, its `position` in the run order, and whether it is `active`.
 
@@ -55,8 +53,7 @@ Five action types ship with the release:
 
 Four rows are seeded, all inactive, next to the core listeners that already do the same work:
 `allocate_invoice_ref` on entering *paid*, and `release_coupons` on entering *not paid*,
-*canceled* and *refunded*. The other action types ship as available services with no row: a
-merchant configures them when the shop needs them.
+*canceled* and *refunded*. The other action types ship as available services with no row, so a merchant configures them when the shop needs them.
 
 A failing action is journalled, in the log and in the `order_status_action_failure` table, and
 skipped. The status change is not undone and the following actions still run, so one broken
@@ -81,7 +78,7 @@ path > Order status.
 ### Shipping an action from a module
 
 Implement `OrderStatusActionInterface` and let autoconfiguration tag the service
-`thelia.order_status_action`. The `getType()` return value is the identifier a row stores in
+`thelia.order_status_action`. The return value of the static `getType()` method is the identifier a row stores in
 `order_status_action.action_type`, so it has to be stable:
 
 ```php
@@ -89,7 +86,7 @@ use Thelia\Domain\Order\StatusAction\OrderStatusActionInterface;
 
 final readonly class NotifyWarehouseAction implements OrderStatusActionInterface
 {
-    public function getType(): string
+    public static function getType(): string
     {
         return 'notify_warehouse';
     }
@@ -99,7 +96,7 @@ final readonly class NotifyWarehouseAction implements OrderStatusActionInterface
 ```
 
 The runner catches whatever the action throws. A domain exception meant to be read by a
-merchant keeps its message; anything else is logged server-side and stored as a generic message
+merchant keeps its message. Anything else is logged server-side and stored as a generic message
 naming only the exception class, so a transport credential in an exception message never reaches
 a screen.
 

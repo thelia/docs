@@ -27,7 +27,7 @@ A merchant sells a product through one or more **plans**. A plan holds:
 | Trial | A number of days served before the first charge. `0` means no trial. |
 | Installments | How many installments are billed in all. Empty means until the customer cancels. |
 | Commitment | How many installments the customer owes even if they cancel. Empty means none. |
-| Pausable | Whether the customer may pause the subscription. |
+| Pausable | Whether the subscription can be paused, by the customer or by the merchant. |
 | Visible | Whether the plan is offered in the shop. |
 
 The plan is copied onto the subscription when the customer takes it: price, currency, period and
@@ -39,7 +39,7 @@ A subscription is one sale element, a quantity and a plan.
 
 - A product with a visible plan offers the plans on its page. The customer picks one and adds it to the cart.
 - The customer must be signed in. A visitor who is not signed in cannot subscribe.
-- A cart that holds a plan holds nothing else, and holds one plan line only. Adding anything else is refused with a message. This is deliberate: one order takes one subscription, with the payment method its installments will be charged to.
+- A cart that holds a plan holds nothing else, and holds one plan line only. Adding anything else is refused with a message. This is deliberate, because one order takes one subscription, with the payment method its installments will be charged to.
 - A product whose price is on request offers no plan. A visitor who may not see a product, or its price, does not see its plans, or their price, either.
 - With a trial, the first order is at zero. Without one, the first installment is charged at the checkout.
 - With a trial, the cart and the payment step give the date of the first charge: the date the billing will use, if the order is paid that day.
@@ -49,12 +49,12 @@ A subscription is one sale element, a quantity and a plan.
 In their account, at **My subscriptions**, a customer sees each subscription with its status,
 its next payment date and its installments, and can:
 
-- change the payment method, to one of the methods they stored, until the subscription is cancelled;
+- change the payment method, to another one they stored with the same payment module, until the subscription is cancelled;
 - pause an active subscription, when the plan allows it, and resume it;
 - cancel.
 
 Resuming only undoes a pause. A suspended subscription comes back when the installment it owes is
-paid, and a trial ends with its first charge: neither can be resumed.
+paid, and a trial ends with its first charge, so neither can be resumed.
 
 Cancelling takes effect at the end of the paid period. If the plan has a commitment, the
 installments still owed are billed until it is reached. The subscription is served until then.
@@ -80,14 +80,13 @@ What moves a subscription from one state to another:
 | `payment_failed` | `active` | A retry is paid. |
 | `payment_failed` | `suspended` | The attempts are used up. |
 | `suspended` | `active` | The customer gives another method, or the shop reactivates, and the charge is paid. A new period starts on the day of the payment. |
-| `active` | `paused` | The customer or the merchant pauses (plan must be pausable for the customer). |
-| `paused` | `active` | Resume. The paused weeks are not charged: a new period starts at that date. |
+| `active` | `paused` | The customer or the merchant pauses, when the plan is pausable. |
+| `paused` | `active` | Resume. The next charge falls at the end of the period that was already paid. If that date is past, a new period starts at once and the paused weeks are not charged. |
 | `trial`, `active`, `payment_failed`, `suspended`, `paused` | `cancelled` | The customer or the merchant cancels. |
 | `cancelled` | `ended` | The paid period or the commitment is over. |
 | any billing state | `ended` | Every installment of the plan is billed. |
 
-Every change leaves a line in the history of the subscription, with who did it: the customer, an
-administrator, or the system (the shop itself, from the billing).
+Every change leaves a line in the history of the subscription, with who did it. That is the customer, an administrator, or the system when the change comes from the billing.
 
 A state refuses what its table does not allow. Through the API the answer is `409`.
 
@@ -95,11 +94,11 @@ A state refuses what its table does not allow. Through the API the answer is `40
 
 The shop bills each subscription when its next billing date is reached. For each installment it:
 
-1. places the order of the installment;
-2. asks the payment module to charge the stored method, without the customer;
+1. places the order of the installment,
+2. asks the payment module to charge the stored method, without the customer,
 3. turns the order paid and moves the next billing date forward, or records the failure.
 
-An installment is at most one order, whatever the retries: a declined charge is tried again on the
+An installment is at most one order, whatever the retries. A declined charge is tried again on the
 same order, never on a new one.
 
 A declined charge, or one where the bank asks the customer to confirm the payment, counts as a
@@ -114,14 +113,14 @@ subscription is suspended, the order of the installment is cancelled and its sto
 Both are configuration variables, read and written with `thelia:config`. A value that is not a whole
 number of one or more falls back to the default.
 
-When the provider cannot be reached (a timeout, an outage), nothing is declined. The charge is tried
+When the provider cannot be reached, because of a timeout or an outage, nothing is declined. The charge is tried
 again an hour later and does not count as a failed attempt.
 
 To get a suspended subscription going again, the customer gives another payment method, or the
 merchant reactivates it. The installment that is due is then charged at once, on a new order. Once it
 is paid, a new period starts on the day of the payment, and the next installment falls one period
 later, on that day of the month. The months of the suspension are not billed and place no order.
-The same goes for any installment paid once the period it was due for is over: the next billing date
+The same goes for any installment paid once the period it was due for is over, so the next billing date
 is never in the past.
 
 A physical product takes its stock with each installment order. A virtual product takes it once, with
@@ -185,7 +184,7 @@ php Thelia subscription:bill-due --dry-run
 ## What the merchant does in the back office
 
 A merchant with the `admin.subscription` right sees the subscriptions of the shop. The right is granted
-profile by profile: existing profiles do not have it until it is given.
+profile by profile, and existing profiles do not have it until it is given.
 
 - List the subscriptions and filter them by state, plan, next billing date, or a search on the
   reference and the customer's name or e-mail. The active and payment-failed subscriptions are
@@ -194,13 +193,12 @@ profile by profile: existing profiles do not have it until it is given.
   orders, and its history.
 - With the update right: cancel, pause (when the plan allows it), resume, or reactivate a
   suspended subscription or one whose payment failed. Reactivating charges the failed
-  installment again at once; the subscription becomes active when that charge is paid.
+  installment again at once, and the subscription becomes active when that charge is paid.
 - Read the monthly recurring revenue on the dashboard, and the subscriptions of a customer on
   the customer sheet.
 
-Plans are set up in the **Subscription plans** tab of the product sheet, with the product right
-(a plan belongs to the catalogue): title per language, price per currency (the default currency
-is required), period, trial, number of installments, commitment, pausable, online.
+Plans are set up in the **Subscription plans** tab of the product sheet, with the product right,
+because a plan belongs to the catalogue. The tab holds the fields of the [plan](#plans), with a title per language and a price per currency, the one in the default currency being required.
 
 Whatever an administrator does is recorded in the history with the administrator as the actor.
 
@@ -211,7 +209,7 @@ The customer account, the administration and the plans are exposed by the API. S
 
 ## Personal data
 
-The export of a customer carries a `subscriptions` section: the values of each subscription, its
+The export of a customer carries a `subscriptions` section with the values of each subscription, its
 installments with the reference of their order, its history and the label of its payment method.
 Never the token.
 

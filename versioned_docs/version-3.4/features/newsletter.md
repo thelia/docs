@@ -26,7 +26,7 @@ An administrator who may update the newsletter turns it on or off with the butto
 
 With the newsletter off:
 
-- The `NEWSLETTER_SUBSCRIBE` event records nothing, and its propagation is stopped. The listeners that run after the core one do not act on an address the shop did not keep: the confirmation e-mail and the synchronisations of a module are skipped.
+- The `NEWSLETTER_SUBSCRIBE` event records nothing, and its propagation is stopped. The listeners that run after the core one do not act on an address the shop did not keep, so the confirmation e-mail and the synchronisations of a module are skipped.
 - `NEWSLETTER_UPDATE` saves the subscriber but no longer sets `unsubscribed` back to `0`. An address that left stays out.
 - `CustomerCreateForm` and `CustomerProfileUpdateForm` have no `newsletter` field, so the account forms show no checkbox. A theme or a module that reads `$form->get('newsletter')` must test `$form->has('newsletter')` first.
 - The Flexy theme hides the newsletter block of the footer, and the sentences that list the benefits of an account no longer promise the newsletter. The `newsletter_enabled()` Twig function of the theme tells a template whether to show a sign-up.

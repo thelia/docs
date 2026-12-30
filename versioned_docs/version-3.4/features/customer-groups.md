@@ -13,7 +13,7 @@ can pay by bank transfer only. Members of a closed club browse a few categories 
 sees.
 
 Every customer belongs to exactly one group. A visitor who is not signed in, a console command and
-a guest account (checkout without an account) are all treated as members of the default group.
+a guest account, used to check out without an account, are all treated as members of the default group.
 
 :::tip Merchant guide
 The back-office steps are explained for shop owners in the Academy: [Customer groups](https://academy.thelia.net/en/customers/customer-groups/).
@@ -59,7 +59,7 @@ groups and the group of a customer, but cannot change them.
 ### Deleting a group
 
 Deleting a group moves its customers to the default group. The orders already placed keep the group
-they were placed under: the group, its discount rate and its display mode are frozen on the order,
+they were placed under. The group, its discount rate and its display mode are frozen on the order,
 so an invoice does not change when the group does.
 
 ## Prices for a group
@@ -163,7 +163,7 @@ only. The default group, which has no list, sees everything and pays with every 
 ### The restriction flag
 
 A list only counts while the group is flagged as restricted. The flag follows the list when you
-save the group in the back office or through the API: a non-empty list sets it and an empty list
+save the group in the back office or through the API. A non-empty list sets it and an empty list
 clears it.
 
 A restricted group sees and pays with what its list holds, an empty list included. If you delete
@@ -181,7 +181,7 @@ the category list. A product is visible when both open it.
 
 The cart holds only what the catalog shows its visitor.
 
-- Adding a product the customer's group hides is refused, whatever the path: the cart API, a live
+- Adding a product the customer's group hides is refused, whether it comes from the cart API, a live
   component or a module dispatching `CART_ADDITEM`. The error is a `ProductNotAvailableException`,
   which the front API answers with a 422.
 - When a customer signs in, or when a cart is restored from its cookie, the lines they can no longer
@@ -203,9 +203,9 @@ On the group page:
 - **Regenerate** gives a new token. The links already handed out answer 404.
 - **Close** removes the token.
 
-The default group has no link: its members sign up on the standard registration page. The Flexy
+The default group has no link, as its members sign up on the standard registration page. The Flexy
 theme serves the standard registration form at `/register/<token>`. The token is read from the URL
-only, and the group is looked up on the server: it is never a field of the form.
+only and the group is looked up on the server, so it is never a field of the form.
 
 Registration is limited to 5 attempts per e-mail address and 20 per client and per hour. Behind a
 proxy or a CDN, declare it in `framework.trusted_proxies` (`TRUSTED_PROXIES`). Without it every

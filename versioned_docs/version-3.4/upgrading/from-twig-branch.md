@@ -6,8 +6,8 @@ sidebar_position: 3
 # Upgrading from the twig branch
 
 Before the first tagged release, Thelia 3 was distributed from the `twig` branch of each
-repository, and projects followed it with `dev-twig` constraints. Those constraints track a
-moving branch. Replace them with the released versions.
+repository, and projects followed it with `dev-twig` constraints. Those constraints follow a branch
+that keeps moving, so replace them with the released versions.
 
 ## Update the constraints
 
@@ -28,11 +28,11 @@ series. A caret constraint accepts every later release of the same major version
 ```
 
 A project created with `composer create-project thelia/thelia-project` only requires
-`thelia/thelia-skeleton`; `thelia/core` and the templates arrive as transitive dependencies. Only
-change what your own `composer.json` declares.
+`thelia/thelia-skeleton`, and `thelia/core` and the templates arrive as transitive dependencies.
+Only change what your own `composer.json` declares.
 
-Every Thelia module is tagged at the same time, each with its own new major version. The version
-differs from one module to the next, so read it on the module page on
+The Thelia modules have releases for Thelia 3 too, each with its own version number. Read it on the
+module page on
 [Packagist](https://packagist.org/packages/thelia/) before writing the constraint:
 
 ```json
@@ -46,20 +46,21 @@ differs from one module to the next, so read it on the module page on
 ## Remove the beta stability flag
 
 Installing the Thelia 3 betas required allowing the beta stability in the root `composer.json`.
-Every Thelia package now has a stable release: remove the `"minimum-stability": "beta"` line if
+Every Thelia package now has a stable release, so remove the `"minimum-stability": "beta"` line if
 the project still carries it.
 
 ## Run the update
 
-Update the packages you changed, and nothing else:
+Update only the packages you changed:
 
 ```bash
-composer update thelia/thelia-skeleton thelia/flexy \
-    thelia/backoffice-default-twig-template --with-dependencies
+composer update thelia/thelia-skeleton thelia/core thelia/flexy \
+    thelia/backoffice-default-twig-template thelia/email-default-template \
+    thelia/pdf-default-template --with-all-dependencies
 ```
 
 A bare `composer update` also moves every unrelated dependency to its latest version. If something
-breaks afterwards, you no longer know which change caused it. Keep the update scoped.
+breaks afterwards, you no longer know which change caused it.
 
 ## After the update
 
@@ -96,15 +97,16 @@ is the version the shop runs:
 Anything above the running version, `3.2.0` on a 3.1 shop for instance, makes the module fail to
 activate with `The module <name> requires Thelia 3.2.0 or newer`.
 
-Because the constraint is a minimum, a module still declaring `<thelia>2.5.0</thelia>` keeps
-working, and a module declaring `<thelia>3.0.0</thelia>` keeps activating on 3.1 and later. Raise
+A module that still declares `<thelia>2.5.0</thelia>` therefore passes this check, and a module that
+declares `<thelia>3.0.0</thelia>` keeps activating on 3.1 and later. Raise
 it to `3.0.0` once the module no longer supports Thelia 2, and beyond that only when the module
 starts using something a later release added. See [Release Policy](./release-policy.md).
 
 ## Thelia 2 projects
 
-A Thelia 2 project following `dev-main` has to move off `main`: that branch now carries Thelia 3.
-Thelia 2 maintenance continues on the `2.6` branch:
+A Thelia 2 project following `dev-main` has to move off `main`, because that branch now carries
+Thelia 3. The last Thelia 2 series is on the `2.6` branch. Its support ended on 6 October 2026 and
+it gets no further security fix, so follow it only until you [migrate](./migrate.md):
 
 ```json
 {

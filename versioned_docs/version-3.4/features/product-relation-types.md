@@ -7,7 +7,7 @@ sidebar_position: 7
 
 Added in Thelia 3.1.
 
-Two products could be related in one way only: one was an accessory of the other. A relation now
+Two products could be related in one way only, one being an accessory of the other. A relation now
 carries a type, and a merchant defines the types the shop needs.
 
 ## The shipped types
@@ -24,7 +24,7 @@ Each carries a translated title and description, a position, and a stable code a
 module refers to. A merchant creates, renames, reorders, hides and deletes types from the back
 office. Deleting a type a shop still uses is refused rather than taking its relations along.
 
-Positions are scoped to the product *and* the type, so reordering one block leaves the others
+Positions are scoped to the product and the type, so reordering one block leaves the others
 where they were. A product cannot be related to itself.
 
 ## What an existing shop gets

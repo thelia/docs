@@ -29,8 +29,8 @@ The back-office steps are explained for shop owners in the Academy: [Price lists
 
 A list has **lines**. Each line is for one combination (a product sale element) and holds:
 
-- a **minimum quantity**, 1 by default: the line applies from this quantity up;
-- either a **price**, without tax, in the currency of the list, or a **discount** in percent of the
+- A **minimum quantity**, 1 by default. The line applies from this quantity up.
+- Either a **price**, without tax, in the currency of the list, or a **discount** in percent of the
   catalog price (more than 0, 100 at most). Never both.
 
 A list has one line per combination and minimum quantity.

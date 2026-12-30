@@ -8,7 +8,7 @@ sidebar_position: 8
 Added in Thelia 3.2.
 
 A shop can offer a gift wrapping at checkout, and let the buyer write a short note for whoever
-receives the parcel. The wrapping is a service the shop sells beside its goods: it has a price, a
+receives the parcel. The wrapping is a service the shop sells beside its goods, with a price, a
 tax rule and a place on the invoice. The note travels with the order to the delivery note and to
 the confirmation e-mail.
 
@@ -35,7 +35,7 @@ A wrapping carries:
 The price is a column of the wrapping, not a configuration entry, because the configuration
 reads `0` as "not set" and a free wrapping must stay a wrapping.
 
-Deleting a wrapping does not touch the orders already placed: each keeps the line it was given.
+Deleting a wrapping does not touch the orders already placed, and each keeps the line it was given.
 A cart that was pointing at the deleted wrapping loses the choice.
 
 ## What the buyer sees
@@ -48,7 +48,7 @@ price is zero, and its description when it has one.
 Once a wrapping is picked, a "Message for the recipient" field appears under the list. The note
 is saved on the cart as it is typed, there is nothing to submit, and a counter shows how many
 characters are left. The limit is 500 characters. A longer note is refused whole, with a message,
-never cut: half a sentence on a parcel is worse than no note.
+never cut, because half a sentence on a parcel is worse than no note.
 
 The wrapping is a line of the order summary, between the delivery and the promotions, in the
 checkout and on the order page of the customer account. The note is shown again on that order
@@ -68,8 +68,8 @@ The note is frozen on the order too.
 
 The wrapping line is not goods:
 
-- it takes no stock;
-- it cannot be returned, see [Order Returns](./order-returns.md);
+- it takes no stock,
+- it cannot be returned, see [Order Returns](./order-returns.md),
 - it does not count towards free shipping.
 
 ## Where the note appears
@@ -78,7 +78,7 @@ The wrapping line is not goods:
 | --- | --- |
 | Order confirmation e-mail | The note is repeated under the order, in the HTML and in the text version, so the buyer can check what they wrote before the parcel leaves. |
 | Delivery note (PDF) | The note is printed in a block of its own, in the language of the order. |
-| Invoice | Never printed: the invoice goes to the buyer, not to the recipient. |
+| Invoice | Never printed, because the invoice goes to the buyer and not to the recipient. |
 | Back office, order sheet | A "Gift" card lists the wrapping and its tax rule, and shows the note. |
 
 ## For developers
@@ -94,7 +94,7 @@ The update script `setup/update/sql/3.2.0.sql` is replayable. It adds:
 | `cart.gift_wrapping_id` | The wrapping picked, nullable, foreign key with `ON DELETE SET NULL`. |
 | `cart.gift_message` | The note while the cart is being written. |
 | `order.gift_message`, `order_version.gift_message` | The note frozen on the order. Null on every earlier order, which reads as "no note". |
-| `order_product.line_type` | `product` (the default, so nothing is backfilled) or `service`. |
+| `order_product.line_type` | `product` or `service`. `product` is the default, so nothing is backfilled. |
 
 The cart keeps the identifier of the wrapping and nothing else. The price and the wording are read
 back from the wrapping at each display, so a repricing before the order is placed charges the new
@@ -119,7 +119,7 @@ price, and a price sent by a browser is read by nobody.
 `Cart::getTaxedAmount()`, `getTotalAmount()` and `getTotalVAT()` take a trailing
 `$withGiftWrapping` argument, false by default, so nothing a module already calls changes. The
 grand totals the front reads pass true. `OrderFacade` and `CartFacade` have a new constructor
-argument; a module that instantiates either has to follow, a module that reads them from the
+argument; a module that instantiates either has to follow, while a module that reads them from the
 container has nothing to do.
 
 Code that walks the lines of an order to pick, ship, weigh or count stock reads
@@ -141,6 +141,6 @@ fields:
 | `Order` | `giftMessage` | Admin and front, single read. |
 | `OrderProduct` | `lineType` | Admin read, and the front single reads. |
 
-Both are read-only: an order already shipped must not start saying something else. A theme can
+Both are read-only, because an order already shipped must not start saying something else. A theme can
 read `lineType` to leave the service lines out of the list of things to ship and state them where
 it states the postage.

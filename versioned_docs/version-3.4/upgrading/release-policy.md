@@ -10,9 +10,9 @@ module can expect from one release to the next. It applies from 3.1.0 onwards.
 
 ## One trunk
 
-Every change lands on `main`, and `main` is always taggable. There is no long-lived
-development branch waiting for a release, and no branch per upcoming version: what is on
-`main` is what the next tag will carry.
+Every change lands on `main`, and `main` is always taggable. There is no long-lived development
+branch waiting for a release, and no branch per upcoming version. What is on `main` is what the next
+tag will carry.
 
 ## The number is read from the content, at tag time
 
@@ -45,8 +45,8 @@ later as on the day of the release, because a tag is a fixed point.
 
 Until then, a fix ships from the trunk, in the next patch or minor release.
 
-The `3.1` and `3.2` branches exist for this reason: 3.1.2 and 3.2.1 shipped from them, without
-what `main` held at the time. Which series still receive fixes is listed in the
+The `3.1`, `3.2`, `3.3` and `3.4` branches exist for this reason. 3.1.2 and 3.2.1, for instance,
+shipped from the first two without what `main` held at the time. Which series still receive fixes is listed in the
 [security policy](../security/security-policy.md#supported-versions).
 
 ## Compatibility promise
@@ -70,6 +70,9 @@ that, and their release notes list these removals under breaking changes:
   `Thelia\Form\Lang\LangUrlEvent` now ships with the core, under the same name. See
   [The Smarty back-office is gone](./from-3.1-to-3.2.md#the-smarty-back-office-is-gone) and the
   [3.2.0 release notes](https://github.com/thelia/thelia/releases/tag/3.2.0).
+
+The 3.4 release also departs from the promise, to correct a price or a stock calculation or to
+close an access. [Breaking changes](./breaking-changes.md#thelia-34) says what to do for each entry.
 
 The version a module requires in its `Config/module.xml` is a minimum, compared with `>=`
 against the running core:

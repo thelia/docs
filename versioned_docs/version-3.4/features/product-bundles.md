@@ -109,7 +109,7 @@ line, refunded at its own price, and the components go back in stock in proporti
 cannot be returned alone.
 
 The bundle is taxed with the tax rule of the bundle product. A bundle of components at different
-rates is taxed as a whole at the rate of the bundle product: check the consequence for VAT before
+rates is taxed as a whole at the rate of the bundle product, so check the consequence for VAT before
 selling one.
 
 The weight is the one of the bundle's combination when it is above 0, and the sum of the components
@@ -195,7 +195,7 @@ these events, handled by `Thelia\Action\ProductBundleItem`:
 | `TheliaEvents::PRODUCT_BUNDLE_ITEM_UPDATE_POSITION` | `ProductBundleItemPositionEvent` |
 
 A refused change throws `BundleDefinitionException`, with a translated message. The admin API does
-not dispatch these events: it calls the service directly.
+not dispatch these events, it calls the service directly.
 
 ### Templates
 
@@ -209,9 +209,9 @@ accept the line. The `cart` loop `STOCK` output follows the components.
   an "in stock" filter and a sort by price does not see the computed price. The price and quantity
   that are displayed are right.
 - Reordering from a purchase list takes the default composition.
-- The displayed availability ignores a component reserved to a customer group: the addition is
+- The displayed availability ignores a component reserved to a customer group. The addition is
   refused instead.
 - A computed bundle takes the national price of its components, even in a sale unit with its own
   prices.
-- A pack line that the catalog no longer holds stays in the cart total until the customer removes
+- A bundle line that the catalog no longer holds stays in the cart total until the customer removes
   it. The cart step and the order refuse it.

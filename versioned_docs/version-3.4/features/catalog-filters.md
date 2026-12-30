@@ -5,7 +5,7 @@ sidebar_position: 11
 
 # Catalog Filters and Sorts
 
-Added in Thelia 3.2: the Promotion and Newness facets, filters on brand pages, and sorts
+Thelia 3.2 added the Promotion and Newness facets, filters on brand pages and sorts
 provided by modules.
 
 A product listing offers facets read from the `tfilters` system described in
@@ -26,7 +26,7 @@ element never counts, so a shopper who ticks the box is never handed a product w
 discounted variant the shop does not show. When both facets are ticked, a product with one
 discounted variant and a different new variant matches.
 
-Each facet offers a single value. Leaving it unticked adds no condition: it never asks for the
+Each facet offers a single value. Leaving it unticked adds no condition, so it never asks for the
 products that do not carry the flag.
 
 The Newness flag is what the merchant set on the sale element. Nothing clears it with time.
@@ -47,6 +47,19 @@ A fresh install seeds them in `choice_filter_other` as rows 4 and 5, of types `p
 The 3.2.0 update script inserts the two rows when no row of that type exists yet, with their
 titles in eight languages, and keeps a title the merchant already typed.
 
+## Availability, rating and price facets
+
+Added in Thelia 3.3. They are shown, hidden and placed like the two facets above.
+
+| Facet | `tfilters` key | Values |
+| --- | --- | --- |
+| Availability | `availability` | `1` for the products in stock, `2` for the ones on order or out of stock. When the shop does not check stock, every product is in stock. |
+| Customer rating | `rating` | `4`, `3` or `2`, for that many stars and up. |
+| Price | `price` | `min` and `max`, on the price the product card shows to the visitor. |
+
+The core holds no review. The rating facet only appears when a module, such as Comment, implements
+`Thelia\Domain\Catalog\Product\ProductRatingSourceInterface`.
+
 ## Counts
 
 Each value of a facet comes with the number of products it would keep, and the counts follow the
@@ -64,7 +77,7 @@ A brand page offers filters too. Thelia configures filters per category, never p
 brand page takes the filter rows of the categories where the visible products of the brand are
 filed, each read the way that category's own page reads it, template included. When two
 categories configure the same feature, attribute or other criterion, the visible row with the
-lowest position is kept: a brand page offers a filter as soon as one of its categories shows it.
+lowest position is kept, so a brand page offers a filter as soon as one of its categories shows it.
 
 The values and their counts are those of the brand's products. The Brand facet is never offered
 on a brand page, since every product of the page belongs to that brand.
@@ -80,7 +93,7 @@ A caller declares a brand page with the `scope` parameter, next to `tfilters`:
 ```
 
 The `scope` parameter is what tells a brand page with a category ticked from a category page with
-a brand ticked: both send a category and a brand in `tfilters`, and they need different filter
+a brand ticked. Both send a category and a brand in `tfilters`, and they need different filter
 columns. A caller that sends no `scope` keeps the earlier reading, where a single brand outside a
 category and outside a set of ids is a brand page.
 
@@ -124,9 +137,9 @@ The Comment module ships one: `best_rated`, labelled "Best rated", at position 3
 
 ## Narrowing the facets from a module
 
-Added in Thelia 3.4.
+Added in Thelia 3.4, and in 3.3.3 for the 3.3 series.
 
-The facets of a listing follow the visibility rules of the catalogue. A project whose listings show only part of the catalogue (the points of sale a product is sold in, a market, a customer segment) can narrow them further, without touching the cart or the product page. The module ships a service implementing `Thelia\Api\Bridge\Propel\Filter\CustomFilters\FacetScopeInterface`. It is autoconfigured under the `api.thelia.facet_scope` tag.
+The facets of a listing follow the visibility rules of the catalogue. A project whose listings show only part of the catalogue, for a point of sale, a market or a customer segment, can narrow them further, without touching the cart or the product page. The module ships a service implementing `Thelia\Api\Bridge\Propel\Filter\CustomFilters\FacetScopeInterface`. It is autoconfigured under the `api.thelia.facet_scope` tag.
 
 ```php
 public function restrict(ModelCriteria $query, string $resource): void;
@@ -141,4 +154,4 @@ public function restrict(ModelCriteria $query, string $resource): void;
 
 A scope adds a condition to the statements the facets already run and costs no statement of its own. A shop that declares no scope runs the statements it ran before. `FilterService` takes the scopes as a new, optional, last constructor argument.
 
-The facets endpoint is not among the paths of the data access cache, so a scope needs no cache key on that side. A theme that renders the facets on a page served from the shared HTTP cache needs the scope to follow something the cache keys on, such as the URL or a cookie, or the page has to leave that cache. The list the facets accompany is another matter: a module that restricts `/api/front/products` with a collection extension must keep it out of the data access cache or key it.
+The facets endpoint is not among the paths of the data access cache, so a scope needs no cache key on that side. A theme that renders the facets on a page served from the shared HTTP cache needs the scope to follow something the cache keys on, such as the URL or a cookie, or the page has to leave that cache. The list next to the facets is different. A module that restricts `/api/front/products` with a collection extension must keep it out of the data access cache or key it.
