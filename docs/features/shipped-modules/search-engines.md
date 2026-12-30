@@ -47,7 +47,11 @@ The Flexy theme serves the sitemap itself, whether the Sitemap module is active 
 | `/sitemap-content.xml` | Addresses added by modules, such as CMS pages. Empty without one |
 | `/sitemap-images.xml` | Product images |
 
-The files are cached. Add `?flush=1` to a sitemap URL to rebuild it after a large catalogue change.
+The files are cached for two hours, or for the number of seconds of the `sitemap_ttl` configuration
+variable. To rebuild one after a large catalogue change, open its URL with `?flush=1` while you are
+signed in to the back office. The parameter has no effect for anyone else. On the command line,
+`php Thelia cache:clear` empties this cache with the others.
+
 Declare `https://<your-shop>/sitemap.xml` in the search engines' webmaster tools.
 
 The Sitemap module adds what the theme does not decide on its own:
