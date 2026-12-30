@@ -122,11 +122,11 @@ location ^~ /assets/ {
 
 The `^~` prefix makes this location win over the static files location above, so the cache
 headers are repeated inside it. This is the same `/assets/` location as in
-[Serving files from a CDN](./cdn.md): keep a single one in the server block.
+[Serving files from a CDN](./cdn.md), so keep a single one in the server block.
 
 `gzip_static` is part of the standard nginx build on Debian. `brotli_static` comes from the
 ngx_brotli module, packaged as `libnginx-mod-http-brotli-static` on Debian. nginx
-does not serve `.zst` files natively: those are for servers and proxies that support them.
+does not serve `.zst` files natively. Those are for servers and proxies that support them.
 
 `gzip_static on` and `brotli_static on` answer with `$uri.gz` or `$uri.br` when the browser
 accepts the encoding, and they do so without checking that `$uri` exists. Without
@@ -196,14 +196,13 @@ framework:
 
 ### Minifying JavaScript
 
-The default theme does not minify its JavaScript: the first-party code is small, and the vendor
-files downloaded from jsDelivr are already minified, so precompression covers most of the gain.
-On the demo shop, minifying the JavaScript a page loads saves about 7 KB on the home page
-and about 10 KB on a product page once Brotli has compressed it, about 4 KB of
-which come from `live_controller.js`.
-A project that ships heavier JavaScript can add `sensiolabs/minify-bundle`, a standalone binary
-that needs no Node. It hooks into `asset-map:compile` and minifies the assets while they are
-copied:
+The default theme does not minify its JavaScript. The first-party code is small, and the vendor
+files downloaded from jsDelivr are already minified, so precompression covers most of the gain. On
+the demo shop, minifying the JavaScript a page loads saves about 7 KB on the home page and about 10
+KB on a product page once Brotli has compressed it, about 4 KB of which come from
+`live_controller.js`. A project that ships heavier JavaScript can add `sensiolabs/minify-bundle`, a
+standalone binary that needs no Node. It hooks into `asset-map:compile` and minifies the assets
+while they are copied:
 
 ```bash
 composer require sensiolabs/minify-bundle
@@ -226,15 +225,14 @@ See the [bundle README](https://github.com/SensioLabs/minify-bundle) for the oth
 
 Ensure Nginx (www-data) has write access to:
 
-- `var/cache`
-- `var/log`
-- `local/session`
+- `var/` (cache, logs, sessions)
+- `local/config`
 - `local/media`
-- `public/cache`
+- `public/`
 
 ```bash
-chmod -R 755 var/cache var/log local/session local/media public/cache
-chown -R www-data:www-data var/ local/ public/cache
+chown -R www-data:www-data var local public
+chmod -R u+rwX var local/config local/media public
 ```
 
 ## Serving files from a CDN

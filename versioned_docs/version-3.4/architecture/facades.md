@@ -12,7 +12,7 @@ Facades in Thelia 3 are the main entry point for business logic. They coordinate
 A facade does four things:
 
 1. Combines several service calls into a single method, so a controller does not have to wire them together.
-2. Holds the business rules for its domain: validation, authorization, and side effects.
+2. Holds the business rules for its domain, such as validation, authorization and side effects.
 3. Gives easy access to session state, such as the current cart or customer.
 4. Acts as the single source of truth for its domain operations.
 
@@ -28,7 +28,7 @@ These are the four facades you will use most often in a front office.
 | `CheckoutFacade` | `Thelia\Domain\Checkout` | Checkout process orchestration |
 
 :::note
-These four are the most common front-office facades, but they are not the only ones. The core ships around sixteen domain facades. The others are organized by domain under `Thelia\Domain\`:
+These four are the most common front-office facades, but they are not the only ones. The core ships about twenty domain facades. The others are organized by domain under `Thelia\Domain\`:
 
 - `AddressFacade` in `Thelia\Domain\Addressing`
 - `ShippingFacade` in `Thelia\Domain\Shipping`
@@ -40,6 +40,10 @@ These four are the most common front-office facades, but they are not the only o
 - `MediaFacade` in `Thelia\Domain\Media`
 - `ContentFacade` in `Thelia\Domain\CMS\Content`
 - `LocalizationFacade` in `Thelia\Domain\Localization`
+- `PurchaseListFacade` in `Thelia\Domain\CustomerList`
+- `QuickOrderFacade` in `Thelia\Domain\QuickOrder`
+- `VisitorCountryFacade` in `Thelia\Domain\Localization`
+- `DestinationRestrictionFacade` in `Thelia\Domain\Shipping\DestinationRestriction`
 
 Some catalog facades are nested deeper than the top-level domain, such as `Thelia\Domain\Catalog\Product`, so confirm the exact namespace against the class file before importing it.
 :::
@@ -61,6 +65,7 @@ use Thelia\Domain\Cart\CartFacade;
 use Thelia\Domain\Cart\DTO\CartItemAddDTO;
 use Thelia\Domain\Cart\DTO\CartItemDeleteDTO;
 use Thelia\Domain\Cart\DTO\CartItemUpdateQuantityDTO;
+use Thelia\Model\Cart;
 
 final readonly class CartController
 {
@@ -113,6 +118,11 @@ final readonly class CartController
 | `setDeliveryModule(CheckoutDTO)` | Select shipping method |
 | `setPaymentModule(CheckoutDTO)` | Select payment method |
 | `recalculatePostage(Cart)` | Force shipping recalculation |
+| `chooseGiftWrapping(Cart, ?int)` | Choose a gift wrapping |
+| `writeGiftMessage(Cart, ?string)` | Set the gift message |
+| `chooseDeliveryDate(Cart, ?string, ?int $slotId)` | Choose a delivery date and time slot |
+| `dropDeliveryDateIfNoLongerPossible(Cart)` | Drop a delivery date that can no longer be met |
+| `dropGiftWrappingThatIsNoLongerOffered(Cart)` | Drop a gift wrapping that is no longer offered |
 | `reset(bool)` | Reset cart data |
 | `getCartFromSession()` | Get current cart (nullable) |
 | `getOrCreateForCustomer(Customer)` | Get or create a cart for a given customer |
@@ -137,6 +147,7 @@ declare(strict_types=1);
 
 use Thelia\Domain\Customer\CustomerFacade;
 use Thelia\Domain\Customer\DTO\CustomerRegisterDTO;
+use Thelia\Model\Customer;
 
 final readonly class AccountController
 {
@@ -174,17 +185,20 @@ final readonly class AccountController
 | `logout(): void` | End customer session |
 | `getCurrentCustomer(): ?Customer` | Get authenticated customer (nullable) |
 | `isLoggedIn(): bool` | Check if customer is authenticated |
-| `register(CustomerRegisterDTO): Customer` | Create new account, returns the created customer |
+| `register(CustomerRegisterDTO, ?string $registrationToken): Customer` | Create new account, returns the created customer |
+| `registerGuest(CustomerGuestDTO): Customer` | Create the customer of a guest checkout |
+| `registerGuestReturningRegistration(CustomerGuestDTO): GuestRegistration` | Same, and tells whether the guest was created or found for that e-mail address |
+| `convertGuestToCustomer(Customer, string $plainPassword): Customer` | Turn a guest into an account with a password |
 | `update(CustomerRegisterDTO, Customer): void` | Update an existing customer profile |
 | `sendCode(Customer): void` | Resend an account code email |
 
 :::caution
-`update()` returns `void`, not `Customer`. The updated state is applied in place on the `Customer` model you pass in. Only `register()` returns a `Customer`.
+`update()` returns `void`, not `Customer`. The updated state is applied in place on the `Customer` model you pass in.
 :::
 
 ## CheckoutFacade
 
-Orchestrates the checkout flow: selecting addresses and modules, validating the cart, paying, and cancelling.
+Orchestrates the checkout flow, from selecting addresses and modules to validating the cart, paying and cancelling.
 
 **Location:** `core/lib/Thelia/Domain/Checkout/CheckoutFacade.php`
 
@@ -230,18 +244,20 @@ final readonly class CheckoutController
 | `selectInvoiceAddress(CheckoutDTO): void` | Select the invoice address and refresh shipping |
 | `selectDeliveryModule(CheckoutDTO): void` | Select the delivery module and refresh shipping |
 | `selectPaymentModule(CheckoutDTO): void` | Select the payment module and refresh shipping |
+| `holdStock(Cart): void` | Reserve the stock of the cart lines, when the shop reserves stock |
+| `settleVirtualDeliveryIfNeeded(Cart): void` | Fill in the delivery of a cart of virtual products, whose buyer never sees the delivery step |
 | `validateForOrder(Cart): void` | Check the cart is ready for order placement (items, addresses, payment) |
 | `pay(CheckoutDTO): ?Response` | Validate then run the payment module, returns the payment `Response` if any |
-| `cancelOrder(int): Order` | Cancel an order by its identifier |
+| `cancelOrder(int, ?string $guestOrderToken): Order` | Cancel an order by its identifier. A guest passes the tracking token of the order |
 | `resetCheckout(): void` | Reset checkout selections on the cart and clear postage |
 
 :::note
-`CheckoutDTO` is constructed from a `Cart`. Any identifier you leave `null` (delivery module, delivery/invoice address, payment module) is back-filled from the cart's current selection in the constructor. Pass only what you want to override.
+`CheckoutDTO` is constructed from a `Cart`. Any identifier you leave `null`, such as the delivery module, the delivery or invoice address or the payment module, is back-filled from the cart's current selection in the constructor. Pass only what you want to override.
 :::
 
 ## OrderFacade
 
-Creates an `Order` from a session order and a cart, within a single Propel transaction (stock decrement, taxes, addresses, virtual products).
+Creates an `Order` from a session order and a cart, within a single Propel transaction that covers the stock decrement, taxes, addresses and virtual products.
 
 **Location:** `core/lib/Thelia/Domain/Order/OrderFacade.php`
 
@@ -290,10 +306,11 @@ final readonly class PlaceOrderHandler
 
 | Method | Description |
 |--------|-------------|
-| `createOrder(EventDispatcherInterface, Order, Currency, Lang, Cart, UserInterface, bool): Order` | Persist a placed order from the session order and cart, in one transaction |
+| `createOrder(EventDispatcherInterface, Order, Currency, Lang, Cart, UserInterface, bool, bool): Order` | Persist a placed order from the session order and cart, in one transaction |
+| `findUnpaidOrderOf(Cart): ?Order` | Get the order of the cart that still waits for its payment |
 
 :::note
-`createOrder()` throws `TheliaProcessException` if the customer, currency, language, or cart has no identifier. The optional last argument `bool $useOrderDefinedAddresses = false`: when `true`, the existing `OrderAddress` rows are reused instead of creating new ones from the chosen addresses.
+`createOrder()` throws `TheliaProcessException` if the customer, currency, language, or cart has no identifier. Two optional arguments follow. `bool $useOrderDefinedAddresses` is `false` by default, and `true` reuses the existing `OrderAddress` rows instead of creating new ones from the chosen addresses. `bool $recordConsentAnswers` is `true` by default and records the consent answers.
 :::
 
 ## Using facades in LiveComponents
@@ -308,6 +325,7 @@ namespace App\LiveComponent;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 use Thelia\Domain\Cart\CartFacade;
 use Thelia\Domain\Cart\DTO\CartItemAddDTO;
@@ -315,6 +333,7 @@ use Thelia\Domain\Cart\DTO\CartItemAddDTO;
 #[AsLiveComponent(name: 'AddToCart')]
 final class AddToCart
 {
+    use ComponentToolsTrait;
     use DefaultActionTrait;
 
     #[LiveProp]
@@ -349,7 +368,7 @@ final class AddToCart
 
 ## Using facades in Twig
 
-Facades are mostly used in PHP, but you can also reach them in templates through services:
+Facades are mostly used in PHP, but you can also reach them in templates through a component that exposes them with a public getter:
 
 ```twig
 {# In a LiveComponent template #}
@@ -371,9 +390,11 @@ readonly class CartItemAddDTO
         private Cart $cart,
         private int $productId,
         private int $productSaleElementId,
-        private int $quantity = 1,
+        private float $quantity = 1.0,
         private bool $append = true,
         private bool $newness = true,
+        private ?BundleComposition $bundleComposition = null,
+        private ?int $subscriptionPlanId = null,
     ) {}
 }
 ```
@@ -398,7 +419,7 @@ readonly class CartItemUpdateQuantityDTO
     public function __construct(
         private Cart $cart,
         private int $cartItemId,
-        private int $quantity,
+        private float $quantity,
     ) {}
 }
 ```
@@ -484,13 +505,13 @@ final class MyModule extends BaseModule
 ```
 
 :::note
-`configureServices()` is mandatory: without it, no class in the module is scanned at all (auto-registration is reverted). Once it is present, you do not declare individual services such as a facade in `config.xml`. That file is optional in Thelia 3 and only needed for things `configureServices()` cannot express, such as `<exports>`, `<imports>`, `<parameters>`, or a `<loop>` alias.
+`configureServices()` is mandatory. Without it, the auto-registration is reverted and no class in the module is scanned at all. Once it is present, you do not declare individual services such as a facade in `config.xml`. That file is optional in Thelia 3 and only needed for things `configureServices()` cannot express, such as `<exports>`, `<imports>`, `<parameters>`, or a `<loop>` alias.
 :::
 
 ## Best practices
 
 1. Pass DTOs instead of long lists of primitive parameters.
-2. Keep facades thin: delegate to services rather than implementing logic in the facade.
+2. Keep facades thin and delegate to services rather than implementing logic in the facade.
 3. Give each facade a single domain to cover.
 4. Inject dependencies through the constructor.
 5. Mark facades `readonly` so they stay immutable.
@@ -498,6 +519,6 @@ final class MyModule extends BaseModule
 
 ## Next steps
 
-- [Module Development](/docs/modules): creating modules with facades
-- [API Resources](/docs/api/resources): exposing data via API
-- [LiveComponents](/docs/front-office/live-components): using facades in components
+- [Module Development](../modules/index.md): creating modules with facades
+- [API Resources](../api/resources.md): exposing data via API
+- [LiveComponents](../front-office/live-components.md): using facades in components
