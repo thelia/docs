@@ -14,6 +14,6 @@ The command does nothing while the schedule is empty. Each step is applied once 
 
 ## Options
  -    `--limit=LIMIT`  The most orders followed up in one run. Default: 100.
- -    `--dry-run`  List the steps that are due, without sending or cancelling anything.
+ -    `--dry-run`  Count the steps that are due and list the first ones, without sending or cancelling anything.
 
 The schedule of the core runs it every hour, at twenty past. Change that with the `THELIA_SCHEDULE_ORDER_UNPAID_FOLLOWUP` environment variable, a cron expression.

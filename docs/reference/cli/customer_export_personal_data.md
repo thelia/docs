@@ -16,10 +16,11 @@ Export everything the shop knows about one customer, as JSON.
 ## Options
  -    `--output-file[=OUTPUT-FILE]`  Write the archive to this file instead of the standard output.
 
-Core contributes five sections: `customer` (the account), `addresses` (the address book),
-`orders` (with their frozen order addresses, products and coupons), `carts`, and
-`newsletter`. Every module implementing `CustomerPersonalDataProviderInterface` adds its
-own section, under the name it declares.
+The core writes these sections: `customer` (the account), `addresses` (the address book),
+`orders` (with their frozen order addresses, products and coupons), `order_returns`, `carts`,
+`newsletter`, `customer_lists`, `payment_methods` and `subscriptions`. It also adds `quotes`,
+`company`, `order_settlements` and `order_approval_requests`. Every module implementing
+`CustomerPersonalDataProviderInterface` adds its own section, under the name it declares.
 
 The same export is available from the back-office, on the customer sheet.
 

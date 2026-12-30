@@ -15,11 +15,11 @@ module:activate [options] [--] <module>
 
 ## Options
 - `--with-dependencies`  activate module recursively
-- `-s`, `--silent`             Don't throw exception on error
+- `--no-throw`             Don't throw an exception on error
 
 
 ## Example
-To activate the TheliaLibrary module silently:
+To activate the TheliaLibrary module without failing on an error:
 ```shell
-php Thelia module:activate -s TheliaLibrary
+php Thelia module:activate --no-throw TheliaLibrary
 ```

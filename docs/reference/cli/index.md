@@ -11,10 +11,10 @@ Thelia ships a console application built on the [Symfony Console component](http
 php Thelia <command>
 ```
 
-`./Thelia` is a small shim that boots Symfony Runtime and the `Thelia\Core\Application` (wrapping `App\Kernel`, or `KernelInstall` when Thelia is not installed yet). Symfony's own built-in commands (for example `lint:twig`, `debug:router`, `debug:event-dispatcher`) are registered on that same application, so they run through `php Thelia` as well.
+`./Thelia` is a small shim that boots Symfony Runtime and the `Thelia\Core\Application` (wrapping `App\Kernel`, or `KernelInstall` when Thelia is not installed yet). Symfony's own built-in commands, such as `lint:twig`, `debug:router` and `debug:event-dispatcher`, are registered on that same application, so they run through `php Thelia` as well.
 
 :::note There is no `bin/console`
-The `thelia/thelia` repository ships no `bin/console`. Projects created with `composer create-project thelia/thelia-project` do ship one, but it only requires the very same `Thelia` shim. Use `php Thelia <command>`: it works in every layout.
+The `thelia/thelia` repository ships no `bin/console`. Projects created with `composer create-project thelia/thelia-project` do ship one, but it only requires the very same `Thelia` shim. Use `php Thelia <command>`, which works in every layout.
 :::
 
 :::tip
@@ -23,7 +23,7 @@ List every available command and its description with `php Thelia list`. Add `--
 
 ## Available commands
 
-All commands below live in `Thelia\Command\` (core: `core/lib/Thelia/Command/`). Most are declared with the PHP 8 `#[AsCommand(name: ..., description: ...)]` attribute (the Symfony 7 idiom). A few legacy ones still declare their name with `setName()` in `configure()`; this is noted where relevant.
+All commands below live in `Thelia\Command\`, in `core/lib/Thelia/Command/`. Most are declared with the `#[AsCommand(name: ..., description: ...)]` attribute, the Symfony 7 way. A few legacy ones still declare their name with `setName()` in `configure()`, and this is noted where relevant.
 
 ### Modules
 
@@ -46,11 +46,12 @@ All commands below live in `Thelia\Command\` (core: `core/lib/Thelia/Command/`).
 | --- | --- |
 | `thelia:cache:clear` | Invalidate the application, assets, image and document caches. |
 | `image-cache:clear` | Empty part or all of the web-space image cache. |
-| `hook:clean` | Delete all hooks, then recreate them from the module declarations. |
+| [`hook:clean`](./hook_clean.md) | Delete the module hooks and recreate them from the module declarations, keeping the positions set in the back office. |
+| `catalog-price-rule:recompute` | Recompute the stored prices of the [catalog price rules](../../features/catalog-price-rules.md): the rules still to be recomputed, or every rule with `--full`, one with `--rule=<id>`, one product with `--product=<id>`. `--purge-only` only drops the price segments already over. |
 
 :::note
-`thelia:cache:clear` empties the Thelia caches; `image-cache:clear` empties the images generated in
-the web space. Clearing one does not clear the other. Symfony's own `cache:clear` is also available
+`thelia:cache:clear` empties the Thelia caches and `image-cache:clear` empties the images
+generated in the web space. Clearing one does not clear the other. Symfony's own `cache:clear` is also available
 through `php Thelia`, and empties the Symfony cache only.
 :::
 
@@ -64,6 +65,8 @@ through `php Thelia`, and empties the Symfony cache only.
 | `thelia:demo:import` | Import the demo catalog, customers, orders and carts (dev/test only). |
 | `thelia:dev:db:diff` | Generate SQL to update the database structure to the global Propel schema. |
 | `thelia:dev:reloadDB` | Erase the current database and recreate it. |
+| `thelia:database:convert-utf8mb4` | List the tables that are not in `utf8mb4`, then convert them with `--force`. `--table` limits the run to the tables named. |
+| `thelia:test:volume:generate`, `thelia:test:volume:measure`, `thelia:test:volume:purge` | Fill a disposable database with a large dataset, time the main screens against it, then remove it. These three live in `Thelia\Test\Volume\Command\`. |
 
 :::caution
 `thelia:dev:db:diff` and `thelia:dev:reloadDB` are development helpers. `thelia:dev:reloadDB` drops your data, so never run it against a production database.
@@ -74,7 +77,17 @@ through `php Thelia`, and empties the Symfony cache only.
 | Command | Description |
 | --- | --- |
 | `admin:create` | Create a new administrator user. |
-| `admin:updatePassword` | Change an administrator password. |
+| `admin:updatePassword` | Change an administrator password. A random one is printed when `--password` is omitted. |
+| `admin:two-factor:reset <login>` | Remove the second factor of an administrator who lost their phone and their backup codes. |
+
+### Secrets and AI
+
+| Command | Description |
+| --- | --- |
+| `thelia:secrets:generate-key` | Print a new key for `THELIA_ENCRYPTION_KEY`. |
+| `thelia:secrets:encrypt` | Encrypt the stored secrets with `THELIA_ENCRYPTION_KEY`, after an update or a change of key. The former key is read from `THELIA_ENCRYPTION_PREVIOUS_KEY`, or from the standard input with `--stdin`. `--dry-run` writes nothing. See [Where secrets go](../../security/secrets.md). |
+| `thelia:ai:rotate-keys` | Encrypt the API keys of the AI connections again after `APP_SECRET` changed. The former secret is read from `THELIA_AI_PREVIOUS_SECRET`, or from the standard input with `--stdin`. `--dry-run` writes nothing. |
+| `thelia:ai:usages` | List the AI usages of the shop with their AI Act status, with `--format=table`, `json` or `csv`, and `--locale`. |
 
 ### Data import/export and generation
 
@@ -95,6 +108,14 @@ through `php Thelia`, and empties the Symfony cache only.
 | `sale:check-activation` | Check the activation/deactivation dates of sales and apply the required action. |
 | [`thelia:price-list:import`](./thelia_price_list_import.md) | Import the lines of a price list from a CSV file, with `--dry-run` to preview. See [Price Lists](../../features/price-lists.md). |
 | `currency:update-rates` | Update currency exchange rates. |
+| `content:publish-scheduled` | Put online the contents and folders whose scheduled date has passed, and take offline those whose withdrawal date has come. `--dry-run` writes nothing, `--batch-size` defaults to 100. |
+| `subscription:bill-due` | Bill the due installments of the [subscriptions](../../features/subscriptions.md). `--dry-run` lists them without sending any job. |
+| `tag:prune-orphans` | List the tags attached to a customer that no longer exists, and remove them with `--force`. |
+| `order-approval:process` | Expire the order approval requests past their delay, and remind the approvers of those about to expire. |
+| `order-return:expire-unanswered` | Expire the return requests the merchant left unanswered longer than the delay of the shop. `--dry-run` lists them. |
+| `quote:expire` | Mark as expired the quotes whose validity has ended. |
+| `thelia:search:reindex` | Rebuild the index of the [catalogue search](../../features/shipped-modules/catalogue-search.md) by batches, resuming an interrupted run. Options: `--family`, `--locale`, `--batch-size` (200), `--purge`, `--restart`, `--queue`. |
+| `admin-log:purge` | Delete the entries of the administration log older than `--older-than` days, from 1 to 3650. The option is required. `--dry-run` counts them first. |
 | [`report:send-due`](./report_send_due.md) | Send the scheduled reports that are due, each period once. |
 | [`report:mail`](./report_mail.md) | Send one scheduled report now. |
 | [`order:unpaid-followup`](./order_unpaid_followup.md) | Remind the customers of unpaid orders, then cancel the orders, as the schedule of the shop says. |
@@ -107,7 +128,7 @@ amounts they were invoiced with. `sequence:set` is what you reach for when a sho
 with an existing invoice numbering to continue.
 
 :::note
-`maintenance:purge`, `customer:anonymize` and `customer:export-personal-data` still declare their name with `setName()` in `configure()` rather than the `#[AsCommand]` attribute. Both styles work; new commands should use the attribute.
+`maintenance:purge`, `customer:anonymize` and `customer:export-personal-data` still declare their name with `setName()` in `configure()` rather than the `#[AsCommand]` attribute. Both styles work, and new commands should use the attribute.
 :::
 
 ### Background jobs
@@ -199,7 +220,7 @@ A few points:
 If your command does not need the Thelia container helpers, extend `Symfony\Component\Console\Command\Command` directly. With the `#[AsCommand]` attribute it is still autodiscovered and registered. See `core/lib/Thelia/Command/ModulePostActivateAllCommand.php` for a real example that extends the plain Symfony `Command`.
 :::
 
-See `core/lib/Thelia/Command/ModuleListCommand.php` for a complete, real-world reference: it uses `#[AsCommand]`, extends `ContainerAwareCommand`, and renders a table.
+See `core/lib/Thelia/Command/ModuleListCommand.php` for a complete reference. It uses `#[AsCommand]`, extends `ContainerAwareCommand`, and renders a table.
 
 :::note
 Use native return and parameter types on every method you override (`protected function configure(): void`, `protected function execute(InputInterface $input, OutputInterface $output): int`). Symfony 7 interfaces require them.
