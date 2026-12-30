@@ -19,7 +19,7 @@ carrier and the delivery address are fixed, and no coupon or promotion applies.
 | `quote_validity_days` | 30 | validity of a quote sent without a date |
 | `quote_ref_format` | `QUO%08d` | reference of a quote |
 
-The Thelia scheduler expires quotes every day. A shop on a crontab adds `php Thelia quote:expire`. The right in the back office is `admin.quote`, granted to no profile by the update.
+The Thelia scheduler expires quotes every day. A shop on a crontab adds `php Thelia quote:expire`. When the shop extends an expired quote, the buyer receives the e-mail of the quote again. Extending a quote that is still valid sends nothing. The right in the back office is `admin.quote`, granted to no profile by the update.
 
 A buyer of a company needs the `quote.request` permission, which the company administrator and buyer
 roles have, and `order.place` to accept a quote. A buyer of a suspended company can neither ask for,

@@ -55,7 +55,8 @@ shop. To offer pickup to customers of other countries, add the module to their z
 ### Set it up
 
 On `/admin/module/LocalPickup`, enter the price of the pickup, the pickup instructions and the text added to the
-e-mail. The instructions are shown to the customer at the delivery step of the checkout. The address is not set here,
+e-mail. The two texts are saved per language, chosen with the language selector of the page. The instructions are shown to
+the customer at the delivery step of the checkout, with the price including tax. The address is not set here,
 because the module uses the one of the **Store info** screen.
 
 Module: [thelia-modules/LocalPickup](https://github.com/thelia-modules/LocalPickup)

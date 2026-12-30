@@ -155,7 +155,7 @@ For a Twig theme, developer mode writes `<domain>.<locale>.yaml` into the theme 
 
 ### Contributing translations upstream
 
-There is no command to promote a local override into the versioned base files. The maintainers coordinate the translations of Thelia before each release, so a translation you want to contribute back is proposed on [Discord](https://discord.gg/YgwpYEE3y3) or on [GitHub](https://github.com/thelia/thelia). It then ships in a release as a base file.
+There is no command to promote a local override into the versioned base files. The maintainers coordinate the translations of Thelia before each release, so a translation you want to contribute back is proposed on the [Crowdin project of Thelia](https://crowdin.com/project/thelia), which the back-office translation screen links to, on [Discord](https://discord.gg/YgwpYEE3y3) or on [GitHub](https://github.com/thelia/thelia). It then ships in a release as a base file.
 
 ### Pruning orphaned overrides
 
