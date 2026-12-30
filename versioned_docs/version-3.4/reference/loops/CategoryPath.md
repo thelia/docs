@@ -2,16 +2,16 @@
 title: Category path
 ---
 
-Category path loop provides the path through the catalog to a given category. For example if we have an "alpha" category standing in an "alpha_father" category which itseflf belong to "root" category. Category path loop for category "alpha" will return "root" then "alpha_father" then "alpha".  
+The category path loop provides the path through the catalog to a given category. For example, if we have an "alpha" category standing in an "alpha_father" category which itself belongs to a "root" category, the loop for category "alpha" will return "root" then "alpha_father" then "alpha".  
 `{loop type="category_path" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments
 
-| Argument | Description | Default | Example |
-| ------------- |:---------------------------------------------| :--: | :---------------|
-| category *    | A single category id.                        |      | category="2"    |
-| depth         | The max depth                                |      | depth="5"       |
-| visible       | Whatever we consider hidden category or not. | true | visible="false" |
+| Argument   | Description                                                                 | Default | Example         |
+|------------|:----------------------------------------------------------------------------|:-------:|:----------------|
+| category * | A single category id.                                                       |         | category="2"    |
+| depth      | The max depth                                                               |         | depth="5"       |
+| visible    | A boolean value, or `*`. With `true`, only visible categories are returned. | true    | visible="false" |
 
 Plus the [global arguments](./global_arguments)
 

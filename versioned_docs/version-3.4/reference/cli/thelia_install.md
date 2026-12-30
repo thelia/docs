@@ -6,7 +6,7 @@ title: thelia:install
 Install Thelia using the Symfony console command.
 
 :::tip Preferred Method
-For fresh installations, use `php bin/install` instead. It works without a booted kernel. See [Getting Started](/docs/getting-started).
+For fresh installations, use `php bin/install` instead. It works without a booted kernel. See [Getting Started](../../getting-started/index.md).
 :::
 
 ## Usage
@@ -20,6 +20,10 @@ php Thelia thelia:install [options]
 -   `--database_password[=DATABASE_PASSWORD]`  Database password
 -   `--database_name[=DATABASE_NAME]`          Database name
 -   `--database_port[=DATABASE_PORT]`          Database port [default: "3306"]
+-   `--frontoffice_theme`, `--backoffice_theme`, `--pdf_theme`, `--email_theme`  Templates to activate
+-   `--with-demo`                              Import the demo data
+-   `--with-admin`                             Create an administrator
+-   `--admin_login_name`, `--admin_first_name`, `--admin_last_name`, `--admin_email`, `--admin_locale`, `--admin_password`  The administrator to create
 
 ## Example
 

@@ -1,21 +1,24 @@
 The postage Smarty block retrieves the postage amount of the current cart if it exists.
 
-The delivery country is choosen with the first available value :
-1. Either the country of the delivery address of the customer related to the cart if it exists
-2. Or the country saved in cookie if customer have changed the default country
-3. Or the default country for the shop if it exists
+The delivery country is the first available value in this list.
+1. The country of the delivery address selected for the order
+2. The country of the default address of the logged-in customer
+3. The country saved in a cookie if the customer has changed the default country
+4. The default country of the shop
 
-The function select the cheapest delivery for this country.
+The function selects the cheapest delivery for this country.
 
 ## Outputs
-Inside the postage block these variables are defined :
+Inside the postage block these variables are defined:
 
-| Parameter name     | Description                                                                                                    |
-|:-------------------|:---------------------------------------------------------------------------------------------------------------|
-| `$country_id`      | The country id or `null`                                                                                       |
-| `$delivery_id`     | The delivery id or `null` 	 	                                                                                  |
-| `$postage`         | The postage amount or `0.0` 	 	 	                                                                              |
-| `$is_customizable` | Indicate if the postage can be customized. False When customer is signed and have a valid delivery address 	 	 |
+| Parameter name     | Description                                                                                   |
+|:-------------------|:----------------------------------------------------------------------------------------------|
+| `$country_id`      | The country id or `null`                                                                      |
+| `$delivery_id`     | The delivery id or `null`                                                                     |
+| `$postage`         | The postage amount with taxes or `0.0`                                                        |
+| `$postage_tax`     | The tax amount of the postage or `0.0`                                                        |
+| `$postage_title`   | The title of the tax rule of the postage                                                      |
+| `$is_customizable` | Indicates if the country can be changed. False when the postage comes from a delivery address |
 
 
 ## An implementation for the default front office template

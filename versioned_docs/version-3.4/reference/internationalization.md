@@ -34,7 +34,7 @@ When many strings in a template share the same domain, declare it once at the to
 ```
 
 :::note Emails and PDF pass the domain and locale explicitly
-The shipped email and PDF templates do not use `trans_default_domain`; they pass the domain (`email` / `pdf`) and the target `locale` on every call: `{{ '…'|trans({}, 'email', locale) }}`. A mail is often rendered outside the customer's request, so pinning the locale on each string keeps the rendering correct. See [Emails and PDF](./emails-and-pdf.md#translations).
+The shipped email and PDF templates do not use `trans_default_domain`. They pass the domain (`email` / `pdf`) and the target `locale` on every call: `{{ '…'|trans({}, 'email', locale) }}`. A mail is often rendered outside the customer's request, so pinning the locale on each string keeps the rendering correct. See [Emails and PDF](./emails-and-pdf.md#translations).
 :::
 
 ### Placeholders
@@ -68,7 +68,7 @@ Locale-aware formatting is done with the Twig **functions** the `TwigEngine` mod
 ```
 
 :::note Functions, not filters
-`format_date`, `format_number`, `format_money` and `format_address` are Twig **functions** (called as `format_date(...)`), not filters. Symfony's `IntlExtension` already registers `format_date` and `format_number` as filters with ICU semantics; registering Thelia filters under the same names would silently shadow them. Using functions keeps both available and preserves the Thelia formatting rules. The logic lives in the engine-agnostic core `FormatService`, so the values are identical whatever the template engine.
+`format_date`, `format_number`, `format_money` and `format_address` are Twig **functions** (called as `format_date(...)`), not filters. Symfony's `IntlExtension` already registers `format_date` and `format_number` as filters with ICU semantics, and Thelia filters under the same names would silently shadow them. Using functions keeps both available and preserves the Thelia formatting rules. The logic lives in the engine-agnostic core `FormatService`, so the values are identical whatever the template engine.
 :::
 
 ## In PHP
@@ -134,15 +134,15 @@ Translations are edited under **Configuration → Translation**. The strings are
 
 A "developer mode" writes the **versioned** base files instead of the override layer. It is meant for a contributor working on the shipped translations, not for a merchant, so it is available only when the application runs in debug mode (`APP_ENV=dev`). On a production instance the toggle is hidden and every save goes to the override layer, which is what keeps merchant edits and code updates from ever conflicting.
 
-Under the hood, the back-office controller reads `kernel.debug` and sets it on the translation event (`TranslationEvent::setDeveloperMode()`); the core write listener is a no-op for the versioned files unless developer mode is explicitly on.
+The back-office controller reads `kernel.debug` and sets it on the translation event (`TranslationEvent::setDeveloperMode()`), and the core write listener is a no-op for the versioned files unless developer mode is explicitly on.
 
 ### Contributing translations upstream
 
-There is no command to promote a local override into the versioned base files. Thelia's shared translations are managed on [translate.thelia.net](https://translate.thelia.net) (Crowdin), and the back-office translation screen links to it. That platform is the path for contributing a translation back to the project; it then ships in a release as a base file.
+There is no command to promote a local override into the versioned base files. The maintainers coordinate the translations of Thelia before each release, so a translation you want to contribute back is proposed on [Discord](https://discord.gg/YgwpYEE3y3) or on [GitHub](https://github.com/thelia/thelia). It then ships in a release as a base file.
 
 ### Pruning orphaned overrides
 
-When a base string is removed from the code, an override that still references it becomes orphaned: harmless, but dead weight. The `i18n:prune-overrides` command reports these orphans (dry-run by default) and removes them with `--force`:
+When a base string is removed from the code, an override that still references it becomes orphaned. It does no harm, but it is dead weight. The `i18n:prune-overrides` command reports these orphans (dry-run by default) and removes them with `--force`:
 
 ```bash
 # list orphaned overrides across every local locale file

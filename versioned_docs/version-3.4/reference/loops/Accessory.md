@@ -2,7 +2,7 @@
 title: Accessory
 ---
 
-The accessory loop lists products accessories. As an accessory is itself a product, this loop behaves like a product loop. Therefore you can use all [product loop](./Product.md) arguments and outputs.  
+The accessory loop lists the accessories of products. As an accessory is itself a product, this loop behaves like a product loop, so you can use all [product loop](./Product.md) arguments and outputs.  
 `{loop type="accessory" name="the-loop-name" [argument="value"], [...]}`
 
 :::note Typed relations
@@ -31,7 +31,7 @@ any the merchant added, are read through the `product_associations` API resource
 
 ## Examples
 
-I want to display all accessories which are in category 1, order by ascending price, for all products in category 2.
+I want to display all accessories which are in category 1, ordered by ascending price, for all products in category 2.
 
 ```smarty
 <ul>

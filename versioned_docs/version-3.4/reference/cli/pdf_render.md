@@ -15,8 +15,9 @@ Render an order PDF (invoice or delivery) to a file without the HTTP flow, to pr
 
 ## Options
  -    `--order[=ORDER]`    Order id to render the document for (required in practice).
+ -    `--shipment[=SHIPMENT]`  Shipment id of the order, to render the delivery note of that parcel only.
  -    `--locale[=LOCALE]`  Locale to render in, e.g. `fr_FR` (default: the store's default language).
- -    `--out[=OUT]`        Output file path, e.g. `invoice.pdf` (default: `<document>-<order_ref>.pdf`).
+ -    `--out[=OUT]`        Output file path, e.g. `invoice.pdf` (default: `<document>-<order_ref>.pdf`, or `delivery-<shipment_ref>.pdf` for a shipment).
 
 The command renders the document through the active PDF template and dispatches the `GENERATE_PDF` event, which produces the PDF with dompdf. It pushes a request with a session so the parser and the formatting helpers have a locale and a currency, so it works outside any HTTP request.
 
@@ -28,7 +29,7 @@ Render an invoice for order 1, in French:
 php Thelia pdf:render invoice --order=1 --locale=fr_FR --out=invoice.pdf
 ```
 
-Render a delivery slip, letting the file be named `delivery-<order_ref>.pdf`:
+Render a delivery slip with the default file name, `delivery-<order_ref>.pdf`:
 ```shell
 php Thelia pdf:render delivery --order=1
 ```

@@ -2,7 +2,7 @@
 title: Order product tax
 ---
 
-Order product tax loop displays taxes available.  
+The order product tax loop displays the taxes of an order line.  
 `{loop type="order_product_tax" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments {#order-arguments}
@@ -19,7 +19,7 @@ Plus the [global arguments](./global_arguments)
 |:--------------|:------------------------------|
 | $AMOUNT       | Tax amount                    |
 | $DESCRIPTION  | Tax description               |
-| $ID           | Tax id                        |
+| $ID           | Id of the tax of this order line |
 | $PROMO_AMOUNT | Tax amount of the promo price |
 | $TITLE        | Tax title                     |
 
