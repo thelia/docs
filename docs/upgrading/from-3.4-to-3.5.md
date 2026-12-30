@@ -27,6 +27,8 @@ Run `php Thelia module:refresh`. Without it, a screen of a module that gained a 
 - **Credit notes issued before the update.** On a discounted order, a credit note issued before CreditNote 5.1.1 keeps its amounts when printed again, and its VAT differs from the one of the sales journal. Check with your accountant.
 - **Sales journal.** A new export of a period can differ from the one you already sent to your accountant, on credit notes with untaxed fees or a fixed tax.
 - **Passwords.** A new customer password needs 12 characters, a lowercase letter, an uppercase letter, a digit and a special character. Existing passwords still sign in.
+- **Search log.** The searches of the shop are kept for 90 days, without the customer. Set `search_log_enabled` to 0 to turn the log off.
+- **Return requests.** 3.5 can expire the requests nobody answered. An updated shop keeps them open, and you set a delay in the return settings screen if you want them to expire.
 - **E-mails.** With `MAILER_DSN=null://null`, the test sends of the back office are now refused.
 
 ## New rights
@@ -46,7 +48,7 @@ A worker on `scheduler_thelia` needs nothing. A crontab adds:
 50 3 * * * php /path/to/shop/Thelia quote:expire
 ```
 
-Run the first two with `--dry-run` before you turn them on: old unpaid orders and unanswered returns are due at once.
+The first two do nothing until you save a schedule or a delay in their settings. Run them with `--dry-run` right after, because old unpaid orders and unanswered returns are due at once.
 
 ## Payment modules
 

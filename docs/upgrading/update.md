@@ -29,6 +29,24 @@ relies on, and a module or a template you depend on may need its own bump in
 
 If the shop runs background workers, stop them before you start and restart them at the end, as described in [Deploying](../getting-started/background-workers.md#deploying).
 
+Close the shop to visitors before you run Composer, because the new code answers 500 on the old
+database until the script of [step 2](#2-update-the-database) has run. Thelia has no maintenance
+switch, so this is done in the web server. With Nginx, `return 503;` in the `server` block is
+enough.
+
+### Staying on your current series
+
+A project created from `thelia/thelia-project` accepts every later 3.x release. A plain
+`composer update` therefore moves a 3.4 shop to 3.5 as soon as 3.5 is out. To receive only the
+fixes of your series, pin the core in the `require` section of your `composer.json`, here on 3.4:
+
+```json
+"thelia/core": "~3.4.0"
+```
+
+The setup scripts and the themes follow the core. Pinning `thelia/thelia-skeleton` is not enough,
+because the skeleton accepts any later 3.x core. Remove the pin the day you want the next minor.
+
 ## 1. Update the code
 
 A project installed with `composer create-project thelia/thelia-project` depends on
@@ -39,11 +57,12 @@ the whole set:
 composer update thelia/thelia-skeleton --with-all-dependencies
 ```
 
-To move the packages one by one instead, name them explicitly. `thelia/core`, `thelia/setup`
-and `thelia/config` are the core, and the themes follow it:
+To move the Thelia packages alone, name them. `thelia/core`, `thelia/setup` and `thelia/config`
+are the core, and the themes follow it. Keep the skeleton in the list, because it decides which
+theme versions go with the core:
 
 ```bash
-composer update thelia/core thelia/setup thelia/config thelia/flexy \
+composer update thelia/thelia-skeleton thelia/core thelia/setup thelia/config thelia/flexy \
   thelia/backoffice-default-twig-template thelia/email-default-template \
   thelia/pdf-default-template --with-all-dependencies
 ```
@@ -153,6 +172,16 @@ php Thelia module:refresh
 
 Then rebuild the cache as in [step 3](#3-rebuild-the-cache), workers stopped.
 
+## Going back
+
+No script takes a database back to an earlier release. Keep the dump you took before the update
+together with the `composer.lock` it goes with, and restore both. What the shop recorded since
+the update is lost with the dump, so check the shop before you open it again.
+
+Do not put the previous code back on an updated database. From 3.5, once `thelia:secrets:encrypt`
+has run, that code can no longer read the secrets, and the administrators who sign in with two
+factors are locked out.
+
 ## Notes for each version
 
 Each release can ask for something the generic procedure above does not cover: a setting to
@@ -163,6 +192,7 @@ cross, in order:
 - [Updating from 3.1 to 3.2](./from-3.1-to-3.2.md), patch releases 3.2.1 to 3.2.5 included.
 - [Updating from 3.2 to 3.3](./from-3.2-to-3.3.md): the background jobs, the AI layer, behaviour changes and constructor changes for modules.
 - [Updating from 3.3 to 3.4](./from-3.3-to-3.4.md): a long database script, new rights to grant, scheduled tasks, new settings and the prices that change.
+- [Updating from 3.4 to 3.5](./from-3.4-to-3.5.md): the four themes to move with the core, an encryption key, new rights to grant and scheduled tasks.
 
 ## Recommendations
 
