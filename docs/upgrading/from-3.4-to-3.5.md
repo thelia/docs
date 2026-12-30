@@ -9,6 +9,7 @@ This page lists what is specific to the move from 3.4 to 3.5, in the order you d
 
 ## Before the update
 
+- **PHP.** 3.5 runs on PHP 8.3, 8.4 and 8.5, and 8.5 is recommended. With DDEV 1.25.0 or later, run `ddev config --php-version=8.5`, then `ddev restart`. On a server with PHP-FPM, install the extensions for 8.5 and change the socket path in the web server configuration, for instance `php8.5-fpm.sock`. Cron jobs and workers must run the same PHP.
 - **Encryption key.** Generate a key with `openssl rand -base64 32` and declare it as `THELIA_ENCRYPTION_KEY`, in the environment of the server or in `.env.local`. Without it the shop runs, but saving a secret such as the SMTP password fails and no customer can store a payment method. See [The encryption key](../security/data-at-rest.md#the-encryption-key).
 - **Themes.** Update the four themes with the core, in the same `composer update`. The back-office theme moves to 2.0, because the product sheet of the 1.4 theme fails on a 3.5 core. A project that names `thelia/backoffice-default-twig-template` in its own `composer.json` changes the constraint to `^2.0`.
 - **Payment modules.** Update Cheque, WireTransfer, StripePayment, PayPal and PayzenEmbedded with the core. With Stripe Checkout, add the webhook events `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed` in the Stripe dashboard. Without the first one, a bank debit order stays unpaid.

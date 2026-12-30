@@ -92,7 +92,7 @@ The sections build on each other, from installation to reference:
 
 ## Requirements
 
-- PHP 8.3, 8.4 or 8.5 (8.4 or 8.5 recommended) with extensions: PDO_MySQL, openssl, intl, gd, curl, dom, fileinfo, mbstring, zip
+- PHP 8.3, 8.4 or 8.5 (8.5 recommended) with extensions: PDO_MySQL, openssl, intl, gd, curl, dom, fileinfo, mbstring, zip
 - MariaDB 10.11 or later (recommended), or MySQL 8.x
 - Composer 2+
 
