@@ -95,7 +95,7 @@ only when the module starts using something a later release added.
 ## PHP versions
 
 Thelia 3.5 runs on PHP 8.3, 8.4 and 8.5. It is the last minor version that supports PHP 8.3, and the
-next one will require PHP 8.4 or later.
+next one will require PHP 8.4 or later. PHP 8.5 is the recommended version.
 
 ## Reading the release notes
 

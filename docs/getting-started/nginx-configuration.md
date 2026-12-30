@@ -37,7 +37,7 @@ server {
     # PHP configuration
     location ~ ^/index\.php(/|$) {
         # PHP-FPM Config (Socket or Network)
-        fastcgi_pass unix:/var/run/php/php8.4-fpm.sock;
+        fastcgi_pass unix:/var/run/php/php8.5-fpm.sock;
         # fastcgi_pass 127.0.0.1:9000;
         fastcgi_split_path_info ^(.+\.php)(/.*)$;
         include fastcgi_params;

@@ -10,7 +10,7 @@ sidebar_position: 2
 ## Prerequisites
 
 1. **Docker Desktop** (Mac/Windows) or **Docker Engine** (Linux)
-2. **DDEV** ([Installation Guide](https://ddev.readthedocs.io/en/stable/users/install/))
+2. **DDEV** 1.25.0 or later, for PHP 8.5 ([Installation Guide](https://ddev.readthedocs.io/en/stable/users/install/))
 3. A **GitHub token** for Composer, see below
 
 ### A GitHub token for Composer
@@ -41,7 +41,7 @@ neither PHP nor Composer:
 mkdir my-shop
 cd my-shop
 
-ddev config --project-type=symfony --docroot=public
+ddev config --project-type=symfony --docroot=public --php-version=8.5
 ddev start
 ddev composer config --global github-oauth.github.com <your-token>
 ddev composer create-project thelia/thelia-project
@@ -63,7 +63,8 @@ ddev exec php Thelia admin:create
 
 ### Contributing to Thelia
 
-Clone the repository instead, which already ships a `.ddev/` configuration:
+Clone the repository instead, which already ships a `.ddev/` configuration. It runs PHP 8.3, the
+oldest version Thelia supports, so keep it for your contributions:
 
 ```bash
 # Clone Thelia 3

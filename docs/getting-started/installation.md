@@ -17,12 +17,12 @@ For local development, use **[DDEV](./ddev)**. It gives a faster and more consis
 
 ```bash
 php -v
-# PHP 8.4.x (cli) ...
+# PHP 8.5.x (cli) ...
 ```
 
 Thelia 3.5 supports PHP 8.3, 8.4 and 8.5, and all three are covered by the test matrix. It is the
-last minor version that supports PHP 8.3, so use 8.4 or 8.5 for a new shop. The next one will
-require PHP 8.4 or later.
+last minor version that supports PHP 8.3, and the next one will require PHP 8.4 or later. Use
+PHP 8.5 for a new shop.
 
 **Required extensions:**
 

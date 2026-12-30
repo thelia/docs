@@ -11,7 +11,7 @@ Install Thelia 3 and get your store running.
 
 | Requirement | Supported |
 | --- | --- |
-| PHP | 8.3, 8.4 or 8.5 (8.4 or 8.5 recommended) |
+| PHP | 8.3, 8.4 or 8.5 (8.5 recommended) |
 | Database | MariaDB 10.11 or later (recommended), or MySQL 8.x |
 
 PHP extensions: PDO_MySQL, openssl, intl, gd, curl, dom, fileinfo, mbstring, zip. You also need Composer 2+ and a GitHub token for Composer, described in the next section.
