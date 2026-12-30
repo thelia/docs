@@ -17,20 +17,16 @@ GET /api/front/products?visible=true&brand.id=5&order[position]=asc&page=2&items
 
 ## Available filters
 
+Each query parameter a resource accepts is declared on its class with API Platform's `#[QueryParameter]`, which names the parameter, the filter and the property it reads. The core resources declare their filters this way since 3.5. API Platform 4.4 deprecates `#[ApiFilter]`, which keeps working for the modules that still use it.
+
 ### SearchFilter
 
 Exact and partial matching on text fields.
 
 ```php
-#[ApiFilter(
-    filterClass: SearchFilter::class,
-    properties: [
-        'ref',                              // Exact match
-        'title' => 'word_start',            // Starts with (word boundary)
-        'productCategories.category.id',    // Related entity ID
-        'brand.id',                         // Related entity ID
-    ],
-)]
+#[QueryParameter(key: 'ref', filter: SearchFilter::class, property: 'ref')]
+#[QueryParameter(key: 'title', filter: SearchFilter::class, property: 'title', filterContext: 'word_start')]
+#[QueryParameter(key: 'brand.id', filter: SearchFilter::class, property: 'brand.id')]
 ```
 
 **Usage:**
@@ -62,17 +58,8 @@ GET /api/front/products?productCategories.category.id=10
 Filter on boolean fields.
 
 ```php
-#[ApiFilter(
-    filterClass: BooleanFilter::class,
-    properties: [
-        'visible',
-        'virtual',
-        'productCategories.defaultCategory',
-        'productSaleElements.isDefault',
-        'productSaleElements.promo',
-        'productSaleElements.newness',
-    ],
-)]
+#[QueryParameter(key: 'visible', filter: BooleanFilter::class, property: 'visible')]
+#[QueryParameter(key: 'virtual', filter: BooleanFilter::class, property: 'virtual')]
 ```
 
 **Usage:**
@@ -87,21 +74,16 @@ GET /api/front/products?productSaleElements.promo=true
 GET /api/front/products?productSaleElements.newness=true
 ```
 
+`productSaleElements.promo` is applied by `PromotionFilter`, not by `BooleanFilter`.
+
 ### OrderFilter
 
 Sort results by field.
 
 ```php
-#[ApiFilter(
-    filterClass: OrderFilter::class,
-    properties: [
-        'ref',
-        'position',
-        'createdAt',
-        'productCategories.position',
-        'productCategories.createdAt',
-    ],
-)]
+#[QueryParameter(key: 'order[ref]', filter: OrderFilter::class, property: 'ref')]
+#[QueryParameter(key: 'order[position]', filter: OrderFilter::class, property: 'position')]
+#[QueryParameter(key: 'order[createdAt]', filter: OrderFilter::class, property: 'createdAt')]
 ```
 
 **Usage:**
@@ -115,7 +97,7 @@ GET /api/admin/products?order[createdAt]=desc
 GET /api/front/products?order[position]=asc&order[ref]=asc
 
 # Related field
-GET /api/front/products?order[productCategories.position]=asc
+GET /api/front/products?productCategories.category.id=10&order[productCategories.position]=asc
 
 # Products most recently added to a category first
 GET /api/front/products?productCategories.category.id=10&order[productCategories.createdAt]=desc
@@ -128,15 +110,8 @@ GET /api/front/products?productCategories.category.id=10&order[productCategories
 Filter by numeric ranges.
 
 ```php
-#[ApiFilter(
-    filterClass: RangeFilter::class,
-    properties: [
-        'productSaleElements.productPrices.price',
-        'productSaleElements.productPrices.promoPrice',
-        'productSaleElements.weight',
-        'productSaleElements.quantity',
-    ],
-)]
+#[QueryParameter(key: 'productSaleElements.weight[gte]', filter: RangeFilter::class, property: 'productSaleElements.weight')]
+#[QueryParameter(key: 'productSaleElements.weight[lte]', filter: RangeFilter::class, property: 'productSaleElements.weight')]
 ```
 
 **Usage:**
@@ -164,16 +139,11 @@ Filter on `TIMESTAMP` / date columns by range. The operators are `before`, `afte
 
 ```php
 // core/lib/Thelia/Api/Resource/Order.php
-#[ApiFilter(
-    filterClass: DateFilter::class,
-    properties: [
-        'createdAt' => DateFilter::INCLUDE_NULL_BEFORE_AND_AFTER,
-        'updatedAt' => DateFilter::INCLUDE_NULL_BEFORE_AND_AFTER,
-    ],
-)]
+#[QueryParameter(key: 'createdAt[before]', filter: DateFilter::class, property: 'createdAt', filterContext: 'include_null_before_and_after')]
+#[QueryParameter(key: 'createdAt[after]', filter: DateFilter::class, property: 'createdAt', filterContext: 'include_null_before_and_after')]
 ```
 
-The value mapped to each property is a *null-handling strategy*:
+The `filterContext` of a date parameter is a *null-handling strategy*, the lowercase form of one of these constants:
 
 | Strategy constant | Behavior on `NULL` values |
 |-------------------|---------------------------|
@@ -185,22 +155,24 @@ The value mapped to each property is a *null-handling strategy*:
 **Usage:**
 
 ```http
-# On or before a date (LESS_EQUAL)
+# On or before midnight on 31 January (LESS_EQUAL)
 GET /api/admin/orders?createdAt[before]=2026-01-31
 
-# On or after a date (GREATER_EQUAL)
+# From 1 January (GREATER_EQUAL)
 GET /api/admin/orders?createdAt[after]=2026-01-01
 
 # Strictly before / after (excludes the boundary)
 GET /api/admin/orders?createdAt[strictly_before]=2026-02-01
-GET /api/admin/orders?createdAt[strictly_after]=2025-12-31
+GET /api/admin/orders?createdAt[strictly_after]=2026-01-31T18:00:00
 
-# Between two dates (combine after + before)
-GET /api/admin/orders?createdAt[after]=2026-01-01&createdAt[before]=2026-01-31
+# The whole of January (combine after + strictly_before)
+GET /api/admin/orders?createdAt[after]=2026-01-01&createdAt[strictly_before]=2026-02-01
 ```
 
 :::note
 `before` and `after` are inclusive (`<=` / `>=`). Use `strictly_before` and `strictly_after` for exclusive comparisons (`<` / `>`).
+
+A date without a time is read as midnight, so `createdAt[before]=2026-01-31` leaves out the orders placed during 31 January.
 :::
 
 ### NotInFilter
@@ -208,37 +180,29 @@ GET /api/admin/orders?createdAt[after]=2026-01-01&createdAt[before]=2026-01-31
 Exclude specific values.
 
 ```php
-#[ApiFilter(
-    filterClass: NotInFilter::class,
-    properties: [
-        'id',
-        'ref',
-        'productCategories.category.id',
-    ],
-)]
+#[QueryParameter(key: 'not_in[id]', filter: NotInFilter::class, property: 'id')]
+#[QueryParameter(key: 'not_in[ref]', filter: NotInFilter::class, property: 'ref')]
 ```
 
 **Usage:**
 
 ```http
 # Exclude IDs
-GET /api/front/products?id[not_in]=1,2,3
+GET /api/front/products?not_in[id][]=1&not_in[id][]=2
 
 # Exclude categories
-GET /api/front/products?productCategories.category.id[not_in]=5,10
+GET /api/front/products?not_in[productCategories.category.id][]=5
 
-# Exclude refs
-GET /api/admin/products?ref[not_in]=HIDDEN-001,HIDDEN-002
+# Exclude refs, as a JSON array
+GET /api/admin/products?not_in[ref]=["HIDDEN-001","HIDDEN-002"]
 ```
 
 ### TheliaFilter
 
-Custom Thelia-specific filters (varies by resource).
+Custom Thelia-specific filters, which vary by resource.
 
 ```php
-#[ApiFilter(
-    filterClass: TheliaFilter::class,
-)]
+#[QueryParameter(key: 'tfilters', filter: TheliaFilter::class, openApi: false, hydra: false)]
 ```
 
 ### Custom filters
@@ -247,7 +211,7 @@ Custom Thelia-specific filters (varies by resource).
 
 `Thelia\Api\Bridge\Propel\Filter\CustomFilters\ProductFilter\ProductPriceOrderFilter`
 
-Sort products by untaxed price. The query parameter is `untaxed_price_order`, with `asc` or `desc` as accepted values.
+Sorts products on the untaxed price the visitor pays for the default combination, with the group price, promotions and price rules applied, in the currency being browsed. Products without a price come last. The query parameter is `untaxed_price_order`, with `asc` or `desc` as accepted values.
 
 ```http
 GET /api/front/products?untaxed_price_order=asc
@@ -258,7 +222,7 @@ GET /api/front/products?untaxed_price_order=desc
 
 `Thelia\Api\Bridge\Propel\Filter\CustomFilters\ProductFilter\DepthProductFilter`
 
-Filter by category depth.
+With `productCategories.category.id`, `depth` also lists the products of the subcategories down to that depth.
 
 ```http
 GET /api/front/products?depth=2&productCategories.category.id=5
@@ -283,7 +247,7 @@ GET /api/front/products?page=2&itemsPerPage=20
 
 A page never returns more than 100 items, whatever `itemsPerPage` asks for. `itemsPerPage=100000` returns 100, and `hydra:totalItems` still reports the real size of the collection, so a client walks the pages instead of asking for everything at once.
 
-Without a ceiling, a single anonymous call can make the shop load, hydrate and serialize a whole table into one response. A hundred is well above what the shipped themes ask for: thirty on the front, twenty-five in the back-office.
+Without a ceiling, a single anonymous call can make the shop load, hydrate and serialize a whole table into one response. A hundred is well above the thirty items the shipped themes ask for on the front and the twenty-five in the back-office.
 
 Change it for the whole API in your own configuration:
 
@@ -393,23 +357,15 @@ In Twig:
 ### On the resource class
 
 ```php
-use ApiPlatform\Metadata\ApiFilter;
-use Thelia\Api\Bridge\Propel\Filter\SearchFilter;
+use ApiPlatform\Metadata\QueryParameter;
 use Thelia\Api\Bridge\Propel\Filter\BooleanFilter;
 use Thelia\Api\Bridge\Propel\Filter\OrderFilter;
+use Thelia\Api\Bridge\Propel\Filter\SearchFilter;
 
-#[ApiFilter(
-    filterClass: SearchFilter::class,
-    properties: ['ref', 'title' => 'word_start'],
-)]
-#[ApiFilter(
-    filterClass: BooleanFilter::class,
-    properties: ['visible', 'active'],
-)]
-#[ApiFilter(
-    filterClass: OrderFilter::class,
-    properties: ['position', 'createdAt'],
-)]
+#[QueryParameter(key: 'ref', filter: SearchFilter::class, property: 'ref')]
+#[QueryParameter(key: 'title', filter: SearchFilter::class, property: 'title', filterContext: 'word_start')]
+#[QueryParameter(key: 'visible', filter: BooleanFilter::class, property: 'visible')]
+#[QueryParameter(key: 'order[position]', filter: OrderFilter::class, property: 'position')]
 class MyResource implements PropelResourceInterface
 {
     // ...
@@ -418,12 +374,13 @@ class MyResource implements PropelResourceInterface
 
 ### Per operation
 
+A parameter declared in the `parameters` of an operation applies to that operation only:
+
 ```php
 new GetCollection(
     uriTemplate: '/front/products',
-    filters: [
-        'api_platform.filter.search',
-        'api_platform.filter.boolean',
+    parameters: [
+        'visible' => new QueryParameter(filter: BooleanFilter::class, property: 'visible'),
     ],
 )
 ```
@@ -455,4 +412,4 @@ new GetCollection(
 - [Rate Limiting](./rate-limiting) - The caps on API use
 - [Endpoints Reference](./endpoints) - Complete API endpoints
 - [Resources](./resources) - Creating API resources
-- [DataAccess Service](/docs/front-office/data-access) - Using filters in templates
+- [DataAccess Service](../front-office/data-access.md) - Using filters in templates

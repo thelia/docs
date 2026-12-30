@@ -9,7 +9,7 @@ The Thelia 3 API uses JWT (JSON Web Token) authentication via the `lexik/jwt-aut
 
 The API layer relies on the standalone API Platform distribution rather than the full metapackage. The packages declared in `core/composer.json` are:
 
-- `api-platform/symfony` `^4.4.11` (standalone, not `api-platform/api-platform`)
+- `api-platform/symfony` `^4.4.13` (standalone, not `api-platform/api-platform`)
 - `lexik/jwt-authentication-bundle` `^3.0`
 - `nelmio/cors-bundle` `^2.2`
 
@@ -101,7 +101,7 @@ Content-Type: application/json
 }
 ```
 
-`code` is either the six-digit code of the authenticator app or one of the account's backup codes. It must be a JSON string: `"code": 123456` (a number) is read as no code, and would lose the leading zeros of a code like `012345` anyway. An account without a second factor ignores the field, and `/api/front/login` has no such field.
+`code` is either the six-digit code of the authenticator app or one of the account's backup codes. It must be a JSON string. A number such as `"code": 123456` is read as no code, and would lose the leading zeros of a code like `012345` anyway. An account without a second factor ignores the field, and `/api/front/login` has no such field.
 
 A missing, empty or wrong code gets exactly the answer of a wrong password, body included, so a caller cannot tell from the response whether the password was the part that failed:
 
@@ -114,7 +114,7 @@ HTTP/1.1 401 Unauthorized
 }
 ```
 
-The same `401` answers a code that was already used (a code is accepted once, so a second login in the same 30-second step needs the next code), and any code once ten wrong ones have been sent for the account within ten minutes. A failed code is a failed login for the [login attempt caps](./rate-limiting), which answer `429` when they are reached.
+The same `401` answers a code that was already used, and any code once ten wrong ones have been sent for the account within ten minutes. A code is accepted once, so a second login in the same 30-second step needs the next code. A failed code is a failed login for the [login attempt caps](./rate-limiting), which answer `429` when they are reached.
 
 On success the response is the usual `token`, `refresh_token` and `refresh_token_ttl`.
 
@@ -140,7 +140,7 @@ The administrator has to sign in to the back office and enable the second factor
 ## Refresh tokens
 
 A short-lived JWT keeps the damage of a leaked token small, but it forces the client to
-send the credentials again every hour. The refresh token solves that: it is issued
+send the credentials again every hour. The refresh token solves that. It is issued
 alongside the JWT at login, and exchanged for a fresh pair when the JWT expires.
 
 ### Refresh endpoints
@@ -176,9 +176,10 @@ the same shape as a login response:
   `/api/admin/token/refresh`, and a token issued on `/api/front/login` only on
   `/api/front/token/refresh`. Presenting one on the other endpoint returns `401`.
 - **Bound to the second factor.** For an administrator, the token carries the state of the second factor at the time it was issued. See [Refresh tokens and the second factor](#refresh-tokens-and-the-second-factor).
+- **Bound to the password.** A new password ends the refresh tokens issued before it, while an access token already issued stays valid until it expires. A refresh token is also refused when its login or e-mail address now belongs to another account. Refresh tokens issued before 3.4.7, or before 3.3.6 on the 3.3 line, are refused, so a client that still holds one logs in again.
 - **Stored in its own cache pool.** Refresh tokens live in `thelia.cache.security`, which
   nothing empties on a deployment or on a cache clear, so releasing a new version does not
-  sign the clients out. Eviction still invalidates a token and forces a new login: see
+  sign the clients out. Eviction still invalidates a token and forces a new login. See
   [Application cache](../getting-started/application-cache.md) for the backend and the
   eviction policy to use in production.
 
@@ -192,7 +193,7 @@ The lifetime is set by `JWT_REFRESH_TOKEN_TTL` (default `2592000`, i.e. 30 days)
 [JWT configuration](#jwt-configuration).
 
 :::tip
-Store the refresh token where the access token is not: it is the credential that survives.
+Store the refresh token where the access token is not, because it is the credential that survives.
 On a browser client, prefer a same-site cookie set by your own backend over
 `localStorage`.
 :::
@@ -207,14 +208,14 @@ GET /api/front/categories
 GET /api/front/brands
 ```
 
-These routes only expose publicly visible data (e.g., `visible=true` products).
+These routes leave out what is closed to the visitor, such as a product of a private sale or a category reserved to a customer group. Add `visible=true` to the request to list only what is online.
 
 ### Customer-authenticated routes
 
 Some front routes require customer authentication to return personalized data:
 
 ```http
-GET /api/front/carts/current
+GET /api/front/account/orders
 Authorization: Bearer {customer-jwt-token}
 ```
 
@@ -227,7 +228,7 @@ JWT keys are configured in your environment. The default configuration uses RSA 
 php Thelia lexik:jwt:generate-keypair
 ```
 
-Configure in `.env`:
+Set these in `.env.local`, which stays out of version control:
 
 ```bash
 JWT_SECRET_KEY=%kernel.project_dir%/config/jwt/private.pem
@@ -240,12 +241,12 @@ JWT_REFRESH_TOKEN_TTL=2592000
 ```
 
 :::note
-The bundle configuration (`config/packages/lexik_jwt_authentication.yaml`) maps these variables directly: `secret_key`, `public_key`, `pass_phrase` and `token_ttl: '%env(int:JWT_TOKEN_TTL)%'`. Tokens expire after `JWT_TOKEN_TTL` seconds (default `3600`, i.e. one hour). `JWT_REFRESH_TOKEN_TTL` is read by Thelia itself, not by the bundle, and drives the [refresh tokens](#refresh-tokens).
+The bundle configuration, `config/packages/lexik_jwt_authentication.yaml`, maps these variables directly to `secret_key`, `public_key`, `pass_phrase` and `token_ttl: '%env(int:JWT_TOKEN_TTL)%'`. Tokens expire after `JWT_TOKEN_TTL` seconds (default `3600`, i.e. one hour). `JWT_REFRESH_TOKEN_TTL` is read by Thelia itself, not by the bundle, and drives the [refresh tokens](#refresh-tokens).
 :::
 
 ## CORS configuration
 
-Thelia ships with `nelmio/cors-bundle` pre-configured in `config/packages/nelmio_cors.yaml`. The default configuration allows origins matching `CORS_ALLOW_ORIGIN` (set in `.env`):
+Thelia ships with `nelmio/cors-bundle` pre-configured in `config/packages/nelmio_cors.yaml`. The default configuration allows origins matching `CORS_ALLOW_ORIGIN` set in `.env`, where it allows `localhost` and `127.0.0.1`:
 
 ```yaml
 nelmio_cors:
@@ -290,12 +291,14 @@ Or for invalid/expired tokens:
 
 ```json
 {
-    "code": 403,
-    "message": "Access Denied"
+    "title": "An error occurred",
+    "detail": "You are not allowed to perform this action.",
+    "status": 403,
+    "type": "/errors/403"
 }
 ```
 
-The admin API answers `403` to anything that is not an administrator: a customer token, or no user at all. The listener `AdminApiPermissionListener` checks it itself, so the answer does not depend on the `ROLE_ADMIN` rule of the firewall. A firewall rule that a module edits, reorders or shadows no longer opens the admin API to a customer. With the shipped firewall a caller sees no change, since that rule still answers first.
+The admin API answers `403` to anything that is not an administrator, whether a customer token or no user at all. The listener `AdminApiPermissionListener` checks it itself, so the answer does not depend on the `ROLE_ADMIN` rule of the firewall. A firewall rule that a module edits, reorders or shadows no longer opens the admin API to a customer. With the shipped firewall a caller sees no change, since that rule still answers first, and a call without a token gets its `401`.
 
 ## Best practices
 
@@ -303,7 +306,7 @@ The admin API answers `403` to anything that is not an administrator: a customer
 2. Configure a token lifetime suited to your use case.
 3. Keep the JWT private keys out of version control and restrict access to them.
 4. Validate tokens on the server. Never trust client-side validation.
-5. Treat the refresh token as the credential that survives: store it apart from the access token, and discard it on logout.
+5. Treat the refresh token as the credential that survives. Store it apart from the access token, and discard it on logout.
 
 ## OpenAPI documentation
 

@@ -31,11 +31,12 @@ interface PropelResourceInterface
 First, create your Propel model in `Config/schema.xml`:
 
 ```xml
-<table name="my_project_item" namespace="MyProject\Model">
+<table name="product_review" namespace="MyModule\Model">
     <column name="id" primaryKey="true" required="true" type="INTEGER" autoIncrement="true"/>
-    <column name="code" type="VARCHAR" size="50" required="true"/>
-    <column name="price" type="DECIMAL" scale="2"/>
-    <column name="is_active" type="BOOLEAN" default="1"/>
+    <column name="product_id" type="INTEGER" required="true"/>
+    <column name="customer_id" type="INTEGER"/>
+    <column name="content" type="LONGVARCHAR" required="true"/>
+    <column name="rating" type="INTEGER" required="true"/>
     <column name="created_at" type="TIMESTAMP"/>
     <column name="updated_at" type="TIMESTAMP"/>
 
@@ -46,8 +47,8 @@ First, create your Propel model in `Config/schema.xml`:
 Generate the Propel models:
 
 ```bash
-php Thelia module:generate:model MyProject
-php Thelia module:generate:sql MyProject
+php Thelia module:generate:model MyModule
+php Thelia module:generate:sql MyModule
 ```
 
 ### 2. Create the Resource Class
@@ -105,20 +106,7 @@ class ProductReview implements PropelResourceInterface
         self::GROUP_ADMIN_READ,
         self::GROUP_FRONT_READ,
     ])]
-    public ?int $id = null;
-
-    #[Groups([
-        self::GROUP_ADMIN_READ,
-        self::GROUP_ADMIN_WRITE,
-        self::GROUP_FRONT_READ,
-    ])]
-    public int $productId;
-
-    #[Groups([
-        self::GROUP_ADMIN_READ,
-        self::GROUP_FRONT_READ,
-    ])]
-    public ?int $customerId = null;
+    protected ?int $id = null;
 
     #[Groups([
         self::GROUP_ADMIN_READ,
@@ -127,7 +115,13 @@ class ProductReview implements PropelResourceInterface
         self::GROUP_FRONT_WRITE,
     ])]
     #[NotBlank(groups: [self::GROUP_ADMIN_WRITE, self::GROUP_FRONT_WRITE])]
-    public string $content;
+    protected ?int $productId = null;
+
+    #[Groups([
+        self::GROUP_ADMIN_READ,
+        self::GROUP_FRONT_READ,
+    ])]
+    protected ?int $customerId = null;
 
     #[Groups([
         self::GROUP_ADMIN_READ,
@@ -135,10 +129,91 @@ class ProductReview implements PropelResourceInterface
         self::GROUP_FRONT_READ,
         self::GROUP_FRONT_WRITE,
     ])]
-    public int $rating;
+    #[NotBlank(groups: [self::GROUP_ADMIN_WRITE, self::GROUP_FRONT_WRITE])]
+    protected string $content = '';
+
+    #[Groups([
+        self::GROUP_ADMIN_READ,
+        self::GROUP_ADMIN_WRITE,
+        self::GROUP_FRONT_READ,
+        self::GROUP_FRONT_WRITE,
+    ])]
+    protected int $rating = 0;
 
     #[Groups([self::GROUP_ADMIN_READ, self::GROUP_FRONT_READ])]
-    public ?\DateTime $createdAt = null;
+    protected ?\DateTime $createdAt = null;
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function setId(?int $id): self
+    {
+        $this->id = $id;
+
+        return $this;
+    }
+
+    public function getProductId(): ?int
+    {
+        return $this->productId;
+    }
+
+    public function setProductId(?int $productId): self
+    {
+        $this->productId = $productId;
+
+        return $this;
+    }
+
+    public function getCustomerId(): ?int
+    {
+        return $this->customerId;
+    }
+
+    public function setCustomerId(?int $customerId): self
+    {
+        $this->customerId = $customerId;
+
+        return $this;
+    }
+
+    public function getContent(): string
+    {
+        return $this->content;
+    }
+
+    public function setContent(string $content): self
+    {
+        $this->content = $content;
+
+        return $this;
+    }
+
+    public function getRating(): int
+    {
+        return $this->rating;
+    }
+
+    public function setRating(int $rating): self
+    {
+        $this->rating = $rating;
+
+        return $this;
+    }
+
+    public function getCreatedAt(): ?\DateTime
+    {
+        return $this->createdAt;
+    }
+
+    public function setCreatedAt(?\DateTime $createdAt): self
+    {
+        $this->createdAt = $createdAt;
+
+        return $this;
+    }
 
     public static function getPropelRelatedTableMap(): ?TableMap
     {
@@ -146,6 +221,8 @@ class ProductReview implements PropelResourceInterface
     }
 }
 ```
+
+The bridge reads a property through its `get` or `is` method and fills it through its `set` method. A property without a setter is left empty.
 
 ### 3. PropelResourceTrait
 
@@ -164,6 +241,26 @@ class ProductReview implements PropelResourceInterface
     // ...
 }
 ```
+
+### 4. Declare the admin permission
+
+The admin API refuses an operation of a module to every administrator but the super administrator, until the resource is named in the `thelia.api.admin_resources` parameter with the permission it asks for. The module class adds its entries to the ones already there:
+
+```php
+use MyModule\Api\Resource\ProductReview;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Thelia\Core\Security\Resource\AdminResources;
+
+public static function loadConfiguration(ContainerBuilder $containerBuilder): void
+{
+    $containerBuilder->setParameter('thelia.api.admin_resources', [
+        ...$containerBuilder->getParameter('thelia.api.admin_resources'),
+        ProductReview::class => AdminResources::PRODUCT,
+    ]);
+}
+```
+
+Keep the entries already there, as above. The parameter is shared by every module, so a `->set()` in the configuration of a module erases what the others declared.
 
 ## Property attributes
 
@@ -336,7 +433,7 @@ Resources are auto-discovered from:
 - `core/lib/Thelia/Api/Resource/` (core resources)
 - `Api/Resource/` inside any **activated** module's directory
 
-Discovery is driven by the database: Thelia queries activated modules via `ModuleQuery::getActivated()`, resolves each module's base directory (whether in `local/modules/` or `vendor/`), and registers any `Api/Resource/` subdirectory found. Only activated modules are scanned, so placing a resource file in a deactivated module has no effect.
+Discovery is driven by the database. Thelia queries activated modules via `ModuleQuery::getActivated()`, resolves each module's base directory, whether in `local/modules/` or `vendor/`, and registers any `Api/Resource/` subdirectory found. Only activated modules are scanned, so placing a resource file in a deactivated module has no effect.
 
 No additional configuration is required beyond activating the module.
 
@@ -358,14 +455,13 @@ These are configured automatically for resources implementing `PropelResourceInt
 Add API Platform filters for searching and filtering:
 
 ```php
-use ApiPlatform\Metadata\ApiFilter;
+use ApiPlatform\Metadata\QueryParameter;
 use Thelia\Api\Bridge\Propel\Filter\SearchFilter;
-use Thelia\Api\Bridge\Propel\Filter\BooleanFilter;
 
 #[ApiResource(/* ... */)]
-#[ApiFilter(SearchFilter::class, properties: ['code' => 'partial'])]
-#[ApiFilter(BooleanFilter::class, properties: ['isActive'])]
-class MyProjectItem implements PropelResourceInterface
+#[QueryParameter(key: 'content', filter: SearchFilter::class, property: 'content', filterContext: 'partial')]
+#[QueryParameter(key: 'rating', filter: SearchFilter::class, property: 'rating')]
+class ProductReview implements PropelResourceInterface
 {
     // ...
 }
@@ -373,8 +469,8 @@ class MyProjectItem implements PropelResourceInterface
 
 Query examples:
 ```
-GET /api/admin/my_project_items?code=test
-GET /api/admin/my_project_items?isActive=true
+GET /api/admin/product_reviews?content=great
+GET /api/admin/product_reviews?rating=5
 ```
 
 ## Query extensions
@@ -387,7 +483,7 @@ A module can change what a collection reads by adding a Propel collection extens
 
 ### Result extensions
 
-An extension that implements `QueryResultCollectionExtensionInterface` can answer for the whole collection through `getResult()`. Not all of them run any more, with the last answer winning: they are asked in the order of `getDefaultPriority()`, and the first one that answers something other than `null` is served. Return `null` to leave the collection to the next one.
+An extension that implements `QueryResultCollectionExtensionInterface` can answer for the whole collection through `getResult()`. Before 3.4, all of them ran and the last answer won. Now they are asked in the order of `getDefaultPriority()`, and the first one that answers something other than `null` is served. Return `null` to leave the collection to the next one.
 
 The pagination extension has the priority `-100`, so it is asked last. An extension of a module at the default priority (0) is asked, and served, before it.
 
