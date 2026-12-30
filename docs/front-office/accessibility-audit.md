@@ -16,7 +16,7 @@ Audit of 30 October 2026, Flexy `main` at `1.4.x-dev`.
 | C | Conforming on every audited page | 23 |
 | NC | Not conforming on at least one audited page | 1 |
 | NA | Nothing on the audited pages the criterion applies to | 36 |
-| NT | Not tested yet: needs a manual check (screen reader, judgement on content) | 46 |
+| NT | Not tested yet, needs a manual check (screen reader, judgement on content) | 46 |
 
 24 of the 70 applicable criteria are decided, 23 of them conforming. This is not an RGAA
 conformance rate: that rate is computed once every applicable criterion is decided, and 46 are
@@ -27,7 +27,7 @@ still to check by hand.
 | Criterion | Status | Evidence |
 |---|---|---|
 | **1.1** Chaque image porteuse d’information a-t-elle une alternative textuelle ? | NT | axe `image-alt` passes on 6 pages with images. One SVG on /account/purchase-lists is exposed without a role or a name: to review. |
-| **1.2** Chaque image de décoration est-elle correctement ignorée par les technologies d’assistance ? | NT | The theme icons (`ux_icon`) are hidden with `aria-hidden`. No decorative `<img>` found; still to review by hand. |
+| **1.2** Chaque image de décoration est-elle correctement ignorée par les technologies d’assistance ? | NT | The theme icons (`ux_icon`) are hidden with `aria-hidden`. No decorative `<img>` found, still to review by hand. |
 | **1.3** Pour chaque image porteuse d’information ayant une alternative textuelle, cette alternative est-elle pertinente (hors cas particuliers) ? | NT | The relevance of an alternative needs a human. Product images take the product title. |
 | **1.4** Pour chaque image utilisée comme CAPTCHA ou comme image-test, ayant une alternative textuelle, cette alternative permet-elle d’identifier la nature et la fonction de l’image ? | NA | No CAPTCHA on the audited pages (the ReCaptcha module is out of scope). |
 | **1.5** Pour chaque image utilisée comme CAPTCHA, une solution d’accès alternatif au contenu ou à la fonction du CAPTCHA est-elle présente ? | NA | Same as 1.4. |
@@ -48,7 +48,7 @@ still to check by hand.
 | Criterion | Status | Evidence |
 |---|---|---|
 | **3.1** Dans chaque page web, l’information ne doit pas être donnée uniquement par la couleur. Cette règle est-elle respectée ? | NT | To review by hand: promotion and stock tags carry text as well as colour. |
-| **3.2** Dans chaque page web, le contraste entre la couleur du texte et la couleur de son arrière-plan est-il suffisamment élevé (hors cas particuliers) ? | NT | axe `color-contrast` passes (axe, 15 pages) since the fixes of this audit; axe could not decide on 4 pages where text sits over an image: to review. |
+| **3.2** Dans chaque page web, le contraste entre la couleur du texte et la couleur de son arrière-plan est-il suffisamment élevé (hors cas particuliers) ? | NT | axe `color-contrast` passes (axe, 15 pages) since the fixes of this audit. axe could not decide on 4 pages where text sits over an image: to review. |
 | **3.3** Dans chaque page web, les couleurs utilisées dans les composants d’interface ou les éléments graphiques porteurs d’informations sont-elles suffisamment contrastées (hors cas particuliers) ? | NC | The border of the text fields, selects and search box (`--color-medium`, #ffb698) is 1.69:1 on white, 3:1 required. The focus colour (`--color-focus`) reaches 3.39:1 on white, 3.16:1 on `--color-lightest`. |
 
 ## 4. Multimédia
@@ -106,7 +106,7 @@ still to check by hand.
 | **8.1** Chaque page web est-elle définie par un type de document ? | C | Every audited page starts with a doctype. |
 | **8.2** Pour chaque page web, le code source généré est-il valide selon le type de document spécifié ? | NT | The markup was not run through a validator. |
 | **8.3** Dans chaque page web, la langue par défaut est-elle présente ? | C | axe `html-has-lang` (axe, 15 pages). |
-| **8.4** Pour chaque page web ayant une langue par défaut, le code de langue est-il pertinent ? | C | axe `html-lang-valid` (axe, 15 pages); `lang` follows the shop language. |
+| **8.4** Pour chaque page web ayant une langue par défaut, le code de langue est-il pertinent ? | C | axe `html-lang-valid` (axe, 15 pages). `lang` follows the shop language. |
 | **8.5** Chaque page web a-t-elle un titre de page ? | C | axe `document-title` (axe, 15 pages). |
 | **8.6** Pour chaque page web ayant un titre de page, ce titre est-il pertinent ? | C | Titles read on the 15 pages: each names the page (Login, Sign up, Contact, the category, the product, My orders...). |
 | **8.7** Dans chaque page web, chaque changement de langue est-il indiqué dans le code source (hors cas particuliers) ? | NT | Language changes inside the content (merchant text) are not covered. |
@@ -118,7 +118,7 @@ still to check by hand.
 
 | Criterion | Status | Evidence |
 |---|---|---|
-| **9.1** Dans chaque page web, l’information est-elle structurée par l’utilisation appropriée de titres ? | C | Every audited page now has a level 1 heading (checked by the test), and the section titles of the home page, the product page and the content pages are headings. Fixed in this audit: the home page had no heading at all; sign-in, sign-up and contact started at h2; the filled cart and the order confirmation had none. |
+| **9.1** Dans chaque page web, l’information est-elle structurée par l’utilisation appropriée de titres ? | C | Every audited page now has a level 1 heading (checked by the test), and the section titles of the home page, the product page and the content pages are headings. Fixed in this audit: the home page had no heading at all; sign-in, sign-up and contact started at h2, and the filled cart and the order confirmation had none. |
 | **9.2** Dans chaque page web, la structure du document est-elle cohérente (hors cas particuliers) ? | C | Every page has `header`, `main` and `footer` (base.html.twig). axe `bypass` passes. |
 | **9.3** Dans chaque page web, chaque liste est-elle correctement structurée ? | C | axe `list` and `listitem` (axe, 15 pages). |
 | **9.4** Dans chaque page web, chaque citation est-elle correctement indiquée ? | NA | No quotation on the audited pages. |

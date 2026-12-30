@@ -13,7 +13,7 @@ For the underlying form component, see [symfony.com/doc/current/forms.html](http
 
 ## How Thelia forms are resolved
 
-Thelia ships ready-made forms (login, registration, address, cart, contact, coupon, etc.). You do not rebuild them: you ask the form service for one by name and get a fully configured `Symfony\Component\Form\Form` back.
+Thelia ships ready-made forms for login, registration, addresses, the cart, contact, coupons and more. Instead of rebuilding them, you ask the form service for one by name and get a fully configured `Symfony\Component\Form\Form` back.
 
 ```php
 // core/lib/Thelia/Core/Form/FormServiceInterface.php
@@ -27,10 +27,10 @@ interface FormServiceInterface
 }
 ```
 
-- `$name` is a Thelia form name (a service-name string, see the table below).
+- `$name` is a Thelia form name. It is a service-name string, listed in the table below.
 - `$data` is the optional default data array used to pre-fill the form.
 
-Inject the interface (not a concrete implementation) into your component or controller:
+Inject the interface into your component or controller, never a concrete implementation:
 
 ```php
 use Thelia\Core\Form\FormServiceInterface;
@@ -86,7 +86,7 @@ class Update
 
 Three pieces make this a form component:
 
-- `#[AsLiveComponent]` registers it. It carries no argument: the component is named after its class path (`Forms:Customer:Update`) and its template is the `Update.html.twig` sitting next to it.
+- `#[AsLiveComponent]` registers it. It carries no argument, because the component is named after its class path (`Forms:Customer:Update`) and its template is the `Update.html.twig` sitting next to it.
 - `ComponentWithFormTrait` wires the Symfony form lifecycle (rendering, hydration, submission) and requires you to implement `instantiateForm()`.
 - `DefaultActionTrait` provides the default re-render action triggered by LiveProp changes.
 
@@ -100,7 +100,7 @@ A form component needs no base class. Inject the exact services you need, as abo
 
 ## Handling submission with a LiveAction
 
-Add a `#[LiveAction]` method that calls `submitForm()` then checks validity. The `Forms:PromoCode:Base` component shows the pattern:
+Add a `#[LiveAction]` method that calls `submitForm()`, then uses the data. The `Forms:PromoCode:Base` component shows the pattern:
 
 ```php
 // templates/frontOffice/flexy/components/Forms/PromoCode/Base.php
@@ -112,10 +112,16 @@ use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\ComponentWithFormTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
+use Thelia\Condition\Exception\InvalidConditionException;
+use Thelia\Condition\Exception\UnmatchableConditionException;
 use Thelia\Core\Event\Coupon\CouponConsumeEvent;
 use Thelia\Core\Event\TheliaEvents;
 use Thelia\Core\Form\FormServiceInterface;
 use Thelia\Domain\Cart\CartFacade;
+use Thelia\Domain\Promotion\Coupon\Exception\CouponExpiredException;
+use Thelia\Domain\Promotion\Coupon\Exception\CouponNotReleaseException;
+use Thelia\Domain\Promotion\Coupon\Exception\CouponNoUsageLeftException;
+use Thelia\Domain\Promotion\Coupon\Exception\InactiveCouponException;
 use Thelia\Form\CouponCode;
 
 #[AsLiveComponent]
@@ -142,29 +148,30 @@ class Base
         $this->submitForm();
 
         $couponCode = $this->getForm()->get('coupon-code')->getData();
-        $this->eventDispatcher->dispatch(
-            new CouponConsumeEvent($couponCode),
-            TheliaEvents::COUPON_CONSUME,
-        );
+
+        try {
+            $this->eventDispatcher->dispatch(
+                new CouponConsumeEvent($couponCode),
+                TheliaEvents::COUPON_CONSUME,
+            );
+        } catch (InactiveCouponException|CouponExpiredException|CouponNotReleaseException|CouponNoUsageLeftException|UnmatchableConditionException|InvalidConditionException) {
+            return; // a real component shows a message here
+        }
 
         $this->cartFacade->recalculatePostage($this->cartFacade->getOrCreateFromSession());
     }
 }
 ```
 
-The flow follows Thelia's event-driven model: the component never persists data itself. It dispatches an event (`CouponConsumeEvent`) and an Action listener does the work.
+The flow follows Thelia's event-driven model, where the component never persists data itself. It dispatches an event (`CouponConsumeEvent`) and an Action listener does the work. The form only checks that the code exists, so a code that cannot be used throws from the listener, and the component has to catch it.
 
-To guard against invalid input, check `getForm()->isValid()` after `submitForm()`:
+`submitForm()` also validates the form. When a field is invalid it throws an `UnprocessableEntityHttpException`, which stops the action and renders the component again with its errors, so the code after the call only ever sees valid data:
 
 ```php
 #[LiveAction]
 public function save(): void
 {
-    $this->submitForm();
-
-    if (!$this->getForm()->isValid()) {
-        return; // Validation errors are rendered automatically by the form theme
-    }
+    $this->submitForm(); // stops here when the form is invalid
 
     // Dispatch your event with the valid data
 }
@@ -191,7 +198,7 @@ public function save(): void
 
 ## Available Thelia form names
 
-`Thelia\Form\Definition\FrontForm` lists the core front-office forms. The constant values are **service-name strings** (for example `FrontForm::CART_ADD` resolves to `'thelia.cart.add'`); pass the constant, not the literal, to `getFormByName()`.
+`Thelia\Form\Definition\FrontForm` lists the core front-office forms. The constant values are **service-name strings**. For example, `FrontForm::CART_ADD` resolves to `'thelia.cart.add'`. Pass the constant, not the literal, to `getFormByName()`.
 
 | Constant | Value | Purpose |
 |----------|-------|---------|
@@ -200,6 +207,7 @@ public function save(): void
 | `FrontForm::CUSTOMER_PROFILE_UPDATE` | `thelia.front.customer.profile.update` | Profile update |
 | `FrontForm::CUSTOMER_PASSWORD_UPDATE` | `thelia.front.customer.password.update` | Password change |
 | `FrontForm::CUSTOMER_LOST_PASSWORD` | `thelia.front.customer.lostpassword` | Password reset request |
+| `FrontForm::CUSTOMER_RESET_PASSWORD` | `thelia.front.customer.resetpassword` | Choice of a new password |
 | `FrontForm::ADDRESS_CREATE` | `thelia.front.address.create` | Create address |
 | `FrontForm::ADDRESS_UPDATE` | `thelia.front.address.update` | Update address |
 | `FrontForm::CART_ADD` | `thelia.cart.add` | Add to cart |
@@ -208,6 +216,7 @@ public function save(): void
 | `FrontForm::ORDER_PAYMENT` | `thelia.order.payment` | Choose payment |
 | `FrontForm::CONTACT` | `thelia.front.contact` | Contact form |
 | `FrontForm::NEWSLETTER` | `thelia.front.newsletter` | Newsletter subscription |
+| `FrontForm::NEWSLETTER_UNSUBSCRIBE` | `thelia.front.newsletter.unsubscribe` | Newsletter unsubscription |
 
 ### Pre-filling a form
 
@@ -228,24 +237,19 @@ protected function instantiateForm(): FormInterface
 
 ## Real-time validation
 
-LiveComponents can validate fields as the user types, using `data-model` bindings:
+`ComponentWithFormTrait` puts `data-model="on(change)|*"` on the form that `form_start()` renders, so each field is sent and validated when it changes. No attribute is needed on the fields. To change the timing, override `getDataModelValue()`. `Forms:PromoCode:Base` does it to send nothing before the button is pressed:
 
-```twig
-{# Validate on change #}
-{{ form_widget(form.email, {
-    attr: {'data-model': 'on(change)|email'}
-}) }}
-
-{# Debounced validation #}
-{{ form_widget(form.username, {
-    attr: {'data-model': 'debounce(500)|username'}
-}) }}
+```php
+private function getDataModelValue(): ?string
+{
+    return 'norender|*';
+}
 ```
 
 ## Flexy form theme
 
 Flexy ships its form theme at `@FlexyForm/flexy_form_theme.html.twig`. It is **not** registered as a
-global `twig.form_themes` entry: a global theme would also restyle the back-office forms. Instead the
+global `twig.form_themes` entry, because a global theme would also restyle the back-office forms. Instead the
 bundle exposes the list as a Twig global, and every template that renders a form opts in:
 
 ```twig
@@ -313,7 +317,7 @@ protected function instantiateForm(): FormInterface
 
 - **Use a named Thelia form** (`FrontForm::*` or a theme form constant) over a hand-built one.
 - **Inject `FormServiceInterface`** rather than a concrete service or the container.
-- **Validate server-side**: call `submitForm()`, then check `getForm()->isValid()` before acting.
+- **Validate server-side**: call `submitForm()` before acting, since it stops the action when the form is invalid.
 - **Never persist in the component**: dispatch a Thelia event and let the Action listener save.
 
 ## Learn more
