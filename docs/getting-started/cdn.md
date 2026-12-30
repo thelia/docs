@@ -49,8 +49,9 @@ must reach PHP, as the [nginx page](./nginx-configuration.md) configures it.
 ### 2. The shop URL and its trusted host
 
 Absolute URLs (images, sitemap, guest order link) are built from the `Host` header of the
-request. Without a trusted host list, a forged `Host` ends up in the links, and
-`/sitemap.xml?flush=1` sent with it rewrites the cached sitemap for every visitor.
+request. Without a trusted host list, a forged `Host` ends up in the links. The sitemap is cached, so a
+request with a forged `Host` that arrives when the cache is empty or has expired can put it in the
+links every visitor gets.
 
 ```bash
 php Thelia thelia:config set url_site "https://shop.example.com"
