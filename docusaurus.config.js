@@ -64,9 +64,8 @@ module.exports = {
           items: [
             { label: 'Discord', href: 'https://discord.gg/YgwpYEE3y3' },
             { label: 'Stack Overflow', href: 'https://stackoverflow.com/questions/tagged/thelia' },
-            { label: 'Forum', href: 'https://forum.thelia.net/' },
             { label: 'Academy', href: 'https://academy.thelia.net/en/' },
-            { label: 'Twitter', href: 'https://twitter.com/theliaecommerce' },
+            { label: 'X', href: 'https://x.com/theliaecommerce' },
           ],
         },
         {
