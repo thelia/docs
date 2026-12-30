@@ -2,7 +2,7 @@
 title: Feature availability
 ---
 
-Feature availability loop lists feature availabilities.  
+The feature availability loop lists feature availabilities.  
 `{loop type="feature_availability" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments {#feature-arguments}
@@ -22,7 +22,7 @@ Plus the [global arguments](./global_arguments)
 |:---------------|:------------------------------------------------|
 | $CHAPO         | the feature availability chapo                  |
 | $DESCRIPTION   | the feature availability description            |
-| $FEATURE_ID    | The ID ot the related feature                   |
+| $FEATURE_ID    | The ID of the related feature                   |
 | $ID            | the feature availability id                     |
 | $IS_TRANSLATED | check if the feature availability is translated |
 | $LOCALE        | The locale used for this research               |
@@ -36,8 +36,8 @@ Plus the [global outputs](./global_outputs)
 
 [Arguments](#feature-arguments)
 
-| Ascending value | Descending value              | Sorted fields |
-|-----------------|-------------------------------|:--------------|
-| alpha           | alpha-reverse , alpha_reverse | title         |
-| id              | id_reverse                    | id            |
-| manual          | manual_reverse                | position      |
+| Ascending value | Descending value             | Sorted fields |
+|-----------------|------------------------------|:--------------|
+| alpha           | alpha-reverse, alpha_reverse | title         |
+| id              | id_reverse                   | id            |
+| manual          | manual_reverse               | position      |

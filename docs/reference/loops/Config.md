@@ -2,19 +2,19 @@
 title: Config
 ---
 
-Config loop, to access configuration variables  
+The config loop gives access to the configuration variables.  
 `{loop type="config" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments {#conf-arguments}
 
-| Argument      | Description                                                           | Default | Example                      |
-| ------------- |:----------------------------------------------------------------------| :-----: | :----------------------------|
-| exclude       | A single or a list of config ids.                                     |         | exclude="2", exclude="1,4,7" |
-| hidden        | A boolean value.                                                      |         | hidden="no"                  |
-| id            | A single of config id.                                                |         | id="2"                       |
-| order         | A list of values <br/> [Expected values](#conf-order-possible-values) | name    | order="id_reverse"           |
-| secured       | A boolean value.                                                      |         |  secured="no"                |
-| variable      | Name of a variable config                                             |         |  variable="rewriting_enable" |
+| Argument | Description                                                           | Default | Example                      |
+|----------|:----------------------------------------------------------------------|:-------:|:-----------------------------|
+| exclude  | A single or a list of config ids.                                     |         | exclude="2", exclude="1,4,7" |
+| hidden   | A boolean value, or `*`. Without it, hidden variables are left out.   |         | hidden="no"                  |
+| id       | A single config id.                                                   |         | id="2"                       |
+| order    | A list of values <br/> [Expected values](#conf-order-possible-values) | name    | order="id_reverse"           |
+| secured  | A boolean value.                                                      |         | secured="no"                 |
+| variable | The name of a configuration variable.                                 |         | variable="rewriting_enable"  |
 
 Plus the [global arguments](./global_arguments)
 

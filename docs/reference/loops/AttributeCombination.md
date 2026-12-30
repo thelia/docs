@@ -2,15 +2,15 @@
 title: Attribute combination
 ---
 
-Attribute combination loop lists attribute combinations.  
+The attribute combination loop lists attribute combinations.  
 `{loop type="attribute_combination" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments {#pse-arguments}
 
-| Argument                 | Description                                                                | Default | Example               |
-| ------------------------ |:---------------------------------------------------------------------------| :-----: | :---------------------|
-| order                    | A list of values <br/> [Expected values](#accessory-order-possible-values) | alpha   | order="alpha_reverse" |
-| product_sale_elements \* | A single product sale elements id.                                         |         |  product="2"          |
+| Argument                 | Description                                                                            | Default | Example                   |
+|--------------------------|:---------------------------------------------------------------------------------------|:-------:|:--------------------------|
+| order                    | A list of values <br/> [Expected values](#attribute-combination-order-possible-values) | alpha   | order="alpha_reverse"     |
+| product_sale_elements \* | A single product sale elements id.                                                     |         | product_sale_elements="2" |
 
 ## Outputs
 
@@ -30,7 +30,7 @@ Attribute combination loop lists attribute combinations.
 
 ## Examples
 
-I want to display all products sale elements for current product and show all the attribute combinations which matched it.
+I want to display all the product sale elements of the current product and all their attribute combinations.
 
 ```smarty
 <ul>
@@ -54,11 +54,11 @@ I want to display all products sale elements for current product and show all th
 </ul>
 ```
 
-## Order possible values {#accessory-order-possible-values}
+## Order possible values {#attribute-combination-order-possible-values}
 
 [Arguments](#pse-arguments)
 
-| Ascending value                  | Descending value  | Sorted fields     |
-|----------------------------------|-------------------|:------------------|
-| alpha                            | alpha_reverse     | title             |
-| manual                           | manual_reverse    | order by position |
+| Ascending value | Descending value | Sorted fields                              |
+|-----------------|------------------|:-------------------------------------------|
+| alpha           | alpha_reverse    | title                                      |
+| manual          | manual_reverse   | attribute position in the product template |

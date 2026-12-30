@@ -2,14 +2,14 @@
 title: Payment
 ---
 
-payment loop displays payment modules information.  
+The payment loop lists the payment modules available for the current cart and customer. It returns nothing without a cart.  
 `{loop type="payment" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments {#payment-arguments}
 
-| Argument                                                   | Description        | Default | Example         |
-|------------------------------------------------------------|:-------------------|:-------:|:----------------|
-| all [base specific module arguments](./BaseSpecificModule) |                    |         |                 |
+| Argument                                                   | Description | Default | Example |
+|------------------------------------------------------------|:------------|:-------:|:--------|
+| all [base specific module](./BaseSpecificModule) arguments |             |         |         |
 
 Plus the [global arguments](./global_arguments)
 

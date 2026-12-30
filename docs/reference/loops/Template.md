@@ -2,7 +2,7 @@
 title: Template
 ---
 
-Template loop, to get available back-office or front-office templates.  
+The template loop lists the available back-office, front-office, email and PDF templates.  
 `{loop type="template" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments {#template-arguments}

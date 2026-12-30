@@ -2,7 +2,7 @@
 title: Order coupon
 ---
 
-Retrieve order coupons information for a given order  
+The order coupon loop retrieves the coupons of a given order.  
 `{loop type="order_coupon" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments {#order-arguments}
@@ -29,7 +29,7 @@ Plus the [global arguments](./global_arguments)
 | $IS_CUMULATIVE                    | true if the coupon is cumulative                                                                              |
 | $IS_REMOVING_POSTAGE              | true if the coupon provides free shipping                                                                     |
 | $IS_USAGE_CANCELED                | true if the usage of this coupon was canceled (probably when the related order was canceled), false otherwise |
-| $PER_CUSTOMER_USAGE_COUNT         | Get the [per_customer_usage_count] column value.                                                              |
+| $PER_CUSTOMER_USAGE_COUNT         | true if the maximum number of uses of the coupon is counted per customer                                      |
 | $SHORT_DESCRIPTION                | the coupon short description                                                                                  |
 | $TITLE                            | the coupon title                                                                                              |
 

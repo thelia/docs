@@ -2,7 +2,7 @@
 title: Associated content
 ---
 
-Associated content loop lists associated contents of a product or a category. It behaves like a content loop therefore you might use all [content loop](./Content) arguments and outputs.  
+The associated content loop lists the contents associated with a product or a category. It behaves like a content loop, so you can use all [content loop](./Content) arguments and outputs.  
 `{loop type="associated_content" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments {#ass-content-arguments}
@@ -18,12 +18,12 @@ Associated content loop lists associated contents of a product or a category. It
 
 ## Outputs
 
-| Variable                                                                           | Value                           |
-| :--------------------------------------------------------------------------------  | :------------------------------ |
-| $CONTENT_ID                                                                        | the associated content id       |
-| $ID                                                                                | the ID of each content          |
-| $POSITION                                                                          | the postition of each contents  |
-| all [content loop](./Content) outputs, except ID, which is the ID of the relation. |                                 |
+| Variable                                                                           | Value                        |
+|:-----------------------------------------------------------------------------------|:-----------------------------|
+| $CONTENT_ID                                                                        | the associated content id    |
+| $ID                                                                                | the ID of the relation between the content and the product or the category |
+| $POSITION                                                                          | the position of each content |
+| all [content loop](./Content) outputs, except ID, which is the ID of the relation. |                              |
 
 ## Order possible values {#ass-content-order-possible-values}
 
