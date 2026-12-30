@@ -26,8 +26,8 @@ Replace `/var/www/thelia/public` with the full path to the `public` directory of
 
 ## .htaccess files
 
-Thelia relies on two `.htaccess` files, so `AllowOverride` must include at least `FileInfo`
-(`All` covers it):
+Thelia relies on two `.htaccess` files, so `AllowOverride` must include at least `FileInfo`.
+`All` covers it. The two files are:
 
 - `public/.htaccess` routes the requests to `index.php`;
 - `public/cache/documents/.htaccess`, from Thelia 3.2.1 and 3.1.2 on, keeps the browser from
@@ -38,22 +38,22 @@ Thelia relies on two `.htaccess` files, so `AllowOverride` must include at least
 
 Thelia writes the second file itself, when it is missing: the update script writes it for the
 documents already published, and Thelia writes it before it publishes a document. If the update
-script cannot write it, it prints a warning naming `Thelia\Core\File\DocumentCacheProtection`,
-the class that writes it. An `.htaccess` already present in the directory is left as it is: add
-these headers to it yourself. When `document_cache_dir_from_web_root` moves the document cache,
-the file goes in that directory.
+script cannot write it, it prints a warning naming `Thelia\Core\File\DocumentCacheProtection`, the
+class that writes it. An `.htaccess` already present in the directory is left as it is, so add
+these headers to it yourself. When `document_cache_dir_from_web_root` moves the document cache, the
+file goes in that directory.
 
 ## Theme assets
 
-`php Thelia asset-map:compile` writes the theme files to `public/assets/` with a digest in
-their names. In production it also writes a `.br`, a `.zst` and a `.gz` copy next to each text
-file (see [Precompressed assets](./nginx-configuration.md#precompressed-assets)). From Thelia 3.3,
-the `public/.htaccess` of the shop serves the `.br` and `.gz` copies when the browser accepts
-them (it needs `mod_rewrite` and `mod_headers`; without `mod_headers` the original file is sent).
-On an older `.htaccess`, add these rules to it. If the virtual host does not read `.htaccess`
-files (`AllowOverride None`), put them in the `<Directory>` block of `public/` instead: while
-the `.htaccess` is read, its rewrite rules replace those of the `<Directory>` block, which are
-then ignored.
+`php Thelia asset-map:compile` writes the theme files to `public/assets/` with a digest in their
+names. In production it also writes a `.br`, a `.zst` and a `.gz` copy next to each text file (see
+[Precompressed assets](./nginx-configuration.md#precompressed-assets)). From Thelia 3.3, the
+`public/.htaccess` of the shop serves the `.br` and `.gz` copies when the browser accepts them.
+This needs `mod_rewrite` and `mod_headers`, and without `mod_headers` the original file is sent. On
+an older `.htaccess`, add these rules to it. If the virtual host does not read `.htaccess` files
+(`AllowOverride None`), put them in the `<Directory>` block of `public/` instead: while the
+`.htaccess` is read, its rewrite rules replace those of the `<Directory>` block, which are then
+ignored.
 
 ```apache
 <IfModule mod_rewrite.c>
@@ -115,21 +115,20 @@ it on the HTTPS vhost:
 Protocols h2 http/1.1
 ```
 
-This needs `mod_http2` (`a2enmod http2` on Debian) and an MPM that supports it: `mpm_event` or
-`mpm_worker`, not `mpm_prefork`. With `mpm_prefork`, switch to `mpm_event` and run PHP through
-PHP-FPM (`proxy_fcgi`). Browsers only use HTTP/2 over TLS, so the shop needs HTTPS.
+This needs `mod_http2`, enabled with `a2enmod http2` on Debian, and an MPM that supports it:
+`mpm_event` or `mpm_worker`, not `mpm_prefork`. With `mpm_prefork`, switch to `mpm_event` and run
+PHP through PHP-FPM (`proxy_fcgi`). Browsers only use HTTP/2 over TLS, so the shop needs HTTPS.
 
 ## Required writable directories
 
 Apache needs write access to these directories:
 
-- `var/cache`
-- `var/log`
-- `local/session`
+- `var/` (cache, logs, sessions)
+- `local/config`
 - `local/media`
-- `public/cache`
+- `public/`
 
 ```bash
-chmod -R 755 var/cache var/log local/session local/media public/cache
-chown -R www-data:www-data var/ local/ public/cache
+chown -R www-data:www-data var local public
+chmod -R u+rwX var local/config local/media public
 ```

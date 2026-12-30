@@ -21,34 +21,34 @@ php Thelia messenger:consume scheduler_thelia --time-limit=3600 --memory-limit=2
 
 Mails and the messages of modules go to `async`, back-office exports and imports to
 `async_heavy`, so a large import does not hold up the mails. One worker per transport keeps
-them fully apart: a mail never waits behind an import, and the scheduled tasks never wait
+them fully apart. A mail never waits behind an import, and the scheduled tasks never wait
 behind either. A smaller setup can run a single worker on
 `messenger:consume async async_heavy`, which takes the mails first, then the heavy jobs, plus
 the scheduler worker.
 
-Do not consume `scheduler_thelia` when the same commands already run from a crontab
-(`maintenance:purge`, `sale:check-activation`, `thelia:messenger:purge-failed`): each would run
-twice. See the warning in the [recurring tasks reference](../reference/background-jobs.md#recurring-tasks).
+Do not consume `scheduler_thelia` when a crontab already runs the same commands, such as
+`maintenance:purge`, `sale:check-activation` or `thelia:messenger:purge-failed`, because each
+would run twice. See the warning in the [recurring tasks
+reference](../reference/background-jobs.md#recurring-tasks).
 
 With workers on several servers, run the scheduler worker on one of them, or share the lock
 and the cache: `LOCK_DSN` must name a store every server reaches and `THELIA_CACHE_DSN` a cache
-server they all use, which keeps the last run of each task. `flock`, the default of the core, and
-`semaphore`, the default of a project created from `thelia/thelia-project`, both lock one server
-only. Otherwise each server runs every task.
+server they all use, which keeps the last run of each task. `flock`, the default,
+and `semaphore` both lock one server only. Otherwise each server runs every task.
 
-The queue in the shop database is the one to start with; when to prefer Redis or AMQP is
+Start with the queue in the shop database. When to prefer Redis or AMQP is
 explained in [Choosing a transport](../architecture/background-jobs.md#choosing-a-transport).
 A Redis or AMQP queue needs its Messenger bridge, which the core does not ship:
 `composer require symfony/redis-messenger` (with the `redis` PHP extension) or
 `composer require symfony/amqp-messenger` (with the `amqp` extension). The queue in the shop
 database (`doctrine://default`) needs nothing more. On AMQP, also set
-`MESSENGER_HEAVY_TRANSPORT_DSN` to a queue of its own: otherwise `async_heavy` shares the queue
+`MESSENGER_HEAVY_TRANSPORT_DSN` to a queue of its own. Otherwise `async_heavy` shares the queue
 of `async`, its exports and imports are read by the `async` worker and tried again three times
 like the mails.
 
 A worker on `async` or `async_heavy` is only useful once `MESSENGER_TRANSPORT_DSN` names a queue. Started on a
 shop without a queue, it sits idle and does nothing, because every job already ran in the
-request that dispatched it: harmless, but useless. `php Thelia messenger:stats` and the
+request that dispatched it. `php Thelia messenger:stats` and the
 Background jobs screen of the back office ("Queue: None") tell whether a queue is configured.
 The scheduler worker is useful either way, if the shop runs its recurring tasks from the
 schedule rather than from a crontab.
@@ -66,18 +66,18 @@ A worker stopped cleanly, by `SIGTERM` or `SIGINT` from its process manager, by
 `php Thelia messenger:stop-workers`, or for a deployment, finishes the message in hand, then
 stops. Nothing is lost: the messages it did not take wait in the queue for the next worker.
 
-A worker stopped hard (`SIGKILL`, out of memory, a server that goes down) leaves the message it
-was handling marked as delivered. The Doctrine transport hands it out again once its
+A worker stopped hard, by `SIGKILL`, a lack of memory or a server that goes down, leaves the
+message it was handling marked as delivered. The Doctrine transport hands it out again once its
 `redeliver_timeout` has passed: 3600 seconds by default, set in the DSN, for instance
-`MESSENGER_TRANSPORT_DSN=doctrine://default?redeliver_timeout=600`. The heavy queue is derived
-from the same DSN and takes the same value. The handler then runs a second time, which is one
-reason handlers must be [idempotent](../reference/background-jobs.md#idempotence-and-replay).
+`MESSENGER_TRANSPORT_DSN=doctrine://default?redeliver_timeout=600`. The heavy queue is derived from
+the same DSN and takes the same value. The handler then runs a second time, which is one reason
+handlers must be [idempotent](../reference/background-jobs.md#idempotence-and-replay).
 
-An export or an import is not taken over that fast. Its job row records its progress, and the
-job is only started again once that row has shown no progress for an hour. A redelivered message
-that finds the row still fresh looks again 10 minutes later. An export or an import cut by a hard
-stop therefore starts over about an hour after the worker died, an hour and ten minutes at most,
-and a shorter `redeliver_timeout` does not make it sooner. This is on purpose: a long export or
+An export or an import is not taken over that fast. Its job row records its progress, and the job
+is only started again once that row has shown no progress for an hour. A redelivered message that
+finds the row still fresh looks again 10 minutes later. An export or an import cut by a hard stop
+therefore starts over about an hour after the worker died, an hour and ten minutes at most, and a
+shorter `redeliver_timeout` does not make it sooner. This is on purpose, so that a long export or
 import that is still working on another worker is never started a second time. A job still held
 after 12 hours of such checks is sent to the failure transport, `failed`, where it can be replayed.
 
@@ -135,8 +135,8 @@ supervisorctl status
 ```
 
 `stopwaitsecs` is how long supervisor waits for the current message before killing the
-process. Set it above the duration of your longest job: on `async_heavy`, a large export or
-import.
+process. Set it above the duration of your longest job, which on `async_heavy` is a large export
+or import.
 
 ## systemd
 
@@ -176,9 +176,9 @@ A hosting that does not allow long processes can still consume the queue from cr
 ```
 
 Drop `scheduler_thelia` from this line if `maintenance:purge` and the other tasks stay in your
-crontab: each would run twice. Each run consumes for 55 seconds, then exits before the next one starts. Jobs wait up to a
-minute before they run. Two runs that overlap are safe: each message is handed to one worker
-only.
+crontab, because each would run twice. Each run consumes for 55 seconds, then exits before the next one starts. Jobs wait up to a
+minute before they run. Two runs that overlap are safe, since each message is handed to one
+worker only.
 
 ## DDEV
 
@@ -200,12 +200,12 @@ web_extra_daemons:
 
 Run `ddev restart` to start it. Without a queue the worker waits and does nothing. It leaves
 out `scheduler_thelia` on purpose, since the recurring tasks would purge the carts and the logs of
-the development database at night; run them by hand with
+the development database at night. Run them by hand with
 `ddev exec php bin/console messenger:consume scheduler_thelia`.
 
-Set `MESSENGER_TRANSPORT_DSN` in `.env.local`, not under `web_environment` in
-`.ddev/config.yaml`: a value set there wins over the `.env` files, for every command run in the
-container. The worker runs the code it loaded at start: after changing a handler, run
+Set `MESSENGER_TRANSPORT_DSN` in `.env.local`, not under `web_environment` in `.ddev/config.yaml`,
+because a value set there wins over the `.env` files, for every command run in the container. The
+worker runs the code it loaded at start. After changing a handler, run
 `ddev exec php Thelia messenger:stop-workers` so it restarts on the new code. To stop the worker
 for a while, run `ddev exec "supervisorctl stop webextradaemons:messenger-worker"`.
 
@@ -225,14 +225,14 @@ php Thelia messenger:stats async async_heavy failed
 Wire it into the monitoring of the hosting and alert on two signals:
 
 - `async` above a threshold for several minutes in a row (for instance more than 100 messages
-  for 10 minutes): the workers are stopped or cannot keep up. `async_heavy` holds few, long
-  jobs; alert when a job waits there longer than your longest export or import should take,
-- `failed` above zero: a job failed every attempt and needs someone to read its reason
+  for 10 minutes) means the workers are stopped or cannot keep up. `async_heavy` holds few, long
+  jobs, so alert when a job waits there longer than your longest export or import should take.
+- `failed` above zero means a job failed every attempt and needs someone to read its reason
   (`php Thelia messenger:failed:show`) and replay or remove it.
 
 The back office shows the same counts under Configuration > System > Background jobs, where
 the waiting count adds both queues, or counts them once when `async` and `async_heavy` share the
-same DSN. The same screen lists the recurring tasks whose last run failed: a failed task of
+same DSN. The same screen lists the recurring tasks whose last run failed, because a failed task of
 `scheduler_thelia` never reaches `failed`, so `messenger:stats` does not count it.
 
 ## Deploying
@@ -254,13 +254,13 @@ When the release is switched atomically (a symlink pointing to the new release d
 the workers can instead be restarted after the switch with
 `php Thelia messenger:stop-workers`: each worker stops after its current message, and the
 process manager starts new ones on the new release. The command leaves its signal in the
-application cache, and a worker only sees it in the cache it reads: when each release has its
+application cache, and a worker only sees it in the cache it reads. When each release has its
 own `var/` directory, run the command from the release the workers were started from.
 
 Outside a deployment, a cache clear made by the shop (`php Thelia thelia:cache:clear`, saving
 the mail settings, turning a module on or off in the back office) stops the workers by itself
 once their current message is done, and the process manager starts them again on the new cache.
-Removing `var/cache/prod` by hand sends no such signal: stop the workers first, as above.
+Removing `var/cache/prod` by hand sends no such signal, so stop the workers first, as above.
 
 Messages queued during the deployment wait in the queue and are handled once the workers are
 back. The file of a queued import is kept in `var/data-transfer/import/`, outside the cache,
@@ -277,8 +277,8 @@ Run the web server, the workers and any crontab or script that exports or runs
 creates the exports, their archives and the uploaded imports readable by their owner and their
 group only (mode 0640), since they hold the data of the customers, in folders it makes writable
 by their group (mode 0770), since a worker deletes the import the web server stored and the purge
-removes what either left; the group reads a file, it never rewrites one. A folder made before keeps
-its mode: when the users differ, check `var/data-transfer/import` and the export folder of the
+removes what either left. The group can read a file but not rewrite it. A folder made before keeps
+its mode. When the users differ, check `var/data-transfer/import` and the export folder of the
 cache, and give them `chmod 0770` if they were made more open or more closed.
 An export written by a worker under a user outside that group could not be served by the back
 office, nor an import it stored read by a worker.
@@ -287,7 +287,7 @@ office, nor an import it stored read by a worker.
 
 Queued mails carry the recipient address and the content of the order, and a failed job keeps
 everything it was dispatched with. The failed jobs are deleted after 30 days by
-`thelia:messenger:purge-failed` and `maintenance:purge`: a shop that does not consume the
+`thelia:messenger:purge-failed` and `maintenance:purge`. A shop that does not consume the
 schedule keeps both in its crontab. The retention periods, and how to protect a Redis or AMQP
 server, are in [Personal data](../security/personal-data.md#background-jobs).
 
@@ -296,6 +296,6 @@ server, are in [Personal data](../security/personal-data.md#background-jobs).
 - One worker per transport is enough for most shops. Add `async` or `async_heavy` workers
   (`numprocs` in supervisor) when `messenger:stats` shows that queue growing.
 - Every worker is a PHP process. Count them against the PHP processes the server can run and
-  the connections MySQL accepts: workers that take every slot leave the web requests waiting.
+  the connections MySQL accepts. Workers that take every slot leave the web requests waiting.
 - Keep `--memory-limit` below the `memory_limit` of PHP CLI, so the worker exits on its own
   limit rather than being killed in the middle of a message.

@@ -67,14 +67,14 @@ These modules stay in the `composer.json` of a theme because the theme cannot re
 
 The distribution ships what most shops need on day one and leaves the rest to Composer, so that a shop does not carry code it will never use.
 
-Two modules stay out on purpose: CustomerFamily and TheliaGiftCard. Each one adds a notion to the data model of the shop: CustomerFamily introduces price segments per customer family, TheliaGiftCard introduces credit notes that carry a value. Notions of that kind call for a place in the core, not for a silent addition to every shop through the distribution. Until then, install them when the shop needs them:
+Two modules stay out on purpose: CustomerFamily and TheliaGiftCard. Each one adds a notion to the data model of the shop. CustomerFamily introduces price segments per customer family and TheliaGiftCard introduces credit notes that carry a value. Notions of that kind call for a place in the core, not for a silent addition to every shop through the distribution. Until then, install them when the shop needs them:
 
 | Module | Package | Install |
 |--------|---------|---------|
 | [CustomerFamily](https://github.com/thelia-modules/CustomerFamily) | `thelia/customer-family-module` | `composer require thelia/customer-family-module` |
 | [TheliaGiftCard](https://github.com/thelia-modules/TheliaGiftCard) | `thelia/thelia-gift-card-module` | `composer require thelia/thelia-gift-card-module` |
 
-Payment connectors other than the ones listed above are not shipped either: each shop picks the ones matching its contracts.
+Payment connectors other than the ones listed above are not shipped either. Each shop picks the ones matching its contracts.
 
 Adding a module is one Composer command, run at the root of the project, followed by its activation:
 

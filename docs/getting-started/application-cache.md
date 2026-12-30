@@ -21,8 +21,8 @@ word.
 | HTTP cache | Whole pages, held by a reverse proxy in front of Thelia | The proxy | The proxy |
 
 This page is about the second one. The container cache is rebuilt from the code and is
-emptied on every deployment; the application cache is not, which is exactly the point. The
-HTTP cache is a separate subject: see [reverse proxy cache](./reverse-proxy-cache.md).
+emptied on every deployment. The application cache is kept. The
+HTTP cache is a separate subject, covered in [reverse proxy cache](./reverse-proxy-cache.md).
 
 ## Choosing a backend
 
@@ -49,8 +49,8 @@ container reads the variable when the pool is first used, so nothing in the code
 changes in either direction.
 
 :::note No extra dependency
-Redis needs either the `redis` PHP extension or the `predis/predis` package; Memcached needs
-the `memcached` extension. Thelia requires neither: install the one your hosting offers. A
+Redis needs either the `redis` PHP extension or the `predis/predis` package. Memcached needs the
+`memcached` extension. Thelia requires neither, so install the one your hosting offers. A
 shop on a shared hosting without any of them keeps the file system cache and works.
 :::
 
@@ -81,12 +81,16 @@ php Thelia cache:pool:list
 
 | Pool | What it holds | What clearing it costs |
 | --- | --- | --- |
-| `cache.app` | The general application cache | Nothing visible; entries are recomputed |
+| `cache.app` | The general application cache | Nothing visible, the entries are computed again |
 | `thelia.cache.data_access` | Normalized catalog payloads read by the front, when `THELIA_DATA_ACCESS_CACHE=1` | The next pages are slower until the pool refills |
 | `thelia.cache.security` | API refresh tokens | Every API client has to sign in again |
+| `thelia.cache.mcp_session` | Sessions of the MCP server | A connected MCP client gets a 404 and has to open a new session |
+| `thelia.cache.sent_mails` | Identifiers of the mails a worker handed to the mail server | A job the queue delivers twice can be mailed twice |
+| `thelia.cache.search_reindex` | Progress of `thelia:search:reindex` | An interrupted reindex starts again from the beginning |
+| `thelia.cache.sale_totals` | Monthly totals of the paid orders, for the sales statistics | The next dashboard adds those months up again |
 | `cache.rate_limiter` | Request counters of the API rate limits | Counters restart from zero |
 | `cache.http_client.pool` | Responses of the Symfony HTTP client, when a caller asks it to cache them | The next outgoing call is made again instead of being read back |
-| `cache.system` and the pools built on it | Metadata Thelia derives from the code: API resources, validation, Twig components | Nothing visible; rebuilt on the next request |
+| `cache.system` and the pools built on it | Metadata Thelia derives from the code: API resources, validation, Twig components | Nothing visible, they are rebuilt on the next request |
 
 ### Emptying
 
@@ -128,7 +132,7 @@ paths and you want them to share one cache:
 THELIA_CACHE_PREFIX_SEED=acme-shop
 ```
 
-Leave it unset rather than empty: an empty seed puts every shop in the same keyspace. The
+Leave it unset rather than empty, because an empty seed puts every shop in the same keyspace. The
 seed is read when the container is compiled, so a change takes effect after
 `php Thelia cache:clear`.
 
@@ -192,11 +196,11 @@ points at an import that writes around the models rather than at the cache.
 
 **API clients are signed out at every deployment.** Check that the pool is actually on a
 shared backend (`THELIA_CACHE_DSN`) and that `THELIA_CACHE_PREFIX_SEED` is the same on every
-machine; a seed that varies gives each machine its own keyspace.
+machine. A seed that varies gives each machine its own keyspace.
 
 **Two shops read each other's data.** They share a seed. Give each one its own
 `THELIA_CACHE_PREFIX_SEED`, or its own cache database.
 
 **Requests fail with `THELIA_CACHE_DSN is set to ...`.** The cache server is unreachable or
 the PHP extension is missing. `redis-cli ping` from the web server answers that first
-question; `php -m | grep redis` answers the second.
+question and `php -m | grep redis` answers the second.
