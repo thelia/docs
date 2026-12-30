@@ -7,7 +7,7 @@ sidebar_position: 2
 
 The Thelia 3 back-office is no longer a folder of templates wired by XML. It is a Symfony bundle,
 `BackOfficeDefaultTwigBundle`, that registers its own services, routes, hooks and templates the
-idiomatic Symfony way: autowiring, `#[Route]` attributes, autoconfigured tags. It contains no
+idiomatic Symfony way, with autowiring, `#[Route]` attributes and autoconfigured tags. It contains no
 `services.xml` and no `routing.xml` anywhere.
 
 This page explains how that bundle is wired so you can read its code, extend it, or model your own
@@ -85,6 +85,7 @@ public function loadExtension(array $config, ContainerConfigurator $container, C
             $resourcePath.'/DTO/',
             $resourcePath.'/Hook/Attribute/',
             $resourcePath.'/DependencyInjection/',
+            // ... plus the screens of features the installed core does not carry
         ])
         ->autowire()
         ->autoconfigure();
@@ -132,10 +133,10 @@ final class ProductController
     #[Route('/seo/save', name: 'seo.save', methods: ['POST'])]
     public function processSeo(Request $request): Response { /* ... */ }
 
-    #[Route('/update-position', name: 'update-position', methods: ['GET', 'POST'])]
+    #[Route('/update-position', name: 'update-position', methods: ['POST'])]
     public function updatePosition(Request $request): Response { /* ... */ }
 
-    #[Route('/delete', name: 'delete', methods: ['POST', 'GET'])]
+    #[Route('/delete', name: 'delete', methods: ['POST'])]
     public function delete(Request $request): Response { /* ... */ }
 }
 ```
@@ -169,7 +170,7 @@ from the bundle's `README.md`:
 | `admin.configuration.order-status.*`   | `admin.order-status.*`    |
 | `admin.configuration.mailing-system.*` | `admin.mailingSystem.*`   |
 
-Hooks and ACL resources are bridged (no change required); route names are not. Check the bundle's
+Hooks and ACL resources are bridged (no change required), but route names are not. Check the bundle's
 `README.md` cohabitation table for the full list.
 :::
 
@@ -206,6 +207,7 @@ final class BrandController
         private readonly EditLocaleResolver $editLocale,
         private readonly BrandImagePresenter $brandImages,
         private readonly BrandRepository $brandRepository,
+        private readonly ListingThumbnailPresenter $thumbnails,
     ) {
     }
 
@@ -235,6 +237,7 @@ final class BrandController
             eventFactory: $this->createEvent(...),
             actionLabel: 'Brand creation',
             successRoute: self::EDIT_ROUTE,
+            successParametersResolver: static fn (BrandCreateEvent $event): array => ['brand_id' => (int) $event->getBrand()?->getId()],
             renderError: fn (): RedirectResponse => new RedirectResponse($this->urls->generate(self::LIST_ROUTE)),
             describeForLog: $this->describeCreated(...),
         );
@@ -246,13 +249,13 @@ final class BrandController
 
 - `submit(...)` handles form submissions. You hand it the form, the Thelia event name, and an
   `eventFactory` callable that builds the event from the validated form. It validates, dispatches,
-  logs and redirects; on any `\Throwable` it re-renders the form with the error.
+  logs and redirects. On any `\Throwable` it re-renders the form with the error.
 - `tokenAction(...)` handles single-shot CSRF-protected actions (delete, toggle visibility,
-  reorder). You hand it a ready-made event and the request; it checks the `_token` (read from the
-  request body *or* the query string), dispatches, and redirects.
+  reorder). You hand it a ready-made event and the request. It checks the `_token` (read from the
+  request body only), dispatches, and redirects.
 
 This keeps the controller thin and matches the core event-driven flow: a controller never calls
-`->save()`. It dispatches an event; a core `Action` listener persists the model.
+`->save()`. It dispatches an event, and a core `Action` listener persists the model.
 
 :::note Propel is not Doctrine
 There is no `EntityManager` and no `flush()`. The listener that handles the dispatched event calls
@@ -281,7 +284,7 @@ final class AdminVoter extends Voter
 ```
 
 Because the voter is autoconfigured by the `load()` scan, you use the native Symfony helper in Twig
-templates. The attribute is the access level; the subject is the ACL resource string:
+templates. The attribute is the access level, and the subject is the ACL resource string:
 
 ```twig
 {% if is_granted('UPDATE', 'admin.product') %}…{% endif %}
@@ -312,7 +315,7 @@ public const PRODUCT = 'admin.product';
 ```
 
 Controllers reference them by constant (`private const RESOURCE = AdminResources::PRODUCT;`) rather
-than hardcoding the string, so a typo is a compile-time error.
+than hardcoding the string, so a typo fails loudly.
 
 ## Repositories and services, not loops
 

@@ -197,11 +197,17 @@ final class BrandType extends AbstractType
                 'required' => false,
                 'label' => $this->translator->trans('This brand is online'),
             ]);
+
+        // The edit screen also carries the id of the brand.
+        if ($options['include_id']) {
+            $builder->add('id', HiddenType::class);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
+            'include_id' => false,
             'csrf_token_id' => 'admin.brand',
         ]);
     }
@@ -278,6 +284,6 @@ database values.
 
 ## Learn more
 
-- [Hooks](./hooks) - inject content into back-office screens
-- [Forms](/docs/reference/forms) - Thelia form handling reference
-- [Modules and bundles](/docs/architecture/modules-vs-bundles) - why themes are bundles
+- [Hooks](./hooks.md) - inject content into back-office screens
+- [Forms](../reference/forms.md) - Thelia form handling reference
+- [Modules and bundles](../architecture/modules-vs-bundles.md) - why themes are bundles

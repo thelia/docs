@@ -12,28 +12,28 @@ A template declares a hook by its name. When the page is rendered, that name is 
 
 ```twig
 {# templates/backOffice/default-twig/catalog/product/edit.html.twig #}
-{% for block in hook_block('product.tab', { product_id: product.id }) %}
-    <li><a href="{{ block.href }}">{{ block.title }}</a></li>
+{% for block in hook_block('product.tab', { product: product.id }) %}
+    <li><a href="#{{ block.id }}">{{ block.title }}</a></li>
 {% endfor %}
 ```
 
 :::info Hooks are the back-office extension mechanism
-In Thelia 3, hooks remain the way modules extend the back-office UI. The back-office is now the `default-twig` bundle (Bootstrap 5 / Twig / Stimulus), so hook content is consumed through Twig functions (`hook()`, `hook_block()`, and so on), not the Smarty `{hook}` tag.
+In Thelia 3, hooks remain the way modules extend the back-office UI. The back-office is now the `default-twig` bundle, so hook content is consumed through Twig functions such as `hook()` and `hook_block()`, not the Smarty `{hook}` tag.
 
-For the front-office (Flexy theme), prefer [LiveComponents](/docs/front-office/live-components) or override Twig templates directly.
+For the front-office (Flexy theme), use [theme hooks](../front-office/theme-hooks.md) and [LiveComponents](../front-office/live-components.md), or override Twig templates directly.
 :::
 
 ## Consuming hooks in Twig
 
-The back-office exposes two kinds of functions: single hooks return a concatenated string, and block hooks return iterable fragments.
+The back-office exposes two kinds of functions. Single hooks return a concatenated string, and block hooks return iterable fragments.
 
 ### Single hooks (concatenated string)
 
-The `hook()` function dispatches a `HookRenderEvent`. Each listener appends a fragment of HTML; the function returns the concatenation.
+The `hook()` function dispatches a `HookRenderEvent`. Each listener appends a fragment of HTML, and the function returns the concatenation.
 
 ```twig
 <section id="product-details">
-    {{ hook('product.details.top', { product: product.id }) }}
+    {{ hook('product.details-top', { product: product.id }) }}
 </section>
 ```
 
@@ -51,21 +51,21 @@ hook still render, and the error is logged (as a warning, or as an error in debu
 
 ### Block hooks (iterable fragments)
 
-A block hook dispatches a `HookRenderBlockEvent`. Each listener adds an associative array; the function returns an iterable of fragments you loop over to keep full control of the markup.
+A block hook dispatches a `HookRenderBlockEvent`. Each listener adds an associative array, and the function returns an iterable of fragments you loop over to keep full control of the markup.
 
 ```twig
 {# from BackOfficeDefaultTwigBundle\Twig\HookExtension #}
 {% if has_hook('product.tab') %}
   <ul>
-    {% for block in hook_block('product.tab', { product_id: product.id }) %}
-      <li><a href="{{ block.href }}">{{ block.title }}</a></li>
+    {% for block in hook_block('product.tab', { product: product.id }) %}
+      <li><a href="#{{ block.id }}">{{ block.title }}</a></li>
     {% endfor %}
   </ul>
 {% endif %}
 ```
 
 - `hook_block(name, params)` returns a `Thelia\Core\Hook\FragmentBag` (iterable). Each fragment exposes its keys as Twig properties (`block.title`, `block.content`, `block.href`, and so on).
-- `has_hook(name, params)` returns `true` when at least one listener contributed a fragment. Use it to skip empty wrappers.
+- `has_hook(name, params)` returns `true` when at least one listener is registered on the hook. The listener is not run, so it may still add nothing.
 
 :::tip Render `block.content` as raw HTML
 Fragment values produced by listeners are already HTML. Output them with `|raw`:
@@ -82,11 +82,15 @@ Fragment values produced by listeners are already HTML. Output them with `|raw`:
 
 The PDF template family has its own functions, dispatching with the `PDF` template type:
 
-- `pdf_hook(name, params)`: single hook, returns an output-safe string.
-- `pdf_hook_block(name, params)`: block hook, returns a `FragmentBag`.
-- `has_pdf_hook(name, params)`: returns `true` when a listener contributed.
+- `pdf_hook(name, params)`, a single hook, returns an output-safe string.
+- `pdf_hook_block(name, params)`, a block hook, returns a `FragmentBag`.
+- `has_pdf_hook(name, params)` returns `true` when a listener is registered.
 
-The six functions `hook_block`, `has_hook`, `safe_hook`, `pdf_hook`, `pdf_hook_block`, and `has_pdf_hook` are registered in `BackOfficeDefaultTwigBundle\Twig\HookExtension::getFunctions()`; `hook()` comes from the `TwigEngine` module.
+`hook_cards()` renders the fragments of each module in a card titled with the module code. It takes one hook name or a list of names.
+
+The functions `hook_block`, `has_hook`, `safe_hook`, `hook_cards`, `pdf_hook`, `pdf_hook_block`, and `has_pdf_hook` are registered in `BackOfficeDefaultTwigBundle\Twig\HookExtension::getFunctions()`, while `hook()` comes from the `TwigEngine` module.
+
+The picking slip of Thelia 3.5 calls three hooks: `preparation.css`, `preparation.after-information` with the `order` id, and `preparation.product-location` with the `order_product` and `order` ids, through which a module prints where a line is stored.
 
 ## Declaring a hook listener
 
@@ -172,7 +176,7 @@ A `BaseHook` subclass is wired automatically, with no XML and no manual service 
 
 ### Bundle listener (`#[AsHook]` attribute)
 
-The `default-twig` bundle ships a lighter, attribute-based declaration. Annotate any method with `BackOfficeDefaultTwigBundle\Hook\Attribute\AsHook`; the bundle autoconfigures the service and tags the method as a hook listener.
+The `default-twig` bundle ships a lighter, attribute-based declaration. Annotate any method with `BackOfficeDefaultTwigBundle\Hook\Attribute\AsHook`. The bundle autoconfigures the service and tags the method as a hook listener.
 
 ```php
 <?php
@@ -182,8 +186,9 @@ namespace MyModule\Hook;
 
 use BackOfficeDefaultTwigBundle\Hook\Attribute\AsHook;
 use Thelia\Core\Event\Hook\HookRenderBlockEvent;
+use Thelia\Core\Hook\BaseHook;
 
-final class HomeBlockHook
+final class HomeBlockHook extends BaseHook
 {
     #[AsHook(event: 'home.block', type: 'back')]
     public function onHomeBlock(HookRenderBlockEvent $event): void
@@ -197,6 +202,8 @@ final class HomeBlockHook
 }
 ```
 
+The class has to extend `BaseHook`. Otherwise the container does not compile, with the message `Hook class "…" must extends class "Thelia\Core\Hook\BaseHook".`
+
 The `AsHook` constructor signature is:
 
 ```php
@@ -207,10 +214,10 @@ public function __construct(
 ) {}
 ```
 
-`AsHook` is `IS_REPEATABLE`, so a method may listen to several hooks. The bundle registers the attribute for autoconfiguration in `BackOfficeDefaultTwigBundle::build()`: every annotated method is tagged `hook.event_listener` with its `event`, `type`, `method`, and optional `priority`.
+`AsHook` is `IS_REPEATABLE`, so a method may listen to several hooks. The bundle registers the attribute for autoconfiguration in `BackOfficeDefaultTwigBundle::build()`: every annotated method is tagged `hook.event_listener` with its `event`, `type`, `method`, and optional `priority`. The core does not read `priority`: listeners follow the position of the module on the hook, set in the back office.
 
 :::caution `#[AsHook]` is back-office only
-The attribute lives in the `default-twig` bundle and is autoconfigured only when that bundle is active. For listeners that must work regardless of the active template (front-office, e-mail, PDF, or another back-office theme), use the core `BaseHook` mechanism above.
+The attribute lives in the `default-twig` bundle and is autoconfigured only when that bundle is registered. For listeners that must work regardless of the active template (front-office, e-mail, PDF, or another back-office theme), use the core `BaseHook` mechanism above.
 :::
 
 ## Adding links to the back-office menu
@@ -230,6 +237,7 @@ From Thelia 3.5, the `default-twig` back-office side menu is organised by mercha
 | Module settings | `main.top-menu-configuration` |
 
 * `main.top-menu-configuration` fragments are not listed in the side menu. From Thelia 3.5 they are rendered as cards in the "Module settings" group of the Configuration page.
+* A section reads its fragments only for an administrator allowed to open it. Orders takes the right on orders or quotes, Customers on customers, Catalog on categories or products, Statistics on orders, Tools on tools and Modules on modules.
 * `main.in-top-menu-items` adds a first-level entry (a link of its own, outside the sections above). It is rendered after the Content and SEO section.
 
 ### Choosing the section
@@ -317,9 +325,9 @@ public function onMainTopMenuTools(HookRenderBlockEvent $event): void
 }
 ```
 
-* Do not choose the hook in `getSubscribedHooks()` according to the version. The core keeps the hook registrations of a module across an upgrade as long as the method still exists: after an upgrade from 3.4 to 3.5, the link would show in both sections.
+* Do not choose the hook in `getSubscribedHooks()` according to the version. The core keeps the hook registrations of a module across an upgrade as long as the method still exists. After an upgrade from 3.4 to 3.5, the link would show in both sections.
 * On Thelia 3.4 and earlier (theme 1.4 and earlier), `main.top-menu-content` is rendered only when the Folders section is visible, hence the Tools fallback above.
-* `main.top-menu-pricing` and the "Module settings" cards do not exist before Thelia 3.5. On 3.4 the core logs an alert ("Hook main.top-menu-pricing is unknown") when it registers a module that declares this hook: declare it only in a module version that requires Thelia 3.5.
+* `main.top-menu-pricing` and the "Module settings" cards do not exist before Thelia 3.5. On 3.4 the core logs an alert ("Hook main.top-menu-pricing is unknown") when it registers a module that declares this hook. Declare it only in a module version that requires Thelia 3.5.
 
 ## Legacy hook aliasing
 
@@ -340,7 +348,7 @@ Aliasing replays the hook *name*, not the old argument set. Render arguments fol
 
 ## Hook emission contract
 
-The `default-twig` back-office emits its hooks following fixed conventions, so a module can rely on a predictable set of extension points instead of memorising a per-screen inventory.
+The `default-twig` back-office emits its hooks following fixed conventions, so a module can rely on a predictable set of extension points instead of memorising a per-screen inventory. Some of these hooks are called without being declared, and [a module cannot subscribe to those](#hooks-the-core-does-not-declare).
 
 | Convention | Emitted from | Example |
 |---|---|---|
@@ -351,11 +359,100 @@ The `default-twig` back-office emits its hooks following fixed conventions, so a
 | `<entity>.update-form` | edit screens | `feature.update-form` |
 | `<entity>.tab` / `.tab-content` | tabbed edit screens | `product.tab` |
 
-A listener only reaches a hook the `hook` table knows: a subscription to an unknown hook is dropped when the container is built, with the log message `Hook customer.tab is unknown.` Since Thelia 3.2.1 the core declares 105 back-office hooks that the `default-twig` templates call and that no earlier seed declared, `customer.tab`, `customer.tab-content` and `customer-edit.actions` among them. A fresh install seeds them and `3.2.1.sql` adds them on an installed shop, so a module subscribes to them without creating them. A hook a module already created keeps its id and its titles.
+A listener only reaches a hook the `hook` table knows. A subscription to an unknown hook is dropped when the container is built, with the log message `Hook customer.tab is unknown.` Since Thelia 3.2.1 the core declares 105 back-office hooks that the `default-twig` templates call and that no earlier seed declared, `customer.tab`, `customer.tab-content` and `customer-edit.actions` among them. A fresh install seeds them and the update adds them on an installed shop, so a module subscribes to them without creating them. A hook a module already created keeps its id and its titles.
+
+### Hooks the core does not declare
+
+The `default-twig` templates also call hooks that have no row in the `hook` table. They are called, but a module that subscribes to one of them is dropped as described above.
+
+<details>
+<summary>Back-office hooks called and not declared</summary>
+
+* Screens: `background-jobs.top`, `background-jobs.bottom`, `customer-group.top`, `customer-group.bottom`, `customer-group.js`, `customer-group.edit-js`, `customer-group.update-form`, `customer-group-edit.top`, `customer-group-edit.bottom`, `sale-unit.top`, `sale-unit.bottom`, `sale-unit.js`, `sale-unit.edit-js`, `sale-unit.update-form`, `sale-unit-edit.top`, `sale-unit-edit.bottom`
+* Delete dialogs: `ai-connection.delete-form`, `ai-model.delete-form`, `catalog-restriction.delete-form`, `company.delete-form`, `consent.delete-form`, `customer-group.delete-form`, `destination-restriction.delete-form`, `gift-wrapping.delete-form`, `order-return-reason.delete-form`, `order-status-action.delete-form`, `order-status.delete-form`, `price-list.delete-form`, `product-association-type.delete-form`, `sale-unit.delete-form`, `scheduled-report.delete-form`, `search-redirect.delete-form`, `search-synonym.delete-form`, `shipping-configuration-zip-code-rule.delete-form`, `supplier.delete-form`, `trade-terms.delete-form`, `webhook.delete-form`
+* Relation tables of the product sheet, except the accessories: `product.associations-table-header`, `product.associations-table-row`
+* Tables, whose `.table-header` and `.table-row` hooks are not declared: `admin-logs-table`, `ai-connections`, `ai-models`, `ai-usages`, `catalog-restrictions`, `categories-defaulting`, `companies`, `conditions`, `content-additional-folders-table`, `customer-abandoned-carts`, `customer-addresses`, `customer-current-cart`, `customer-group`, `customer-returns`, `customer-subscriptions`, `customer-titles`, `destination-restrictions`, `folder-children-table`, `impersonation-log`, `languages`, `newsletter`, `one-stop-shop`, `order-approvals`, `order-return-reasons`, `order-returns`, `order-status-actions`, `portfolio-assignments`, `preorders`, `price-lists`, `product-bundle-items`, `product-excluded-carrier`, `products-using`, `quotes`, `related-content`, `sale-unit`, `scheduled-reports`, `search-redirects`, `search-synonyms`, `search-terms`, `search-without-results`, `subcategories`, `subscription-installments`, `subscriptions`, `supplier-orders`, `suppliers`, `tags`, `tax-rules`, `taxes`, `trade-terms`, `webhook-deliveries`, `webhooks`
+
+</details>
+
+In the default PDF theme, no document but the invoice, the delivery note and the picking slip has its hooks declared. The templates call `order-return.*`, `credit-note.*`, `quote.*` and `supplier_order.*` without effect.
+
+The e-mail theme only calls declared hooks. Flexy uses [theme hooks](../front-office/theme-hooks.md), which do not read the `hook` table.
+
+To use one of these hooks, the module declares it in the `getHooks()` method of its main class. The row is created when the module is activated or updated:
+
+```php
+use Thelia\Core\Template\TemplateDefinition;
+
+public function getHooks(): array
+{
+    return [
+        [
+            'type' => TemplateDefinition::BACK_OFFICE,
+            'code' => 'sale-unit.top',
+            'title' => 'Sale units - at the top',
+            'active' => true,
+        ],
+    ];
+}
+```
+
+Without `'active' => true`, the hook is created disabled. A block hook also needs `'block' => true`.
 
 :::note A non-emitted hook is deprecated for the Twig back-office
 The hooks consumed by bundled modules (CustomerFamily, SEOne, HookAdminHome, VirtualProductControl, TheliaBlocks) are all wired. A hook code that is not emitted is considered deprecated for the Twig back-office. The `<screen>.js` / `<entity>.edit-js` script hooks are emitted per screen as screens are migrated. Source: `templates/backOffice/default-twig/README.md`.
 :::
+
+<details>
+<summary>Hook names called by the <code>default-twig</code> templates</summary>
+
+The list leaves out the table and dialog hooks built from a list or a `testid`, which follow the conventions above.
+
+**Catalog**
+
+`brand-edit.bottom`, `brand-edit.top`, `brand.create-form`, `brand.delete-form`, `brand.edit-js`, `brand.js`, `brand.modification.form-right.bottom`, `brand.modification.form-right.top`, `brand.seo.update-form`, `brand.tab`, `brand.tab-content`, `brand.update-form`, `brands.bottom`, `brands.top`, `catalog.tree.bottom`, `catalog.tree.top`, `categories.bottom`, `categories.caption`, `categories.catalog-bottom`, `categories.header`, `categories.js`, `categories.row`, `categories.top`, `category-edit.bottom`, `category-edit.top`, `category.create-form`, `category.delete-form`, `category.edit-js`, `category.modification.form-right.bottom`, `category.modification.form-right.top`, `category.seo.update-form`, `category.tab`, `category.tab-content`, `category.update-form`, `product-edit.attributes-tab`, `product-edit.bottom`, `product-edit.related-tab`, `product-edit.top`, `product.after-combinations`, `product.attributes-table-header`, `product.attributes-table-row`, `product.before-combinations`, `product.categories-table-header`, `product.categories-table-row`, `product.clone-form`, `product.combination-delete-form`, `product.combinations-list-caption`, `product.combinations-row`, `product.combinations-tab.bottom`, `product.combinations-tab.top`, `product.combinations-table-header`, `product.combinations-table-row`, `product.contents-table-header`, `product.contents-table-row`, `product.create-form`, `product.delete-form`, `product.details-details-form`, `product.details-pricing-form`, `product.details-promotion-form`, `product.edit-js`, `product.features-table-header`, `product.features-table-row`, `product.modification.form-right.bottom`, `product.modification.form-right.top`, `product.modification.form_bottom`, `product.modification.form_top`, `product.seo.update-form`, `product.tab`, `product.tab-content`, `product.update-form`, `products.bottom`, `products.caption`, `products.header`, `products.row`, `products.top`, `tab-seo.bottom`, `tab-seo.top`, `tab-seo.update-form`, `wysiwyg.js`
+
+**Catalog price rules**
+
+`catalog-price-rule-edit.bottom`, `catalog-price-rule-edit.top`, `catalog-price-rule.bottom`, `catalog-price-rule.create-form`, `catalog-price-rule.delete-form`, `catalog-price-rule.js`, `catalog-price-rule.table-header`, `catalog-price-rule.table-row`, `catalog-price-rule.top`
+
+**Folders and contents**
+
+`content-edit.bottom`, `content-edit.top`, `content.create-form`, `content.delete-form`, `content.edit-js`, `content.modification.form-right.bottom`, `content.modification.form-right.top`, `content.seo.update-form`, `content.tab`, `content.tab-content`, `content.update-form`, `contents.caption`, `contents.header`, `contents.row`, `folder-edit.bottom`, `folder-edit.top`, `folder.create-form`, `folder.delete-form`, `folder.edit-js`, `folder.modification.form-right.bottom`, `folder.modification.form-right.top`, `folder.seo.update-form`, `folder.tab`, `folder.tab-content`, `folder.update-form`, `folders.bottom`, `folders.caption`, `folders.header`, `folders.js`, `folders.row`, `folders.top`
+
+**Sales and coupons**
+
+`coupon.bottom`, `coupon.create-js`, `coupon.delete-form`, `coupon.edit-bottom`, `coupon.edit-top`, `coupon.list-caption`, `coupon.list-js`, `coupon.table-header`, `coupon.table-row`, `coupon.top`, `coupon.update-js`, `sale-edit.bottom`, `sale-edit.top`, `sale.create-form`, `sale.delete-form`, `sale.edit-js`, `sales.bottom`, `sales.js`, `sales.table-header`, `sales.table-row`, `sales.top`
+
+**Orders and returns**
+
+`order-edit.after-order-product-list`, `order-edit.before-order-product-list`, `order-edit.bill-bottom`, `order-edit.bill-delivery-address`, `order-edit.bill-top`, `order-edit.bottom`, `order-edit.cart-bottom`, `order-edit.cart-top`, `order-edit.customer-information-bottom`, `order-edit.delivery-module-bottom`, `order-edit.order-product-table-header`, `order-edit.order-product-table-row`, `order-edit.payment-module-bottom`, `order-edit.product-list`, `order-edit.top`, `order-return-edit.bottom`, `order-return-edit.top`, `order-returns.bottom`, `order-returns.js`, `order-returns.top`, `order.edit-js`, `order.tab`, `order.tab-content`, `orders.bottom`, `orders.js`, `orders.top`
+
+**Customers**
+
+`customer-edit.actions`, `customer-edit.bottom`, `customer-edit.top`, `customer.address-create-form`, `customer.address-delete-form`, `customer.address-update-form`, `customer.anonymize-form`, `customer.bottom`, `customer.create-form`, `customer.delete-form`, `customer.edit`, `customer.edit-js`, `customer.orders-table-header`, `customer.orders-table-row`, `customer.personal-data`, `customer.tab`, `customer.tab-content`, `customer.top`, `customers.caption`, `customers.header`, `customers.js`, `customers.row`
+
+**Configuration**
+
+`admin-logs.bottom`, `admin-logs.js`, `admin-logs.top`, `administrator.create-form`, `administrator.delete-form`, `administrator.edit-form`, `administrators.bottom`, `administrators.header`, `administrators.js`, `administrators.row`, `administrators.top`, `advanced-configuration.bottom`, `advanced-configuration.js`, `advanced-configuration.top`, `attribute-edit.bottom`, `attribute-edit.top`, `attribute-value.create-form`, `attribute.create-form`, `attribute.delete-form`, `attribute.edit-js`, `attribute.update-form`, `attributes-value.table-header`, `attributes-value.table-row`, `attributes.bottom`, `attributes.js`, `attributes.top`, `checkout-step.bottom`, `checkout-step.js`, `checkout-step.table-header`, `checkout-step.table-row`, `checkout-step.top`, `config-store.js`, `configuration.bottom`, `configuration.catalog-bottom`, `configuration.catalog-top`, `configuration.customers.bottom`, `configuration.customers.top`, `configuration.js`, `configuration.order-path.bottom`, `configuration.order-path.top`, `configuration.shipping-bottom`, `configuration.shipping-top`, `configuration.store.bottom`, `configuration.store.top`, `configuration.system-bottom`, `configuration.system-top`, `configuration.top`, `consent-edit.bottom`, `consent-edit.top`, `consent.bottom`, `consent.edit-js`, `consent.js`, `consent.table-header`, `consent.table-row`, `consent.top`, `consent.update-form`, `countries.bottom`, `countries.js`, `countries.top`, `country-edit.bottom`, `country-edit.top`, `country.create-form`, `country.delete-form`, `country.edit-js`, `currencies.bottom`, `currencies.js`, `currencies.top`, `currency-edit.bottom`, `currency-edit.top`, `currency.create-form`, `currency.delete-form`, `currency.edit-form`, `currency.edit-js`, `customer-title.delete-form`, `feature-edit.bottom`, `feature-edit.top`, `feature.create-form`, `feature.delete-form`, `feature.edit-js`, `feature.update-form`, `feature.value-create-form`, `features-value.table-header`, `features-value.table-row`, `features.bottom`, `features.js`, `features.top`, `gift-wrapping-edit.bottom`, `gift-wrapping-edit.top`, `gift-wrapping.bottom`, `gift-wrapping.edit-js`, `gift-wrapping.js`, `gift-wrapping.table-header`, `gift-wrapping.table-row`, `gift-wrapping.top`, `gift-wrapping.update-form`, `hook-edit.bottom`, `hook-edit.top`, `hook.create-form`, `hook.delete-form`, `hook.edit-js`, `hooks.bottom`, `hooks.js`, `hooks.top`, `language.create-form`, `languages.bottom`, `languages.delete-form`, `languages.js`, `languages.top`, `mailing-system.bottom`, `mailing-system.js`, `mailing-system.top`, `main.top-menu-configuration`, `message-edit.bottom`, `message-edit.top`, `message.create-form`, `message.delete-form`, `message.edit-js`, `message.update-form`, `messages.bottom`, `messages.js`, `messages.top`, `order-return-reason-edit.bottom`, `order-return-reason-edit.top`, `order-return-reason.bottom`, `order-return-reason.js`, `order-return-reason.top`, `order-return-reason.update-form`, `order-status-edit.bottom`, `order-status-edit.top`, `order-status.bottom`, `order-status.edit-js`, `order-status.js`, `order-status.tab`, `order-status.tab-content`, `order-status.table-header`, `order-status.table-row`, `order-status.top`, `order-status.update-form`, `product-association-type-edit.bottom`, `product-association-type-edit.top`, `product-association-type.bottom`, `product-association-type.edit-js`, `product-association-type.js`, `product-association-type.table-header`, `product-association-type.table-row`, `product-association-type.top`, `product-association-type.update-form`, `profile-edit.bottom`, `profile-edit.top`, `profile.create-form`, `profile.delete-form`, `profile.edit-js`, `profile.table-header`, `profile.table-row`, `profiles.bottom`, `profiles.js`, `profiles.top`, `shipping-configuration-edit.bottom`, `shipping-configuration-edit.top`, `shipping-configuration.bottom`, `shipping-configuration.country-delete-form`, `shipping-configuration.create-form`, `shipping-configuration.delete-form`, `shipping-configuration.edit`, `shipping-configuration.edit-js`, `shipping-configuration.js`, `shipping-configuration.top`, `shipping-zones-edit.bottom`, `shipping-zones-edit.top`, `shipping-zones.bottom`, `shipping-zones.edit-js`, `shipping-zones.js`, `shipping-zones.top`, `state-edit.bottom`, `state-edit.top`, `state.create-form`, `state.delete-form`, `state.edit-js`, `states.bottom`, `states.js`, `states.top`, `system-information.bottom`, `system-information.js`, `system-information.top`, `system.logs-js`, `tag.delete-form`, `tax-edit.bottom`, `tax-edit.top`, `tax-rule-edit.bottom`, `tax-rule-edit.top`, `tax-rule.create-form`, `tax-rule.delete-form`, `tax-rule.edit-js`, `tax.create-form`, `tax.delete-form`, `tax.edit-js`, `taxes-rules.bottom`, `taxes-rules.js`, `taxes-rules.top`, `taxes.update-form`, `template-edit.bottom`, `template-edit.top`, `template.attributes-table-header`, `template.attributes-table-row`, `template.create-form`, `template.delete-form`, `template.edit-js`, `template.features-table-header`, `template.features-table-row`, `templates.bottom`, `templates.js`, `templates.top`, `translations.js`, `variable.create-form`, `variable.delete-form`, `variable.edit-form`, `variable.edit-js`, `variables-edit.bottom`, `variables-edit.top`, `variables.bottom`, `variables.js`, `variables.top`, `zone.delete-form`
+
+**Modules**
+
+`module-edit.bottom`, `module-edit.top`, `module-hook-edit.bottom`, `module-hook-edit.top`, `module-hook.create-form`, `module-hook.delete-form`, `module-hook.edit-js`, `module-hook.js`, `module.config-js`, `module.configuration`, `module.edit-js`, `modules.bottom`, `modules.js`, `modules.top`
+
+**Files**
+
+`document-edit.bottom`, `document-edit.top`, `document.edit-js`, `image-edit.bottom`, `image-edit.top`, `image.edit-js`, `item.edition.images`
+
+**Imports, exports, tools, search and statistics**
+
+`export.bottom`, `export.js`, `export.top`, `exports.bottom`, `exports.js`, `exports.row`, `exports.top`, `import.js`, `imports.bottom`, `imports.js`, `imports.row`, `imports.top`, `reports.conversion.bottom`, `reports.conversion.top`, `search.bottom`, `search.js`, `search.top`, `tools.bottom`, `tools.col1-bottom`, `tools.col1-top`, `tools.col2-bottom`, `tools.col2-top`, `tools.js`, `tools.top`
+
+**Layout, home and login**
+
+`home.block`, `home.bottom`, `home.js`, `home.top`, `index.bottom`, `index.middle`, `index.top`, `main.after-content`, `main.after-footer`, `main.after-top-menu`, `main.after-topbar`, `main.before-content`, `main.before-footer`, `main.before-top-menu`, `main.before-topbar`, `main.footer-js`, `main.head-css`, `main.in-footer`, `main.inside-topbar`, `main.topbar-bottom`, `main.topbar-top`
+
+</details>
 
 <details>
 <summary>Legacy Smarty <code>default</code> theme: native-hook inventory (deprecated)</summary>
@@ -409,7 +506,7 @@ The legacy Smarty front-office themes exposed page-level hooks across the `404`,
 * block hooks: `account.additional`, `product.additional`, `category.sidebar-top/.sidebar-body/.sidebar-bottom`, `brand.sidebar-*`, `content.sidebar-*`
 * `home.body` (index), `mini-cart`, `contact.success`, `recaptcha.check` / `recaptcha.js`
 
-In Thelia 3, the front-office is the **Flexy** Twig theme. Front-office customisation is done with [LiveComponents](/docs/front-office/live-components) and Twig template overrides rather than this Smarty hook set.
+In Thelia 3, the front-office is the **Flexy** Twig theme. Front-office customisation is done with [LiveComponents](../front-office/live-components.md) and Twig template overrides rather than this Smarty hook set.
 
 ### PDF (Smarty `default` theme)
 
@@ -425,5 +522,5 @@ In Thelia 3, the front-office is the **Flexy** Twig theme. Front-office customis
 
 ## Learn more
 
-- [Back-office overview](/docs/back-office): the `default-twig` bundle architecture.
-- [LiveComponents](/docs/front-office/live-components): the front-office extension mechanism.
+- [Back-office overview](./index.md): the `default-twig` bundle architecture.
+- [LiveComponents](../front-office/live-components.md): the front-office extension mechanism.

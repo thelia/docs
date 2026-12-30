@@ -74,7 +74,7 @@ With the setting on:
 - The rule is checked on every back-office request, not only at sign-in. An administrator who disables their second factor, or whose second factor another administrator resets, is sent back to the activation on their next page.
 - The admin API gives such an account no token, no refresh, and refuses a token issued before with `403`. See [API authentication](../api/authentication.md#two-factor-authentication).
 
-An administrator who only uses the API has to sign in once to the back office to enable the second factor: the API gives them no token until then. Tell your administrators before turning the setting on.
+An administrator who only uses the API has to sign in once to the back office to enable the second factor, because the API gives them no token until then. Tell your administrators before turning the setting on.
 
 ## Lost phone and lost backup codes
 
@@ -96,13 +96,13 @@ After a reset, the secret and all the backup codes are deleted and the remember-
 
 | Table | Content |
 | --- | --- |
-| `admin_two_factor` | The shared secret (Base32), the activation date and the last accepted time step. |
+| `admin_two_factor` | The shared secret, encrypted with `THELIA_ENCRYPTION_KEY`, the activation date and the last accepted time step. |
 | `admin_two_factor_backup_code` | One row per backup code: a bcrypt hash and the date of use. |
 
 Both are deleted with the administrator.
 
-:::note Known limit
-The shared secret is stored in the database as is, unencrypted, so a leaked database gives the secret away. Backup codes are only stored as hashes. Encrypting the secret waits for a vault of the shop secrets.
+:::note Encrypted secret
+From Thelia 3.5 the shared secret is encrypted with `THELIA_ENCRYPTION_KEY`, so a leaked database alone does not give it away. Backup codes are only stored as hashes. A secret written by an earlier version stays in clear until `php Thelia thelia:secrets:encrypt` encrypts it. When the configured key cannot decrypt a secret, the codes of the app cannot be checked, and the backup codes still work.
 :::
 
 Every activation, deactivation, reset, backup code use and failed code is written to the admin log (action `TWO_FACTOR`, and `LOGIN` for the sign-in itself). The code that was typed is never logged. The admin log also no longer keeps the `Cookie` and `Authorization` headers of a request.
