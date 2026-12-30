@@ -54,7 +54,7 @@ the console does not carry, so a template built on another pipeline installs wit
 | `--email_theme` | `default` | Email template |
 
 Each of these also reads an environment variable when the flag is absent: `ACTIVE_FRONT_TEMPLATE`,
-`ACTIVE_ADMIN_TEMPLATE`, `ACTIVE_PDF_TEMPLATE`, `ACTIVE_EMAIL_TEMPLATE`.
+`ACTIVE_ADMIN_TEMPLATE`, `ACTIVE_PDF_TEMPLATE`, `ACTIVE_MAIL_TEMPLATE`.
 
 ### Setup options
 
