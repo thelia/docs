@@ -5,37 +5,42 @@ sidebar_position: 2
 
 # Personal data
 
-Thelia ships the tools a shop needs to answer a customer asking for their data, or for
-its deletion: an export, an anonymization that keeps the accounting record, and a
-retention policy. Modules plug into all three through a single interface.
+When a customer asks for their data or for its deletion, the shop answers with an export or with an
+anonymization that keeps the accounting record. A retention policy erases what the shop no longer
+needs. Modules plug into all three through a single interface.
 
 ## Exporting what the shop knows about someone
 
 `customer:export-personal-data` writes, as JSON, everything the shop holds about one
-customer: the account, the address book, the orders with their frozen order addresses
-and products, the carts, and the newsletter subscription.
+customer: the account, the address book, the orders with their frozen order addresses,
+products and history, the carts, the lists they saved, the payment methods they stored and the
+newsletter subscription.
 
 Since Thelia 3.1 it also carries the consents answered at payment, with the wording as it was
 displayed, the answer, the date and the IP address the answer came from, and the order returns,
 with their reference, status, reason, comment, refund amount and lines.
 
-Since Thelia 3.4 it carries the subscriptions too: the values of each one, its installments with the
-reference of their order, its history and the label of its payment method, never the token. The
+Since Thelia 3.4 it carries the subscriptions too, with the values of each one, its installments and
+the reference of their order, its history and the label of its payment method, never the token. The
 anonymization of a customer cancels and ends their running subscriptions. See
 [Subscriptions](../features/subscriptions.md#personal-data).
 
-Customer tags are deliberately left out: a tag is an internal marker the shop wrote about the
-customer, not something the customer told the shop, and the export handed to a person should
-carry no trace of it.
+Since Thelia 3.5 it also carries what the customer does as a business buyer, that is their company
+with their role and spending limits, their quotes with each revision the shop sent, their order
+approval requests and the settlements recorded on their orders. A quote the shop has not sent yet is
+not exported.
+
+Customer tags are left out on purpose, because a tag is an internal marker the shop wrote about the
+customer.
 
 ```shell
 php Thelia customer:export-personal-data customer@example.com --output-file=export.json
 ```
 
-The same export is available from the back-office, on the customer sheet. There, the
-archive is streamed in the response: it is never written under the web root nor into a
-shared cache, the response is marked `private, no-store, must-revalidate`, and the admin
-log records the export without writing the customer name back into the database.
+The same export is available from the back-office, on the customer sheet. There, the archive is
+streamed in the response. It is never written under the web root nor into a shared cache, the
+response is marked `private, no-store, must-revalidate`, and the admin log records the export
+without writing the customer name back into the database.
 
 See [`customer:export-personal-data`](../reference/cli/customer_export_personal_data.md).
 
@@ -53,16 +58,20 @@ erases the identity and leaves the accounting record intact.
 | Carts, newsletter subscription, account version history (`customer_version`) | Admin log entries: which administrator did what, and when |
 | The IP address recorded next to each consent answered at payment (`order_consent.ip_address`) | The consent wording, the answer and its date: what was agreed to, and when |
 | The free text of the order returns: the customer comment and the refusal reason, and the version history that still held them | The returns and their lines: reference, status, quantities and refund amounts |
+| Link with their company (3.5) | Invoice address of an order placed for a company, which is the identity of the company; addresses shared with the company, handed over to its administrator |
+| Comment and addresses of the quotes and of the order approval requests, gift message of these requests, notes of the settlements (3.5) | The quotes, the requests and the settlements: references, dates, lines, amounts |
+| Stored payment methods and saved lists | |
+| Customer reference written as the author of an entry in the history of their orders (`order_history.actor_label`) | The entry itself |
 | Customer tag attachments, which only mean something against an identified person | |
-| Identity copied into the admin log: the message and the posted request payload | |
+| Identity copied into the admin log: the message and the posted request payload. From 3.5, this covers every entry that holds the e-mail address or the full name of the customer, whatever the screen that wrote it | |
 
 ```shell
 php Thelia customer:anonymize customer@example.com
 ```
 
-The whole operation runs in a single Propel transaction: if a module fails, nothing is
-written. `customer.anonymized_at` records the date of the first erasure, which makes the
-operation traceable and idempotent: running it twice does not move the date.
+The whole operation runs in a single Propel transaction, so if a module fails, nothing is written.
+`customer.anonymized_at` records the date of the first erasure, and running the command twice does
+not move the date.
 
 See [`customer:anonymize`](../reference/cli/customer_anonymize.md).
 
@@ -73,11 +82,9 @@ the alternative for a shop that must keep its invoices.
 
 ## Declaring the personal data a module holds
 
-A shop rarely runs core alone. A loyalty balance, a support ticket or a stored payment
-token belong to the module that stores them. Implement
-`Thelia\Domain\Customer\Service\CustomerPersonalDataProviderInterface` and the module is
-called automatically on both the export and the anonymization: no configuration, no tag
-to declare.
+A loyalty balance or a support ticket belongs to the module that stores it. Implement
+`Thelia\Domain\Customer\Service\CustomerPersonalDataProviderInterface` and the module is called on
+both the export and the anonymization, without any configuration or tag to declare.
 
 ```php
 // local/modules/Loyalty/Service/LoyaltyPersonalData.php
@@ -119,7 +126,8 @@ Three rules apply:
 
 - The section name must not collide with a core section (`customer`, `addresses`,
   `orders`, `order_returns`, `carts`, `newsletter`, `customer_lists`, `payment_methods`,
-  `subscriptions`) nor with another provider. Prefer the module code.
+  `subscriptions`, and from 3.5 `company`, `quotes`, `order_approval_requests`,
+  `order_settlements`) nor with another provider. Prefer the module code.
 - `exportPersonalData()` returns a structure suitable for JSON serialization, or an empty
   array when there is nothing.
 - `anonymizePersonalData()` runs inside the anonymization transaction. Throwing rolls the
@@ -141,6 +149,9 @@ shop sets its own.
 | Form firewall records (they hold IP addresses) | `purification_form_firewall_days` | 1 day |
 | Identity of accounts that never ordered | `purification_customer_no_order_days` | `0`, off |
 | Identity of accounts whose last order is old | `purification_customer_after_last_order_days` | `0`, off |
+| Order history entries | `purification_order_history_days` | `0`, off |
+| Webhook deliveries | `webhook_delivery_retention_days` | 30 days |
+| AI usage log and AI tool call log | `ai_log_retention_days` | 400 days |
 | Search log (terms typed by shoppers, see [Search Log](../features/search-log.md)) | `search_log_retention_days` | 90 days |
 
 ```shell
@@ -154,10 +165,14 @@ is allowed to keep the data. Both customer periods default to `0`, which keeps t
 retention off. Set them explicitly, and run `--dry-run` first.
 :::
 
-The two customer periods are distinct because an account that has ordered is also tied to
-an accounting retention obligation: an account that never ordered ages from its creation
-date, an account that ordered ages from its last order. An account already anonymized is
-skipped, so a nightly run does the work once per account.
+The two customer periods are distinct because an account that has ordered is also tied to an
+accounting retention obligation. An account that never ordered ages from its creation date, and an
+account that ordered ages from its last order. An account already anonymized is skipped, so a
+nightly run does the work once per account.
+
+From 3.5, the purge also keeps an account that has a quote, an order approval request, a return or
+a subscription in progress, whatever its age, and an account that took part in a quote or an
+approval within the period.
 
 The form firewall threshold never goes below the longest waiting period configured, so a
 purge cannot hand a blocked IP address a fresh set of attempts.
@@ -166,9 +181,9 @@ See [`maintenance:purge`](../reference/cli/maintenance_purge.md).
 
 ### Background jobs
 
-Exports and imports started from the back office, and jobs that failed in the queue, hold
-personal data too: an import file can list customers, and a failed order mail keeps the address
-of the customer and the content of the order. Their retention periods are fixed in the code.
+Exports and imports started from the back office, and jobs that failed in the queue, hold personal
+data too. An import file can list customers, and a failed order mail keeps the address of the
+customer and the content of the order. Their retention periods are fixed in the code.
 
 | Data | Purged by | Kept |
 | --- | --- | --- |
@@ -185,19 +200,19 @@ a shop that runs its tasks from a crontab adds it there. Record both retentions 
 register.
 
 The reason an administrator reads of a failed export or import, on its job page and on the
-Background jobs screen, does not quote the data: unless the exception was written for the
-administrator, it reads as a server error, and the error line Thelia writes to the log names it
-by its class, code and place in the code rather than by its message. The failed job kept in
-`failed` stores only that text: the original exception is not chained to it, since Symfony
-keeps the whole chain of an exception it sends to the failure transport. This holds for the exports and imports of
-the back office; a failed mail or module job keeps the exception its handler threw, but the
+Background jobs screen, does not quote the data. Unless the exception was written for the
+administrator, it reads as a server error, and the error line Thelia writes to the log names it by
+its class, code and place in the code rather than by its message. The failed job kept in `failed`
+stores only that text. The original exception is not chained to it, since Symfony keeps the whole
+chain of an exception it sends to the failure transport. This holds for the exports and imports of
+the back office. A failed mail or module job keeps the exception its handler threw, but the
 Background jobs screen only shows its reason when it was written for the administrator or is
 the answer of the mail server, credentials hidden, and the log of the workers names its
 exception by class, code and place (`Thelia\Messenger\Log\FailedJobLogProcessor`).
 
-A queued mail stores the content of its attachments in the queue, an attachment given by its
-path included: the queue, and `failed` for a mail that could not be delivered, hold the
-documents a mail carries, such as an invoice. See
+A queued mail stores the content of its attachments in the queue, an attachment given by its path
+included. The queue therefore holds the documents a mail carries, such as an invoice, and so does
+`failed` for a mail that could not be delivered. See
 [`thelia:messenger:purge-failed`](../reference/cli/thelia_messenger_purge_failed.md).
 
 The description of a failed job on the Background jobs screen names the recipient of a mail.
@@ -209,17 +224,16 @@ module describes its own jobs with ids and references, never personal data, see
 
 Treat the queue like the database:
 
-- A Redis or AMQP server must not be reachable from the internet. Bind it to the private
-  network of the hosting and protect it with a password. The workers read its queue as the
-  queue of the shop: whoever can write to it can send mails through the mail server of the shop
-  and replay the exports and imports it names. This is an accepted risk, and the reason such a
-  server must stay private. A queue in the shop database adds nothing to what access to that
+- A Redis or AMQP server must not be reachable from the internet. Bind it to the private network of
+  the hosting and protect it with a password. The workers read its queue as the queue of the shop,
+  so whoever can write to it can send mails through the mail server of the shop and replay the
+  exports and imports it names. This is an accepted risk. A queue in the shop database adds nothing to what access to that
   database already gives.
 - Put the DSN and its credentials in `.env.local` or in the secrets of the hosting, never in a
   committed file.
-- Do not share one Redis between environments unless each one has its own stream: a staging
-  worker would otherwise send the mails of production. Give each environment its own stream
-  name in the DSN (`redis://host:6379/messages_staging`, whose heavy jobs then go to the stream
+- Do not share one Redis between environments unless each one has its own stream, because a staging
+  worker would otherwise send the mails of production. Give each environment its own stream name in
+  the DSN (`redis://host:6379/messages_staging`, whose heavy jobs then go to the stream
   `messages_staging_heavy`) or its own Redis database.
 
 ## Adding a module purge to the same run
@@ -229,19 +243,19 @@ module listens to it, purges its own tables, and appends a line to the report:
 
 ```php
 #[AsEventListener(event: TheliaEvents::MAINTENANCE_PURGE)]
-public function purgeOldQuotes(MaintenancePurgeEvent $event): void
+public function purgeOldTickets(MaintenancePurgeEvent $event): void
 {
-    $deleted = QuoteQuery::create()
+    $deleted = SupportTicketQuery::create()
         ->filterByCreatedAt(new \DateTime('-1 year'), Criteria::LESS_THAN)
         ->delete();
 
-    $event->addResult(sprintf('<comment>Quotes (>1 year):</comment> <info>%d deleted</info>', $deleted));
+    $event->addResult(sprintf('<comment>Support tickets (>1 year):</comment> <info>%d deleted</info>', $deleted));
 }
 ```
 
 ## What Thelia does not provide
 
-To be explicit, so nobody promises it:
+Thelia leaves these to the shop:
 
 - No cookie consent banner. It belongs to the theme or to a module.
 - No self-service account deletion from the front-office. Both operations are available

@@ -17,7 +17,7 @@ They are set **only when absent**, so a theme, a module or a reverse proxy that 
 value keeps the last word. `Thelia\Core\EventListener\ResponseHeadersListener` does the work, on
 the kernel response event, at priority `-1024` so that everything else has already had its say.
 
-Sub-requests are left alone: only the main request gets the headers.
+Only the main request gets the headers, not the sub-requests.
 
 ## When you have to override one
 
@@ -26,6 +26,8 @@ or the browser will refuse to render it. Set the header before the listener runs
 of your own on the same event at any priority above `-1024`:
 
 ```php
+namespace App\EventListener;
+
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -47,10 +49,9 @@ final readonly class PartnerFrameHeaders
 ```
 
 The listener sees `X-Frame-Options` already set and leaves it alone, and the browser reads the
-`frame-ancestors` directive, which wins over `X-Frame-Options` wherever both are understood. That
-is the only portable way to name another host: `X-Frame-Options` itself knows nothing beyond
+`frame-ancestors` directive, which wins over `X-Frame-Options` wherever both are understood. That is
+the only portable way to name another host, because `X-Frame-Options` itself knows nothing beyond
 `SAMEORIGIN` and `DENY`.
 
-Setting the header at the reverse proxy works just as well: the listener does not overwrite a
-header the response already carries, and a proxy that adds its own after PHP has answered wins by
-definition.
+You can also set the header at the reverse proxy, which writes its own value after PHP has answered.
+Make it replace the header and not add a second one.

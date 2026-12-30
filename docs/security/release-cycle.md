@@ -26,10 +26,9 @@ listed in the
 How a tag is chosen and branched is described in the
 [Release Policy](../upgrading/release-policy.md).
 
-Modules and themes have their own version numbers. The back-office theme, for example, has
-a 1.x line while the core is in 3.x. A module declares the oldest core it works
-with in `Config/module.xml`, and that value is a minimum: a module that declares `3.0.0`
-keeps activating on a later 3.x core.
+Modules and themes have their own version numbers. The back-office theme, for example, is in 2.x
+with Thelia 3.5. A module declares the oldest core it works with in `Config/module.xml`, and that
+value is a minimum, so a module that declares `3.0.0` keeps activating on a later 3.x core.
 
 ## Supported series
 
@@ -49,16 +48,16 @@ latest series only.
 | 2.5 and older | None | No | Ended |
 
 Thelia 3 is developed on a single trunk. A security fix ships in the next 3.x release, and a
-maintenance branch is only opened the day a fix has to ship without the changes waiting on
-`main`. Security fixes are therefore released for the latest 3.x versions only: keep your
-installation on the most recent release of its series.
+maintenance branch is only opened the day a fix has to ship without the changes waiting on `main`.
+Security fixes are therefore released for the latest 3.x versions only, so keep your installation on
+the most recent release of its series.
 
 To move a 2.6 shop to Thelia 3, follow [Migrating from Thelia 2](../upgrading/migrate.md).
 
 ## How often releases ship
 
-This is an observation, not a commitment. Releases are not tied to a calendar: the version
-number is decided from the content at tag time.
+These dates are given as an observation and commit to nothing, because releases are not tied to a
+calendar. The version number is decided from the content at tag time.
 
 | Release | Date |
 |---------|------|
@@ -69,14 +68,16 @@ number is decided from the content at tag time.
 | 3.4.0 | 19 November 2026 |
 
 Since 3.0.0, a new minor series has come out every two to four weeks. Patch releases come in
-between. Plan updates as a routine task rather than as a rare project: a series stops
-receiving fixes when the second minor release after it ships.
+between. Plan updates as a routine task, because a series stops receiving fixes when the second
+minor release after it ships.
 
 ## Deprecations
 
 Nothing covered by the compatibility promise is removed or changed without being deprecated
 first. The deprecation ships in a minor release, together with its replacement, and the old
-code keeps working. The removal happens in a major release, never in a minor or a patch one.
+code keeps working. The removal happens in a major release, never in a minor or a patch one. The
+3.4 and 3.5 releases made exceptions, listed with what to do for each in
+[Breaking changes](../upgrading/breaking-changes.md).
 
 To see what is deprecated:
 

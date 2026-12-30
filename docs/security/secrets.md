@@ -5,14 +5,14 @@ sidebar_position: 4
 
 # Where Secrets Go
 
-A shop holds a few secrets: the database password, `APP_SECRET`, the key that signs the API tokens, the credentials of the mail server, the API keys of payment and shipping services. This page says where each kind belongs.
+The secrets of a shop are the database password, `APP_SECRET`, the key that encrypts the stored secrets, the key that signs the API tokens, the credentials of the mail server and the API keys of payment and shipping services. This page says where each kind belongs.
 
 ## The rules
 
-- **Never in a file under version control.** The committed `.env` holds defaults and placeholders only. `.env.local`, `.env.*.local` and `config/jwt/*.pem` are ignored by Git in a Thelia project: keep it that way.
+- **Never in a file under version control.** In a project created from `thelia/thelia-project`, the committed file is `.env.dist`, which holds defaults and placeholders only. Git ignores `.env`, `.env.local`, `.env.*.local` and `config/jwt/*.pem`, and it must stay that way.
 - **Infrastructure secrets go in the environment.** Set them as environment variables of the server, or through the mechanism your host provides. On a host that offers neither, put them in `.env.local`.
 - **Files holding secrets are readable by the account the shop runs as, and no other.**
-- **No new secret in the store settings.** The `config` table is for settings. The SMTP password entered in the back office is the exception: from Thelia 3.5 it is stored encrypted, see [Data protection at rest](./data-at-rest.md).
+- **No new secret in the store settings.** The `config` table is for settings. The SMTP password entered in the back office is the exception, stored encrypted from Thelia 3.5. See [Data protection at rest](./data-at-rest.md).
 
 ## Where each secret goes
 
@@ -46,12 +46,12 @@ ls -l .env.local config/jwt/private.pem
 
 ## The encrypted vault (optional)
 
-Symfony can keep secrets encrypted in the project, under `config/secrets/<env>/`, and decrypt them at runtime. The encrypted values can be committed; the decryption key cannot.
+Symfony can keep secrets encrypted in the project, under `config/secrets/<env>/`, and decrypt them at runtime. The encrypted values can be committed, but the decryption key cannot.
 
 ```bash
 php bin/console secrets:set MY_MODULE_API_KEY --env=prod
 ```
 
-The decryption key then has to reach the server: as the file `config/secrets/prod/prod.decrypt.private.php`, or as the environment variable `SYMFONY_DECRYPTION_SECRET`. That moves the problem rather than solving it on a host where you cannot set environment variables, which is why Thelia does not require the vault. An environment variable of the same name wins over a value of the vault.
+The decryption key then has to reach the server, as the file `config/secrets/prod/prod.decrypt.private.php`, or as the environment variable `SYMFONY_DECRYPTION_SECRET`. On a host where you cannot set environment variables, that key is one more secret file to protect, which is why Thelia does not require the vault. An environment variable of the same name wins over a value of the vault.
 
 See the [Symfony documentation on secrets](https://symfony.com/doc/current/configuration/secrets.html).

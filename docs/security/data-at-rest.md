@@ -5,17 +5,17 @@ sidebar_position: 2.5
 
 # Data protection at rest
 
-Thelia protects what opens a door: passwords are hashed, session and renewal tokens are kept
-as fingerprints, and the secrets the shop stores (API keys of modules, SMTP password, saved
-payment methods) are encrypted with a key kept out of the database. Identity data (names,
-addresses, e-mails, phone numbers) is stored in clear: protecting it is the job of the
-server that stores the database, and this page says what to ask of your hosting.
+Thelia hashes the passwords, keeps the session and renewal tokens as fingerprints, and encrypts the
+secrets the shop stores with a key kept out of the database. These secrets are the SMTP password,
+the saved payment methods and the settings a module declares as secrets. Names, addresses, e-mails
+and phone numbers are stored in clear, so protecting them is the job of the server that stores the
+database, and this page says what to ask of your hosting.
 
-The page describes Thelia 3.5. It answers two questions: what a copy of the database (a
-leaked backup, a dump sent for support, an SQL injection) gives away, and what the shop
-owner must do about the rest. The commands it quotes are run on the server, by whoever
-installs and updates the shop: your developer or your hosting provider. The last section lists
-the personal data the database holds, for your record of processing.
+The page describes Thelia 3.5. It says what a copy of the database gives away, whether it comes from
+a leaked backup, a dump sent for support or an SQL injection, and what the shop owner must do about
+the rest. The commands it quotes are run on the server by whoever installs and updates the shop,
+your developer or your hosting provider. The last section lists the personal data the database
+holds, for your record of processing.
 
 ## Three levels of protection
 
@@ -28,13 +28,32 @@ the personal data the database holds, for your record of processing.
 
 The API keys of the AI connections are encrypted too, with a key derived from `APP_SECRET`.
 
+A module that declares no secret keeps every setting in clear, its API keys included. To know where
+a module stands, look at its rows in `module_config_i18n`, where an encrypted value starts with
+`thelia:enc:`. A developer declares the secrets of a module by overriding
+`BaseModule::getSecretConfigNames()`.
+
+## Passwords
+
+A new customer password needs at least 12 characters, with a lowercase letter, an uppercase
+letter, a digit and a special character. The setting `password.length` changes the minimum length
+only. The rule applies when a password is set and never at sign-in, so the passwords accepted
+before 3.5 still work. It does not cover the passwords of administrators.
+
+For a customer as for an administrator, a new password ends the remember-me cookies, the API refresh
+tokens and the browser sessions opened under the old one, except the session that makes the change.
+
+The bcrypt cost is the default of PHP, 10 on PHP 8.3 and 12 from PHP 8.4. The environment variable
+`THELIA_PASSWORD_HASH_COST` sets another one. It is meant for test suites that create many
+accounts, so leave it unset in production.
+
 ## Why identity data stays in clear
 
-The back office finds a customer by a part of their name, e-mail, reference or phone number,
-and sorts the customer list by name and e-mail. Both need the database to read these columns:
-an encrypted column can be neither searched for a part of its value nor sorted. Encrypting
-them would take away the search an administrator uses every day, or move it out of the
-database into an index that would hold the same data in clear.
+The back office finds a customer by a part of their name, e-mail, reference or phone number, and
+sorts the customer list by name and e-mail. Both need the database to read these columns, because an
+encrypted column can be neither searched for a part of its value nor sorted. Encrypting them would
+remove this search, or move it into an index outside the database that would hold the same data in
+clear.
 
 Thelia keeps these columns readable and leaves their protection to the storage, where it
 covers every column at once, the ones modules add included.
@@ -53,9 +72,9 @@ different risk, and none covers them all.
 | A database user with only the rights the shop needs | The damage a compromised application can do beyond its own data | Reading the shop's own data |
 
 Encryption at rest does not protect against an SQL injection, nor against a stolen administrator
-account: both go through the application, which reads the data in clear like any query. These
-risks are covered by keeping Thelia and its modules up to date, and by two-factor authentication
-for administrators.
+account, because both go through the application, which reads the data in clear like any query.
+These risks are covered by keeping Thelia and its modules up to date, and by two-factor
+authentication for administrators.
 
 Questions to ask your hosting provider:
 
@@ -95,7 +114,7 @@ php Thelia thelia:secrets:encrypt
 Until then, the secrets stored in clear are still read, and nothing stops working.
 
 Without a key, the shop runs and reads the secrets stored in clear, but refuses to save a new
-secret: the error names the missing variable.
+secret, with an error that names the missing variable.
 
 ### Replacing it
 
@@ -114,23 +133,23 @@ Replace the key when it may have been exposed, or when someone who knew it leave
 3. Check that the shop still sends its e-mails and that the payment modules still answer, then
    forget the old key.
 
-The command works by batches and skips what the new key already encrypted: if it stops, run it
+The command works by batches and skips what the new key already encrypted, so if it stops, run it
 again and it resumes where it stopped. It never prints a secret.
 
 ### If the key is lost
 
-The encrypted secrets cannot be recovered: nobody, Thelia included, can decrypt them without the
-key. The shop raises an error when it meets one rather than using an empty value. To recover:
+The encrypted secrets cannot be recovered, because nobody can decrypt them without the key. The shop
+raises an error when it meets one rather than using an empty value. To recover:
 
 1. Declare a new key.
 2. Type the secrets again: SMTP password, API keys in the configuration of each module, webhook
    secrets (then give the new ones to the services that receive the webhooks).
-3. Remove the second factor of each administrator who had one
-   (`php Thelia admin:two-factor:reset <login>`): they enrol their authenticator app again at
-   their next sign-in.
+3. Remove the second factor of each administrator who had one with
+   `php Thelia admin:two-factor:reset <login>`. They enroll their authenticator app again from the back office
+   after signing in with their password.
 4. The customers save their payment methods again.
 
-Keep a copy of the key in a safe place, apart from the backups of the database: a backup
+Keep a copy of the key in a safe place, apart from the backups of the database, because a backup
 restored without its key gives back the shop without its integrations.
 
 ## Personal data in the database
@@ -149,6 +168,7 @@ see [Declaring the personal data a module holds](./personal-data.md#declaring-th
 | `address` | `firstname`, `lastname`, `company`, `address1` to `address3`, `zipcode`, `city`, `phone`, `cellphone`, `siret`, `vat_number`, `vat_verified_name` | In clear |
 | `customer_payment_method` | `token` (the reference the payment provider handed back, never a card number) | Encrypted |
 | `customer_payment_method` | `label` (such as "Visa ending 4242"), `expires_at` | In clear |
+| `customer` | `confirmation_token` (the code that confirms an account) | Salted hash |
 | `newsletter` | `email`, `firstname`, `lastname` | In clear |
 | `customer_version` | A copy of each version of the `customer` row | As in `customer` |
 
@@ -160,16 +180,29 @@ see [Declaring the personal data a module holds](./personal-data.md#declaring-th
 | `cart_address` | The same columns as `address`, for the cart being paid | In clear |
 | `order` | `gift_message`, `transaction_ref` | In clear |
 | `cart` | `gift_message` | In clear |
-| `order_return` | `customer_comment` | In clear |
-| `order_history` | `comment` | In clear |
+| `order_return` | `customer_comment`, `refusal_reason` | In clear |
+| `order_history` | `comment`, `actor_label` | In clear |
+| `order_settlement` | `reference`, `note`, `cancel_reason`, `admin_login` | In clear |
 | `order_consent` | `ip_address`, with the consent answered at payment | In clear |
 | `order_version`, `order_return_version` | A copy of each version of the row | As in the table |
 
-### Companies
+### Quotes and order approvals
 
 | Table | Columns | Stored |
 | --- | --- | --- |
-| `company` | `name`, `siret`, `vat_number`, `notification_email` | In clear |
+| `quote` | `buyer_comment` | In clear |
+| `quote_revision` | `merchant_note` | In clear |
+| `quote_revision_address` | `firstname`, `lastname`, `company`, `address1` to `address3`, `zipcode`, `city`, `vat_number` | In clear |
+| `order_approval_request` | `delivery_address`, `invoice_address`, `buyer_comment`, `gift_message`, `decision_reason` | In clear |
+| `order_approval_request_event` | `actor_name`, `comment` | In clear |
+
+### Companies and suppliers
+
+| Table | Columns | Stored |
+| --- | --- | --- |
+| `company` | `name`, `siret`, `vat_number`, `notification_email`, `internal_note` | In clear |
+| `supplier` | `name`, `order_email`, `phone`, `address1`, `address2`, `zipcode`, `city`, `note` | In clear |
+| `supplier_contact` | `name`, `role`, `email`, `phone` | In clear |
 | `company_invitation_use`, `company_departure` | `addressee`, the e-mail address of the person invited or leaving | SHA-256 fingerprint |
 
 ### Administration
@@ -181,6 +214,7 @@ see [Declaring the personal data a module holds](./personal-data.md#declaring-th
 | `admin` | `remember_me_token`, `password_renew_token` | Fingerprint |
 | `admin_two_factor` | `secret` | Encrypted |
 | `admin_log` | `admin_login`, `admin_firstname`, `admin_lastname`, `message`, `request` (the request that made the change) | In clear |
+| `impersonation_log` | `admin_login`, `ip_address`, with the customer the administrator acted for | In clear |
 | `report_mailing` | `recipients`, `pending_recipients` | In clear |
 | `form_firewall` | `ip_address` | In clear |
 
