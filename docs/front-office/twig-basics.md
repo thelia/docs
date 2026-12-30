@@ -139,7 +139,7 @@ renders the head through the hook and simply gets nothing back.
 ### Twig components
 
 Components are named after their class path under `components/`, with no prefix. The tag syntax is
-what Flexy uses everywhere; `:` prefixes an attribute whose value is a Twig expression rather than a
+what Flexy uses everywhere. `:` prefixes an attribute whose value is a Twig expression rather than a
 string:
 
 ```twig
@@ -178,9 +178,9 @@ Assets are served by AssetMapper, and paths resolve inside the theme's `assets/`
 ## Stimulus controllers
 
 ```twig
-<div {{ stimulus_controller('drawer') }}>
-    <button {{ stimulus_action('drawer', 'toggle') }}>Toggle</button>
-    <div {{ stimulus_target('drawer', 'panel') }}>Content</div>
+<div {{ stimulus_controller('greeting') }}>
+    <button {{ stimulus_action('greeting', 'greet') }}>Greet</button>
+    <p {{ stimulus_target('greeting', 'output') }}></p>
 </div>
 ```
 

@@ -5,27 +5,28 @@ sidebar_position: 3
 
 # Creating a theme from scratch
 
-A Thelia 3 front-office theme is a Symfony bundle. The Flexy theme ships as `FlexyBundle`: a class extending `AbstractBundle` that auto-loads its own services, Twig/Live components, controllers and assets. Template files alone are not enough. A real theme needs its Bundle class so Symfony can wire everything together.
+A Thelia 3 front-office theme is a Symfony bundle. The Flexy theme ships as `FlexyBundle`, a class extending `AbstractBundle` that auto-loads its own services, Twig/Live components, controllers and assets. Template files alone are not enough. A real theme needs its Bundle class so Symfony can wire everything together.
 
 This guide walks through the pieces of a theme, using Flexy as the reference, and shows how to build your own.
 
 ## Prerequisites
 
-- A working Thelia 3 installation (see [Installation](/docs/getting-started/installation)).
-- Familiarity with [Twig basics in Thelia](/docs/front-office/twig-basics) and [data access](/docs/front-office/data-access).
+- A working Thelia 3 installation (see [Installation](../../getting-started/installation.md)).
+- Familiarity with [Twig basics in Thelia](../twig-basics.md) and [data access](../data-access.md).
 
 A front-office theme served through AssetMapper needs no Node.js and no bundler. Flexy is one, and
 the guide below follows it.
 
 ## A theme is a bundle
 
-The Flexy theme registers itself as a Symfony bundle. Services and controllers are autowired from `src/`, components from `components/`, and both directories are declared as PSR-4 roots in the theme's `composer.json`:
+The Flexy theme registers itself as a Symfony bundle. Services and controllers are autowired from `src/`, components from `components/`, and these directories are declared as PSR-4 roots in the theme's `composer.json`:
 
 ```json
 {
     "autoload": {
         "psr-4": {
             "FlexyBundle\\": "src/",
+            "FlexyBundle\\Showcase\\": "showcase/",
             "FlexyBundle\\Components\\": "components/"
         }
     }
@@ -33,7 +34,7 @@ The Flexy theme registers itself as a Symfony bundle. Services and controllers a
 ```
 
 ```php
-// templates/frontOffice/flexy/src/FlexyBundle.php
+// templates/frontOffice/flexy/src/FlexyBundle.php (simplified)
 namespace FlexyBundle;
 
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -65,7 +66,7 @@ class FlexyBundle extends AbstractBundle
         ]);
 
         $builder->prependExtensionConfig('twig_component', [
-            'anonymous_template_directory' => 'frontOffice/%thelia_front_template%/components/',
+            'anonymous_template_directory' => '@Flexy',
             'defaults' => [
                 'FlexyBundle\\Components\\' => [
                     'template_directory' => '@Flexy',
@@ -81,7 +82,7 @@ class FlexyBundle extends AbstractBundle
 
 What this does:
 
-- `loadExtension()` imports `config/services.yaml`, which registers both PSR-4 roots as autowired, autoconfigured services. `autoconfigure()` is what makes `#[Route]` controllers, `#[AsTwigComponent]` and `#[AsLiveComponent]` classes work without any XML.
+- `loadExtension()` imports `config/services.yaml`, which registers the PHP classes of the theme as autowired, autoconfigured services. `autoconfigure()` is what makes `#[Route]` controllers, `#[AsTwigComponent]` and `#[AsLiveComponent]` classes work without any XML.
 - `prependExtension()` configures the framework for the theme: Twig namespaces and globals, the TwigComponent defaults, AssetMapper, UX Icons, Tailwind and the Stimulus controller paths. `name_prefix: ''` is what makes component names carry no prefix.
 - Keys that must follow the *active* front-office template are written with the `%thelia_front_template%` parameter, so a theme that is installed but not active does not register its own paths.
 
@@ -96,7 +97,7 @@ return [
 ```
 
 :::note
-For your own theme, create a `MyThemeBundle` class following this pattern (adjust the namespaces and the two `psr-4` entries in `composer.json`), register it in `config/bundles.php`, and point its Twig and component paths at your theme directory. Without a Bundle class, controllers, Twig components and Live components in your theme will never be discovered.
+For your own theme, create a `MyThemeBundle` class following this pattern, adjust the namespaces, and point its Twig and component paths at your theme directory. The [`template:set`](#activating-the-theme) command registers the class in `config/bundles.php` and its namespaces in the `composer.json` of the project. Without a Bundle class, controllers, Twig components and Live components in your theme will never be discovered.
 :::
 
 ## Directory structure
@@ -119,7 +120,7 @@ templates/frontOffice/my-theme/
 ├── folder.html.twig
 ├── search.html.twig
 ├── login.html.twig
-├── customer-register.html.twig
+├── register.html.twig
 ├── account.html.twig
 ├── account-orders.html.twig
 ├── account-order.html.twig
@@ -135,7 +136,7 @@ templates/frontOffice/my-theme/
 ├── contact.html.twig
 ├── contact-success.html.twig
 ├── password-forgotten.html.twig
-├── reset_password.html.twig
+├── reset-password.html.twig
 ├── 404.html.twig
 ├── error.html.twig
 ├── maintenance.html.twig
@@ -160,16 +161,16 @@ templates/frontOffice/my-theme/
 ```
 
 :::tip
-The exact file list above mirrors the real Flexy theme root. Pages like `checkout-gateway`, `customer-activation`, `customer-informations`, `password-forgotten-confirm`, `reset-password-confirm`, `faq`, `page`, `sitemap` and `wishlist` also exist in Flexy. Browse `templates/frontOffice/flexy/` to see the full set, then keep only the pages your shop needs.
+The exact file list above mirrors the real Flexy theme root. Pages like `checkout-gateway`, `customer-activation`, `customer-informations`, `password-forgotten-confirm`, `reset-password-confirm`, `page`, `brand` and `sale` also exist in Flexy. Browse `templates/frontOffice/flexy/` to see the full set, then keep only the pages your shop needs.
 :::
 
 ## Theme descriptor: template.xml
 
-Every theme has a `template.xml` at its root. This is the only XML a theme needs: a descriptor read by Thelia, not a service or routing configuration. Here is the real Flexy descriptor:
+Every theme has a `template.xml` at its root. This is the only XML a theme needs. It is a descriptor read by Thelia, and it configures no service and no route. Here is a complete one:
 
 ```xml
-<!-- templates/frontOffice/my-theme/template.xml -->
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- templates/frontOffice/my-theme/template.xml -->
 <template xmlns="http://thelia.net/schema/dic/template"
         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:schemaLocation="http://thelia.net/schema/dic/template http://thelia.net/schema/dic/template/template-1_0.xsd">
@@ -205,10 +206,10 @@ The tags, in order:
 - `<stability>`: `prod`, `beta`, `alpha`, etc.
 - `<assets>`: optional, the directory holding compiled assets. It only drives the Webpack Encore
   manifest and its symlink. A theme served through AssetMapper, as Flexy is, declares no `<assets>`
-  tag: it would point at a `dist` directory no build ever produces.
+  tag, which would point at a `dist` directory no build ever produces.
 
 :::caution
-There is no `<name>`, flat `<author>`, `<description>` or `<required_version>` tag.
+The root of the file takes no `<name>`, flat `<author>`, `<description>` or `<required_version>` tag, and a descriptor that has one is refused.
 :::
 
 ### Inheriting from another theme
@@ -238,24 +239,24 @@ right after the `<descriptive>` blocks as the schema requires:
 
 The parent lives in `templates/frontOffice/` like any other theme, and it can declare a parent of
 its own. Thelia reads the chain from the `template.xml` files on disk and searches it from the
-nearest theme to the farthest: the active theme first, then its parent, then the parent's parent.
+nearest theme to the farthest, the active theme first, then its parent, then the parent's parent.
 The nearest theme that ships a file wins.
 
 | Part of the theme | What the chain does |
 | --- | --- |
 | Pages | A page the active theme does not ship is read from its parent. Each theme of the chain is also registered under a Twig namespace of its own, `@theme_` followed by its directory name (any character other than a letter, a digit or an underscore becomes an underscore), so a page can extend the one it replaces: `{% extends '@theme_flexy/base.html.twig' %}`. |
 | Routes | The controllers in the `src/` directory of every theme of the chain declare routes. A route of the active theme replaces the inherited route of the same name. |
-| Components | The `components/` directories of the chain are searched nearest first, anonymous components included. |
+| Components | The `components/` directories of the chain are searched nearest first. Anonymous components follow the same rule once `twig_component.anonymous_template_directory` is `'@Flexy'`, see [Activate it](./customization.md#step-2-activate-it). |
 | Assets | `assets/`, `assets/styles/` and `components/` of each theme are searched nearest first. `importmap.php` and its `assets/vendor/` directory come from the nearest theme that ships an `importmap.php`. |
-| Tailwind entry | Tailwind compiles the nearest `assets/styles/app.css`. A theme that ships one replaces the entry stylesheet of its parent. |
+| Tailwind entry | Tailwind compiles the nearest `assets/styles/app.css`. A theme that ships one replaces the entry stylesheet of its parent, so it imports it with `@import "../../../flexy/assets/styles/app.css";` and adds its own `@source` lines. |
 | Stimulus controllers | The controllers of every theme of the chain are registered. `assets/controllers.json` comes from the nearest theme that ships one. |
 | Icons | An icon in `assets/icons/` replaces the inherited icon of the same name. The other icons come from the parent. |
 | Translations | The `translations/` catalogues of the chain are loaded parents first, so a key the active theme defines replaces the inherited one. |
 | Internal views | The nearest `config/views.yaml` that declares an `internal` list applies as a whole. The lists of the chain are not merged. |
 
-`FlexyBundle` reads this chain when the container is built, so the pages, routes, assets and
-components of a theme that inherits from Flexy are found without a bundle class of the child
-theme, as long as `FlexyBundle` stays enabled in `config/bundles.php`.
+The core reads this chain for the pages and the routes, and `FlexyBundle` reads it for the rest when
+the container is built. A theme that inherits from Flexy therefore needs no bundle class of its own as
+long as it adds no PHP class and `FlexyBundle` stays enabled in `config/bundles.php`.
 Two themes of the chain whose directory names give the same namespace, `my-shop` and `my_shop`
 for instance, are rejected when the container is built.
 
@@ -264,7 +265,7 @@ for instance, are rejected when the container is built.
 ```twig
 {# templates/frontOffice/my-theme/base.html.twig #}
 <!DOCTYPE html>
-<html lang="{{ app.request.locale }}">
+<html lang="{{ lang_code }}" dir="{{ lang_direction|default('ltr') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -302,14 +303,14 @@ for instance, are rejected when the container is built.
 `app` entrypoint declared in the theme's `importmap.php`. Both come from AssetMapper.
 
 :::note
-Flexy registers exactly two Twig namespaces from its bundle class: `@Flexy` for `components/` and `@FlexyForm` for `form/`. Components are usually rendered by name (`<twig:Layouts:Header:Base />`), and the namespace is used when one component template references another (`{% extends '@Flexy/Organisms/AddressCard/Base.html.twig' %}`).
+Flexy registers `@Flexy` for `components/` and `@FlexyForm` for `form/`, plus one `@theme_` namespace per theme of the chain, such as `@theme_flexy`. Components are usually rendered by name (`<twig:Layouts:Header:Base />`), and the namespace is used when one component template references another (`{% extends '@Flexy/Organisms/AddressCard/Base.html.twig' %}`).
 :::
 
 ## Essential pages
 
 ### Homepage (index.html.twig)
 
-The homepage is served at `/` by the route named `index`. Fetch data with `resources()` (see [Data access](/docs/front-office/data-access)). Product and category URLs are rewritten, so link with the resource's `publicUrl` field. There is no `product_show` or `category` route to call.
+The homepage is served at `/` by the route named `index`. Fetch data with `resources()` (see [Data access](../data-access.md)). Product and category URLs are rewritten, so link with the resource's `publicUrl` field. There is no `product_show` or `category` route to call.
 
 ```twig
 {# templates/frontOffice/my-theme/index.html.twig #}
@@ -383,7 +384,7 @@ The current category id is read from the request attributes with `attr()`. The t
 ```
 
 :::tip
-Filtering, sorting and paginating a product grid is stateful work. Flexy delegates it to the `Layouts:ProductListing:Base` LiveComponent rather than rebuilding pagination by hand in the template. See [LiveComponents](/docs/front-office/live-components).
+Filtering, sorting and paginating a product grid is stateful work. Flexy delegates it to the `Layouts:ProductListing:Base` LiveComponent rather than rebuilding pagination by hand in the template. See [LiveComponents](../live-components.md).
 :::
 
 ### Product page (product.html.twig)
@@ -422,31 +423,30 @@ Adding to the cart is handled by the `Layouts:ProductDetails:Base` LiveComponent
 
 ## Creating components
 
-Flexy splits its UI in two places:
+The whole UI of Flexy lives in `components/`, organized with Atomic Design (`Atoms/`, `Molecules/`, `Organisms/`, `Layouts/`, `Fields/`, `Forms/`). A component is a directory:
 
-Everything lives in `components/`, organized with Atomic Design (`Atoms/`, `Molecules/`, `Organisms/`, `Layouts/`, `Fields/`, `Forms/`). A component is a directory:
-
-- an anonymous component is a `.html.twig` file on its own;
+- an anonymous component is a `.html.twig` file on its own,
 - a PHP-backed one adds a class next to its template, carrying a bare `#[AsTwigComponent]` or `#[AsLiveComponent]`.
 
 Either way the component is named after its path: `components/Organisms/ProductCard/Base.php` is rendered as `<twig:Organisms:ProductCard:Base />`. Flexy's own product card is one of these, and it fetches its own price and image data.
 
-For a custom theme you can either reuse `Organisms:ProductCard:Base` or build your own. The hand-built version below links to the product with `product.publicUrl` and resolves the image the same way the real one does:
+For a custom theme you can either reuse `Organisms:ProductCard:Base` or build your own. The hand-built version below links to the product with `product.publicUrl` and takes the image from the helper Flexy provides:
 
 ```twig
 {# templates/frontOffice/my-theme/components/Molecules/ProductCard/Base.html.twig #}
+{% props product %}
+
 <article class="product-card">
     <a href="{{ product.publicUrl }}">
         <div class="product-card-image">
-            {# Product images are a separate resource. The collection endpoint returns ids,
-               so build the image URL from the id (the front-single read group carries fileUrl). #}
+            {# Product images are a separate resource #}
             {% set images = resources('/api/front/product_images', {
                 'product.id': product.id,
-                position: 'ASC',
+                'order[position]': 'asc',
                 itemsPerPage: 1
             }) %}
             {% if images %}
-                <img src="/legacy-image-library/product_image_{{ images|first.id }}/full/%5E*!386,280/0/default.webp"
+                <img src="{{ media_image_url({img_id: images|first.id, source_type: 'product', filters: 'product_card'}) }}"
                      alt="{{ product.i18ns.title }}"
                      loading="lazy">
             {% endif %}
@@ -459,7 +459,7 @@ For a custom theme you can either reuse `Organisms:ProductCard:Base` or build yo
 </article>
 ```
 
-The header links to real, named routes (the back-office and the Flexy controllers register them via `#[Route]` attributes):
+The header links to named routes. The core declares `index`, and the controllers of Flexy declare the others with `#[Route]` attributes:
 
 ```twig
 {# templates/frontOffice/my-theme/components/Layouts/Header/Base.html.twig #}
@@ -481,7 +481,7 @@ The header links to real, named routes (the back-office and the Flexy controller
         </nav>
 
         <div class="header-actions">
-            {% if app.user %}
+            {% if attr('customer', 'id') %}
                 {# Account index route is "account_index" #}
                 <a href="{{ path('account_index') }}">My Account</a>
             {% else %}
@@ -497,7 +497,7 @@ The header links to real, named routes (the back-office and the Flexy controller
 ```
 
 :::caution Route names
-The Flexy controllers prefix their routes. Use `path('index')` for the homepage, `path('customer_login')` to log in, `path('account_index')` for the account dashboard, `path('checkout_cart')` for the cart. Do not use `homepage`, `account`, `product_show` or `category`: those route names do not exist.
+The Flexy controllers prefix their routes. Use `path('index')` for the homepage, `path('customer_login')` to log in, `path('account_index')` for the account dashboard, `path('checkout_cart')` for the cart. Do not use `homepage`, `account`, `product_show` or `category`: those route names do not exist. Except for `index`, these routes come from the `src/Controller/` directory of Flexy, which is read only when Flexy is the active theme or one of its parents. A theme that does not inherit from it declares its own controllers, otherwise `path()` fails on them.
 :::
 
 ## Serving the pages
@@ -538,14 +538,14 @@ swallows any single segment and would otherwise hide every route declared after 
 requirement excludes `admin` and `api`, which are served by routers that only run once this one
 has been tried.
 
-The rendering itself stays in the core: `DefaultController::noAction()` does the work, and the
-controller above only carries the route to it. No module is involved. A theme that expects the
+The rendering itself stays in the core. `DefaultController::noAction()` does the work, and the
+controller above only carries the route to it. A theme that expects the
 `thelia/front-module` package to declare this route is a Thelia 2 theme.
 
 ### Downloading a virtual product
 
 A theme that sells virtual products needs a route to serve the file, and it must not read that file
-itself. Flexy exposes `/account/order/download/{orderProductId}`: it checks that the order line
+itself. Flexy exposes `/account/order/download/{orderProductId}`, which checks that the order line
 belongs to the logged-in customer and that the order is paid, dispatches an event, and returns
 whatever a listener puts on it.
 
@@ -569,7 +569,7 @@ public function downloadVirtualProduct(EventDispatcherInterface $eventDispatcher
 
 The module storing the file answers the event, VirtualProductDelivery being the usual one. A shop
 with no such module gets a 404 here, not a 500. An unknown id, an order line belonging to someone
-else and an unpaid order return that same 404: none of them tells whether the file exists.
+else and an unpaid order return that same 404, so none of them tells whether the file exists.
 
 ## Declaring internal views
 
@@ -634,7 +634,7 @@ public function prependExtension(ContainerConfigurator $container, ContainerBuil
 ```
 
 Keys that must follow the active theme are written with the `%thelia_front_template%` parameter.
-`paths` is the exception: those entries designate this bundle's own directories, so they stay on
+`paths` is the exception. Those entries designate this bundle's own directories, so they stay on
 `dirname(__DIR__)`.
 
 Build the assets:
@@ -649,7 +649,7 @@ again after a `composer update`, which reinstalls the theme package.
 
 ## Using Flexy components
 
-A custom theme that does not inherit from Flexy can still reuse Flexy's components. Render them by name with the `component()` Twig function:
+A custom theme that does not inherit from Flexy can still reuse Flexy's components. Render them by name:
 
 ```twig
 {# In your custom theme #}
@@ -662,7 +662,7 @@ A custom theme that does not inherit from Flexy can still reuse Flexy's componen
 {% endblock %}
 ```
 
-This works because Flexy's bundle registers those components as services; as long as `FlexyBundle` is enabled in `config/bundles.php`, their names are available to any active theme.
+This works because Flexy's bundle registers those components as services. As long as `FlexyBundle` is enabled in `config/bundles.php`, their names are available to any active theme, and so are the `resources()`, `attr()` and `media_image_url()` functions used in this guide. Their Stimulus controllers and the stylesheet follow the inheritance chain only, so a theme that does not inherit from Flexy does not get them.
 
 ## Activating the theme
 
@@ -672,16 +672,18 @@ Activate a theme from the command line with the `template:set` command (type the
 php Thelia template:set frontOffice my-theme
 ```
 
-Or from the back office: **Configuration → Templates**, select your theme for the front office, and save.
+The command installs the modules the theme requires, enables its bundle class when it has one, writes `ACTIVE_FRONT_TEMPLATE` in `.env.local` and clears the cache. Then build the stylesheet of the theme with `php Thelia tailwind:build`, and in production run `php Thelia asset-map:compile` again.
+
+The back office cannot switch the theme of a project installed with Flexy. Its `.env` file sets `ACTIVE_FRONT_TEMPLATE`, which wins over the `active-front-template` variable, so the **Configuration parameters** screen shows that variable as read-only.
 
 :::tip
-`bin/install` accepts `--frontoffice_theme=my-theme` to set the active front-office template during installation. See [Installation](/docs/getting-started/installation).
+`bin/install` accepts `--frontoffice_theme=my-theme` to set the active front-office template during installation. See [Installation](../../getting-started/installation.md).
 :::
 
 ## Learn more
 
 - [Customizing Flexy](./customization): override specific parts of the Flexy theme
-- [LiveComponents](/docs/front-office/live-components): build interactive, server-rendered components
-- [TwigComponents](/docs/front-office/live-components): reusable Twig component classes
-- [Data access](/docs/front-office/data-access): fetch data with `resources()` and `attr()`
-- [Stimulus](/docs/front-office/stimulus): add behavior to your assets
+- [LiveComponents](../live-components.md): build interactive, server-rendered components
+- [TwigComponents](../live-components.md): reusable Twig component classes
+- [Data access](../data-access.md): fetch data with `resources()` and `attr()`
+- [Stimulus](../stimulus.md): add behavior to your assets
