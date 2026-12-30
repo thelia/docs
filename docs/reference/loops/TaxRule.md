@@ -2,7 +2,7 @@
 title: Tax rule
 ---
 
-loop displaying taxes rules created.  
+The tax rule loop lists tax rules.  
 `{loop type="tax_rule" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments {#tax-arguments}
@@ -11,20 +11,20 @@ loop displaying taxes rules created.
 |----------|:---------------------------------------------------------------------------|:-------:|:---------------------------|
 | exclude  | A single or list of tax rule ids to exclude                                |         | exclude="2", exclude="1,4" |
 | id       | A single or list of tax rule ids.                                          |         | id="2", id="1,4"           |
-| order    | A list of values see [sorting possible values](#tax-order-possible-values) |  alpha  | order="random"             |
+| order    | A list of values see [sorting possible values](#tax-order-possible-values) | alpha   | order="id"                 |
 
 Plus the [global arguments](./global_arguments)
 
 ## Outputs
 
-| Variable       | Value                               |
-|:---------------|:------------------------------------|
-| $DESCRIPTION   | Tax description                     |
-| $ID            | the tax id                          |
-| $IS_DEFAULT    | check if it's the default tax rule  |
-| $IS_TRANSLATED | check if the tax rule is translated |
-| $LOCALE        | The locale used for this research   |
-| $TITLE         | Tax title                           |
+| Variable       | Value                                          |
+|:---------------|:-----------------------------------------------|
+| $DESCRIPTION   | Tax rule description                           |
+| $ID            | the tax rule id                                |
+| $IS_DEFAULT    | 1 if this is the default tax rule, 0 otherwise |
+| $IS_TRANSLATED | check if the tax rule is translated            |
+| $LOCALE        | The locale used for this research              |
+| $TITLE         | Tax rule title                                 |
 
 Plus the [global outputs](./global_outputs)
 

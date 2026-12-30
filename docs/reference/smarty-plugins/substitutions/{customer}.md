@@ -1,4 +1,4 @@
-Customer Substitutions provide logged-in customer data.    
+The customer substitution returns data about the logged-in customer.    
 `{customer attr="one_of_the_following"}`
 
 ## Attributes
@@ -22,4 +22,4 @@ Customer Substitutions provide logged-in customer data.
 | Parameter | Description                                                                                                                                             |
 |:----------|:--------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `output`  | Take `date`, `datetime` or `time` as value to select the return type                                                                                    |
-| `format`  | Take a [PHP date format](https://www.php.net/manual/fr/datetime.format.php),  the format for the current locale will be used if this parameter is empty |
+| `format`  | Take a [PHP date format](https://www.php.net/manual/en/datetime.format.php),  the format for the current locale will be used if this parameter is empty |

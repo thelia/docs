@@ -8,17 +8,29 @@ sidebar_position: 1
 :::caution Loops are a legacy data layer
 Loops are the **legacy data-access mechanism** of Thelia 2, built for Smarty templates. They are **not** the recommended way to fetch data in Thelia 3:
 
-- The **front-office** (Flexy/Twig theme) reads data through `resources()` / the `DataAccessService`. See [Front-Office Data Access](/docs/front-office/data-access).
+- The **front-office** (Flexy/Twig theme) reads data through `resources()` / the `DataAccessService`. See [Front-Office Data Access](../../front-office/data-access.md).
 - The new **Twig back-office** (the `default-twig` bundle) fetches data through dedicated **Repositories** (Propel queries) and renders lists with Twig UI components (DataTable). It does **not** use loops.
 
-The loop classes (in `core/lib/Thelia/Core/Template/Loop/`, around 70 of them) stay in the core. A Twig template runs them with the `loop()` and `loopCount()` functions of the TwigEngine module, as the default email and PDF templates do (see [Emails and PDF](/docs/reference/emails-and-pdf#available-twig-functions)). A Smarty template runs them with `{loop}`, which needs the `TheliaSmarty` module, no longer installed as of Thelia 3.2. If you are building a module against the Twig back-office or the Flexy front-office, prefer the modern data paths linked above.
+The loop classes (in `core/lib/Thelia/Core/Template/Loop/`, around 70 of them) stay in the core. A Twig template runs them with the `loop()` and `loopCount()` functions of the TwigEngine module, as the default email and PDF templates do (see [Emails and PDF](../emails-and-pdf.md#available-twig-functions)). A Smarty template runs them with `{loop}`, which needs the `TheliaSmarty` module, no longer installed as of Thelia 3.2. If you are building a module against the Twig back-office or the Flexy front-office, prefer the modern data paths linked above.
 :::
 
-Loops are Smarty plugins that query the database and iterate over results. They provide a convenient way to fetch and display data in Smarty templates.
+A loop queries the database and iterates over the results. In a Smarty template, it is written as a `{loop}` block.
+
+### Loops in Twig
+
+In a Twig template, `loop()` takes a name, a loop type and the arguments, and returns the rows with the outputs in uppercase. `loopCount()` returns the number of results.
+
+```twig
+{% for product in loop('random_products', 'product', {limit: 4, order: 'random'}) %}
+    {{ product.TITLE }} ({{ product.REF }})
+{% else %}
+    No product
+{% endfor %}
+```
 
 ### Classic loop
 
-Here is a piece of html code which intends to list 4 random products from your shop.
+Here is some HTML listing 4 random products of your shop.
 
 ```html
 <div>
@@ -45,9 +57,9 @@ Here is a piece of html code which intends to list 4 random products from your s
 </div>
 ```
   
-How to make this piece of code dynamic ? Gathering the products you set up in your Thelia back-office ?
+How do you make it dynamic, with the products set up in your Thelia back-office?
 
-Just use a Thelia product loop :
+Use a product loop:
 
 ```smarty
 <div>
@@ -67,9 +79,9 @@ Just use a Thelia product loop :
 </div>
 ```
   
-And what if you want only the products you tagged as new ? And which are from category 3 and 5 ? And whose price is at least 100 € ?
+What if you only want the new products of categories 3 and 5 priced at 100 € or more?
 
-No problem ! Here you are :
+Add the arguments:
 
 ```smarty
 <div>
@@ -81,7 +93,7 @@ No problem ! Here you are :
 </div>
 ```
 
-You can of course use a loop into another loop and pass a loop output to another loop parameter
+You can nest loops and pass an output of the outer loop to an argument of the inner one.
 
 ```smarty
 <div>
@@ -96,15 +108,15 @@ You can of course use a loop into another loop and pass a loop output to another
 </div>
 ```
 
-Thelia  provides a lot of loop types. You can see all the loops and their parameters / outputs in the <strong>Loops</strong> sidebar menu.
+The <strong>Loops</strong> sidebar menu lists all the loops with their arguments and outputs.
 
 ### Conditional loop
 
-Conditional loops are used to define a different behaviour depending on whether a classic loop displays something or not.
+A conditional loop sets a different behaviour depending on whether a classic loop returns something.
 
 A conditional loop is therefore linked to a classic loop using the ```rel``` attribute which must match a classic loop ```name``` attribute.
 
-For example, you want to display all the associated content of a product in an unorder list (ul). If the product has no associated contents you won't display empty ```<ul></ul>```. And you want a message to inform there is no available content. You can use a conditional loop to do this.
+For example, you want to list the contents associated with a product. If there are none, you don't want an empty ```<ul></ul>``` but a message saying so.
 
 ```smarty
 {ifloop rel="my_associated_content_loop"}
@@ -126,13 +138,13 @@ For example, you want to display all the associated content of a product in an u
 
 ### Page loop
 
-Page loops can be use on any classic loop which has ```page``` parameter. Page loops list all the pages the classic loop needs to display all it's returns.
+A page loop can be used with any classic loop which has a ```page``` argument. It lists the pages needed to display all the results of that loop.
 
 A page loop is therefore linked to a classic loop using the ```rel``` attribute which must match a classic loop ```name``` attribute.
 
-By default, 10 pages are displayed. You can change this value using ```limit``` parameter.
+By default, 10 pages are displayed. You can change this value with the ```limit``` argument.
 
-List of output parameters :
+The outputs are:
 
 <div class="table-responsive">
     <table class="table table-striped table-bordered">
@@ -145,10 +157,18 @@ List of output parameters :
         <tbody>
             <tr>
                 <td>
+                    $START
+                </td>
+                <td>
+                    The first displayed page number
+                </td>
+            </tr>
+            <tr>
+                <td>
                     $PAGE
                 </td>
                 <td>
-                    Current page number. This value is equal to the ```page``` loop parameter.
+                    The page number of the current iteration. It goes from $START to $END.
                 </td>
             </tr>
             <tr>
@@ -164,7 +184,7 @@ List of output parameters :
                     $CURRENT
                 </td>
                 <td>
-                    on each loop, this value is incremented. So it's started with the $PAGE value and end with the $END value
+                    The number of the page being displayed, equal to the ```page``` loop parameter
                 </td>
             </tr>
             <tr>
@@ -180,7 +200,7 @@ List of output parameters :
                     $PREV
                 </td>
                 <td>
-                    previous page number. This value is always $PAGE-1 if $PAGE is greater than 1. The value is 1 therefore
+                    The previous page number, $CURRENT-1. It stays at 1 on the first page.
                 </td>
             </tr>
             <tr>
@@ -188,7 +208,7 @@ List of output parameters :
                     $NEXT
                 </td>
                 <td>
-                    next page number. This value is always $PAGE+1 if $PAGE is less than $LAST. The value is $LAST therefore
+                    The next page number, $CURRENT+1. It stays at $LAST on the last page.
                 </td>
             </tr>
         </tbody>
@@ -220,106 +240,105 @@ List of output parameters :
 
 ## Implement your loops
 
-Your loop can be anywhere (Thanks to namespace) in your module, but it's better to create a Loop directory and put all your loops in this directory.
+Thanks to namespaces, a loop can be anywhere in your module, but it is better to put all your loops in a `Loop` directory.
 
-The only thing to do is create a new class that to extend the `Thelia\Core\Template\Element\BaseLoop` class and implement one of these interfaces :  
+Create a class which extends `Thelia\Core\Template\Element\BaseLoop` and implements one of these interfaces:
 
 - `Thelia\Core\Template\Element\ArraySearchLoopInterface` for an [Array loop](#array-loop)  
 - `Thelia\Core\Template\Element\PropelSearchLoopInterface` for a [Propel loop](#propel-loop).  
 
-NB : Instead of `BaseLoop` you can also extend `BaseI18nLoop`. This will provide tools to manage i18n in your loop.
+You can also extend `BaseI18nLoop` instead of `BaseLoop`. It gives you the tools to handle translations.
 
-The type of your loop will be the class name in snake_case for example the `type` of `MyLoop.php` will be `my_loop`  
-So to call it in template `{loop type="my_loop" name="a_loop_name"}{/loop}`
+The type of your loop is the class name in kebab-case. The `type` of `MyLoop.php` is `my-loop`, and `my_loop` is accepted too.  
+In a template, you call it with `{loop type="my-loop" name="a_loop_name"}{/loop}`.
 
 ## Array loop
 
-If data in your loop doesn't come directly from a model, use an array loop.  
-3 functions must be implemented :
+If the data of your loop does not come directly from a model, use an array loop. Three methods must be implemented:
 
 - `getArgDefinitions` to describe what [arguments](#argument-types) are available for your loop
-- `buildArray` who gather the data for the defined parameters
-- `parseResults` to assign data to smarty variables for each loop iteration
+- `buildArray` to gather the data for the given arguments
+- `parseResults` to assign the data to output variables for each iteration
 
 ```php
- <?php
- namespace MyModule\Loop;
+<?php
+namespace MyModule\Loop;
 
- use Thelia\Core\Template\Element\BaseLoop;
- use Thelia\Core\Template\Element\LoopResult;
- use Thelia\Core\Template\Element\LoopResultRow;
- use Thelia\Core\Template\Element\ArraySearchLoopInterface;
- use Thelia\Core\Template\Loop\Argument\ArgumentCollection;
- use Thelia\Core\Template\Loop\Argument\Argument;
+use Thelia\Core\Template\Element\BaseLoop;
+use Thelia\Core\Template\Element\LoopResult;
+use Thelia\Core\Template\Element\LoopResultRow;
+use Thelia\Core\Template\Element\ArraySearchLoopInterface;
+use Thelia\Core\Template\Loop\Argument\ArgumentCollection;
+use Thelia\Core\Template\Loop\Argument\Argument;
 
- class MyLoop extends BaseLoop implements ArraySearchLoopInterface {
+class MyLoop extends BaseLoop implements ArraySearchLoopInterface {
 
-    public $countable = true;
-    public $timestampable = false;
-    public $versionable = false;
+   protected $countable = true;
+   protected $timestampable = false;
+   protected $versionable = false;
 
-     public function getArgDefinitions()
-     {
-         // Always return an ArgumentCollection
-         return new ArgumentCollection(
-             Argument::createIntListTypeArgument('start', 0),
-             Argument::createIntListTypeArgument('stop', null, true)
-         );
-     }
+    protected function getArgDefinitions(): ArgumentCollection
+    {
+        // Always return an ArgumentCollection
+        return new ArgumentCollection(
+            Argument::createIntTypeArgument('start', 0),
+            Argument::createIntTypeArgument('stop', null, true)
+        );
+    }
 
-     public function buildArray()
-     {
-         $items = [];
+    public function buildArray(): array
+    {
+        $items = [];
 
-         // These magics methods will get the loop arguments "start" and "stop"
-         $start = $this->getStart();
-         $stop = $this->getStop();
+        // These magic methods get the loop arguments "start" and "stop"
+        $start = $this->getStart();
+        $stop = $this->getStop();
 
-         // Get the data from where you want
-         for ( $i = $start; $i <= $stop; $i++) {
-            $items[] = [
-                'number' => $i,
-                'numberNext' => $i + 1
-            ];
-         }
+        // Get the data from where you want
+        for ( $i = $start; $i <= $stop; $i++) {
+           $items[] = [
+               'number' => $i,
+               'numberNext' => $i + 1
+           ];
+        }
 
-         return $items;
-     }
+        return $items;
+    }
 
-     public function parseResults(LoopResult $loopResult)
-     {
-         // "getResultDataCollection" return an iterator that contain the items given by "buildArray"
-         foreach ($loopResult->getResultDataCollection() as $item) {
-             // Create a new result
-             $loopResultRow = new LoopResultRow();
+    public function parseResults(LoopResult $loopResult): LoopResult
+    {
+        // "getResultDataCollection" returns the items given by "buildArray"
+        foreach ($loopResult->getResultDataCollection() as $item) {
+            // Create a new result
+            $loopResultRow = new LoopResultRow();
 
-             // Assign variable that will be accessible in smarty by $CURRENT_NUMBER for example
-             $loopResultRow->set("CURRENT_NUMBER", $item['number']);
-             $loopResultRow->set("NEXT_NUMBER", $item['numberNext']);
+            // Assign the output variables, $CURRENT_NUMBER for example
+            $loopResultRow->set("CURRENT_NUMBER", $item['number']);
+            $loopResultRow->set("NEXT_NUMBER", $item['numberNext']);
 
-             // Add the result to loop result list
-             $loopResult->addRow($loopResultRow);
-         }
+            // Add the row to the loop result
+            $loopResult->addRow($loopResultRow);
+        }
 
-         return $loopResult;
-     }
- }
+        return $loopResult;
+    }
+}
 ```
 
 ## Propel loop
 
-If data in your loop comes directly from a model, use a Propel loop.  
-3 functions must be implemented :
+If the data of your loop comes directly from a model, use a Propel loop. Three methods must be implemented:
 
 - `getArgDefinitions` to describe what [arguments](#argument-types) are available for your loop
-- `buildModelCriteria` who build a Propel query to execute
-- `parseResults` to assign data to smarty variables for each loop iteration
+- `buildModelCriteria` to build the Propel query to run
+- `parseResults` to assign the data to output variables for each iteration
 
 ```php
 <?php
 namespace Thelia\Core\Template\Loop;
 
 use Propel\Runtime\ActiveQuery\Criteria;
+use Propel\Runtime\ActiveQuery\ModelCriteria;
 use Thelia\Core\Template\Element\BaseLoop;
 use Thelia\Core\Template\Element\LoopResult;
 use Thelia\Core\Template\Element\LoopResultRow;
@@ -331,7 +350,7 @@ use Thelia\Model\AdminQuery;
 
 class Admin extends BaseLoop implements PropelSearchLoopInterface
 {
-    protected function getArgDefinitions()
+    protected function getArgDefinitions(): ArgumentCollection
     {
          // Always return an ArgumentCollection
         return new ArgumentCollection(
@@ -340,11 +359,11 @@ class Admin extends BaseLoop implements PropelSearchLoopInterface
         );
     }
 
-    public function buildModelCriteria()
+    public function buildModelCriteria(): ModelCriteria
     {
         $search = AdminQuery::create();
 
-         // This magic method will get the loop argument "id"
+         // This magic method gets the loop argument "id"
         $id = $this->getId();
         if (null !== $id) {
             $search->filterById($id, Criteria::IN);
@@ -361,14 +380,14 @@ class Admin extends BaseLoop implements PropelSearchLoopInterface
         return $search;
     }
 
-    public function parseResults(LoopResult $loopResult)
+    public function parseResults(LoopResult $loopResult): LoopResult
     {
         /** @var AdminModel $admin */
         foreach ($loopResult->getResultDataCollection() as $admin) {
              // Create a new result
             $loopResultRow = new LoopResultRow($admin);
             
-             // Assign variable that will be accessible in smarty by $PROFILE for example
+             // Assign the output variables, $PROFILE for example
             $loopResultRow->set('ID', $admin->getId())
                 ->set('PROFILE', $admin->getProfileId())
                 ->set('FIRSTNAME', $admin->getFirstname())
@@ -379,7 +398,7 @@ class Admin extends BaseLoop implements PropelSearchLoopInterface
             ;
             $this->addOutputFields($loopResultRow, $admin);
 
-             // Add the result to loop result list
+             // Add the row to the loop result
             $loopResult->addRow($loopResultRow);
         }
 
@@ -390,49 +409,57 @@ class Admin extends BaseLoop implements PropelSearchLoopInterface
 
 ## Argument types
 
-In `Argument` class you have multiple static function that will help you to specify which argument is expected
+The static methods of the `Argument` class specify which value an argument accepts.
 
-| function                               | argument accepted                                    |
-|:---------------------------------------|:-----------------------------------------------------|
-| createAnyTypeArgument()              | Anything                                             |
-| createIntTypeArgument()              | Only an integer                                      |
-| createFloatTypeArgument()            | Only a float                                         |
-| createBooleanTypeArgument()          | Only a boolean                                       |
-| createBooleanOrBothTypeArgument()    | A boolean or "*" for both                            |
-| createIntListTypeArgument()          | A list of integers separated by a comma              |
-| createAnyListTypeArgument()          | A list of anythings separated by a comma             |
-| createAlphaNumStringTypeArgument()   | An alpha numeric string                              |
-| createAlphaNumStringListTypeArgument() | A list of alpha numeric strings separated by a comma |
+| function                               | argument accepted                                        |
+|:---------------------------------------|:---------------------------------------------------------|
+| createAnyTypeArgument()                | Anything                                                 |
+| createIntTypeArgument()                | Only an integer                                          |
+| createFloatTypeArgument()              | Only a float                                             |
+| createBooleanTypeArgument()            | Only a boolean                                           |
+| createBooleanOrBothTypeArgument()      | A boolean or "*" for both                                |
+| createIntListTypeArgument()            | A list of integers separated by a comma                  |
+| createAnyListTypeArgument()            | A list of values separated by a comma                 |
+| createAlphaNumStringTypeArgument()     | An alpha numeric string                                  |
+| createAlphaNumStringListTypeArgument() | A list of alpha numeric strings separated by a comma     |
+| createEnumListTypeArgument()           | A comma separated list of values taken from a given list |
 
 ## Options
 
-Baseloop class declares 3 public properties you might overload in your new loop.
+The `BaseLoop` class declares three protected properties you can override in your loop.
 
 ```php
-public $countable = true;
-public $timestampable = false;
+protected $countable = true;
+protected $timestampable = false;
+protected $versionable = false;
 ```
 
-With these properties set to true, the loop will automatically render - or not - the following outputs :
+When a property is true, the loop adds the matching outputs.
 
 ```php
 if($countable === true)
 ```
 
-- `LOOP_COUNT` The current iteration number (start from 1)
-- `LOOP_TOTAL` Total of elements in current loop
+- `LOOP_COUNT`, the current iteration number, starting from 1
+- `LOOP_TOTAL`, the number of results of the loop
 
 ```php
 if($timestampable === true) //available if your table is timestampable
 ```
 
-- `CREATE_DATE`  Date of creation
-- `UPDATE_DATE`  Date of last update
+- `CREATE_DATE`, the date of creation
+- `UPDATE_DATE`, the date of the last update
+
+```php
+if($versionable === true) //available if your table is versionable
+```
+
+- `VERSION`, `VERSION_DATE` and `VERSION_AUTHOR`
 
 ## Learn more
 
 Loops remain available to Smarty templates maintained outside the core and to Twig templates through the `loop()` function, which the default e-mail and PDF themes use. For new development, prefer the modern data paths:
 
-- [Front-Office Data Access](/docs/front-office/data-access) - fetch data with `resources()` / the `DataAccessService` in Flexy/Twig templates.
-- [Back-Office Bundle structure](/docs/back-office/bundle-structure) - how the `default-twig` back-office bundle uses Repositories and presenters (not loops) to feed its DataTable lists.
-- [Module Structure](/docs/modules/structure) - directory layout for a Thelia 3 module.
+- [Front-Office Data Access](../../front-office/data-access.md) - fetch data with `resources()` / the `DataAccessService` in Flexy/Twig templates.
+- [Back-Office Bundle structure](../../back-office/bundle-structure.md) - how the `default-twig` back-office bundle uses Repositories and presenters, not loops, to feed its DataTable lists.
+- [Module Structure](../../modules/structure.md) - directory layout for a Thelia 3 module.

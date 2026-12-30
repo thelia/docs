@@ -2,29 +2,29 @@
 title: Country Area
 ---
 
-Country area loop lists.  
+The country area loop lists the links between shipping zones and countries or states.  
 `{loop type="country_area" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments {#country-arguments}
 
-| Argument     | Description                                                                                  | Default | Example                                    |
-|--------------|:-------------------------------------------------------------------------------------------- |:-------:|:-------------------------------------------|
-| area         | A single or a list of area ids.                                                              |         | area="10,9", area: "500"                   |
-| country      | A single or a list of country ids.                                                           |         | country="2", country="1,4,7"               |
-| id           | A single or a list of country ids.                                                           |         | id="2", id="1,4,7"                         |
-| order        | A list of values <br/> [Expected values](#country-order-possible-values)                     | id      |  order="alpha_reverse"                     |
-| states       | A boolean value to return countries that have states or not (possible values : yes, no or *) |         |  states="no"                               |
+| Argument | Description                                                              | Default | Example                      |
+|----------|:-------------------------------------------------------------------------|:-------:|:-----------------------------|
+| area     | A single or a list of area ids.                                          |         | area="10,9", area="500"      |
+| country  | A single or a list of country ids.                                       |         | country="2", country="1,4,7" |
+| id       | A single or a list of country area ids.                                  |         | id="2", id="1,4,7"           |
+| order    | A list of values <br/> [Expected values](#country-order-possible-values) | id      | order="area_reverse"         |
+| state    | A single or a list of state ids.                                         |         | state="2", state="1,4,7"     |
 
 Plus the [global arguments](./global_arguments)
 
 ## Outputs
 
-| Variable         | Value                                             |
-|:-----------------|:--------------------------------------------------|
-| $AREA_ID         | The ID of the area corresponding to the country.  |
-| $COUNTRY_ID      | The ID of the country.                            |
-| $ID              | The ID of the country area.                       |
-| $STATE_ID        | The ID of the state corresponding to the country. |
+| Variable    | Value                                             |
+|:------------|:--------------------------------------------------|
+| $AREA_ID    | The ID of the shipping zone.                      |
+| $COUNTRY_ID | The ID of the country.                            |
+| $ID         | The ID of the country area.                       |
+| $STATE_ID   | The ID of the state corresponding to the country. |
 
 Plus the [global outputs](./global_outputs)
 
@@ -32,9 +32,9 @@ Plus the [global outputs](./global_outputs)
 
 [Arguments](#country-arguments)
 
-| Ascending value | Descending value | Sorted fields        |
-|-----------------|------------------|:---------------------|
-| area            | area-reverse     | ID of the area       |
-| country         | country_reverse  | ID of the country    |
-| id              | id_reverse       | ID                   |
-| state           | state_reverse    | ID of the state      |
+| Ascending value | Descending value | Sorted fields     |
+|-----------------|------------------|:------------------|
+| area            | area_reverse     | ID of the area    |
+| country         | country_reverse  | ID of the country |
+| id              | id_reverse       | ID                |
+| state           | state_reverse    | ID of the state   |

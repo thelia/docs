@@ -1,4 +1,4 @@
-Administrator Substitutions provide logged-in administrator data. 
+The admin substitution returns data about the logged-in administrator. 
 `{admin attr="one_of_the_following"}`
 
 ## Attributes

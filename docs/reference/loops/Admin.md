@@ -2,7 +2,7 @@
 title: Admin
 ---
 
-Admin loop displays admins information.  
+The admin loop lists administrators.  
 `{loop type="admin" name="the-loop-name" [argument="value"], [...]}`
 
 ## Arguments {#pse-arguments}

@@ -1,22 +1,22 @@
-The function `check_auth` can be used to know if the user is granted to view something.
+The function `check_auth` checks that the user is allowed to see something.
 
 ```
 {check_auth role="CUSTOMER" login_tpl="login"}
 
-{check_auth resource="admin.address" access="VIEW" login_tpl="login"}
+{check_auth role="ADMIN" resource="admin.address" access="VIEW" login_tpl="login"}
 ``` 
 
 
 ## role
-A user can only have one of these two roles:
- - ADMIN : an administrator of the site
- - CUSTOMER : a registed and logged in customer
+This argument is mandatory. A user can only have one of these two roles:
+ - ADMIN: an administrator of the site
+ - CUSTOMER: a registered and logged in customer
 
 ## login_tpl
-This argument is the name of the view name (the login page is “login”). If the user is not granted and this argument is defined, it redirects to this view.
+This argument is the name of a view, `login` for the login page. If the user is not logged in and this argument is set, they are redirected to this view.
 
 ## resource
-The resource argument may be useful in the back office. Available resources:
+The resource argument may be useful in the back office. The resources are the constants of the `Thelia\Core\Security\Resource\AdminResources` class, for example:
 - admin.address
 - admin.configuration.administrator
 - admin.configuration.advanced
@@ -48,22 +48,21 @@ The resource argument may be useful in the back office. Available resources:
 - admin.configuration.translations
 - admin.configuration.update
 - admin.export
-- admin.export.customer.newsletter
 - admin.tools
 
 ## module
-Name of the module which the user must have access to. Example:
+Code of the module the user must have access to. Example:
 ```
     {check_auth role="ADMIN" module="Carousel" access="UPDATE" login_tpl="login"}
 ```
 
 ## access
 
-There is 4 types of access to a resource:
+There are 4 types of access to a resource:
 
-- CREATE : create a new entry 
-- VIEW : view the resource 
-- UPDATE : update the resource 
-- DELETE : delete the resource
+- CREATE: create a new entry 
+- VIEW: view the resource 
+- UPDATE: update the resource 
+- DELETE: delete the resource
 
-Those accesses can be configured from the back office, tab “Configuration”, on “Administration Profile”.
+These accesses are set in the administration profiles, in the Configuration section of the back office.
