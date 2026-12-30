@@ -5,11 +5,11 @@ sidebar_position: 6
 
 # Sales Report
 
-Added in Thelia 3.4. The sales report shows what a period sold, by category, by product and by customer, compared with the previous period of the same length. Its figures add up to the revenue of the dashboard.
+Added in Thelia 3.4. The sales report shows what a period sold, by category, by product and by customer, compared with the previous period of the same length. Counted on the paid orders only, its figures add up to the revenue of the dashboard.
 
 ## Open the report
 
-In the back office, open **Reports** then **Sales** (`/admin/reports/sales/category`). The screen has three tabs:
+In the back office, open **Reports** then **Sales report** (`/admin/reports/sales/category`). The screen has three tabs:
 
 | Tab | Address | Needs |
 |-----|---------|-------|
@@ -23,9 +23,9 @@ The period is one of the presets of the dashboard (today, 7 days, 30 days by def
 
 ## Orders counted
 
-By default the report counts every order created in the period, whatever its status, as the dashboard revenue does.
+By default the report counts every order created in the period, whatever its status. The revenue of the dashboard counts the paid orders only, so it is lower as soon as the period holds an unpaid, cancelled or refunded order.
 
-A switch counts the paid orders only: those whose status is `paid`, `processing` or `sent`. A custom status counts when it is given one of these codes as its equivalent code. The screen says which orders it counts next to the switch, and the export button exports the same orders.
+A switch counts the paid orders only, as the dashboard does. Those are the orders whose status is `paid`, `processing` or `sent`. A custom status counts when it is given one of these codes as its equivalent code. The screen says which orders it counts next to the switch, and the export button exports the same orders.
 
 An administrator attached to some sale units sees the orders of those units only, on the screen and in the export.
 
@@ -37,11 +37,11 @@ Each line is a category with its revenue including taxes, the revenue of the pre
 - The category is the one of the product today, not the one it had on the day of the sale.
 - A deleted product, a product without a category, and the products of a category deleted since, are listed under **Uncategorized**. Their sales stay in the revenue.
 - Service lines, such as a gift wrapping, are listed under **Services**.
-- The components of a bundle are not counted as sold: the bundle is.
+- A bundle is counted as sold, not its components.
 - The quantities keep their decimals for the goods sold by weight or volume: 0.4 kg sold reads 0.4.
 - If the category tree holds a loop (a category whose parent is one of its own subcategories), each category of the loop counts a line once.
 
-Under the tree, a table goes from the lines to the revenue: the total of the lines, minus the discounts, plus the shipping costs, gives the revenue of the dashboard for the same period. A discount larger than the goods of its order is counted up to the goods only.
+Under the tree, a table goes from the lines to the revenue: the total of the lines, minus the discounts, plus the shipping costs, gives the revenue. With the paid orders only, it is the revenue of the dashboard for the same period. A discount larger than the goods of its order is counted up to the goods only.
 
 ## By product
 
@@ -49,7 +49,7 @@ Every product sold in the period, best seller first, 25 per page, with its refer
 
 ## By customer
 
-Every customer who ordered in the period, with the number of orders, the total including taxes, the average basket, the last order, the previous period and the change. The table is sorted on the total by default, and each column can be sorted. It shows 25 customers per page.
+Every customer who ordered in the period, with the number of orders, the total including taxes, the average basket, the last order, the previous period and the change. The table is sorted on the total by default. Every column can be sorted, except the previous period and the change. It shows 25 customers per page.
 
 ## How the amounts are computed
 
@@ -69,7 +69,7 @@ The export button writes the tab on screen as CSV, over the exact days and the o
 
 The first three count every order created in the period, the `_paid` ones the paid orders only. Each line gives the previous period, the change in percent and, for categories and products, the share of the revenue. What a customer or an administrator typed is written as text, so that a spreadsheet does not run it as a formula.
 
-Without a start date, an export runs from the first order of the shop; without an end date, up to today. A period without any sale has no data, and the export reports that no data was found. Sent by e-mail, the report opens on the revenue, its change and the top category, product or customer of the period.
+Without a start date, an export runs from the first order of the shop, and without an end date it runs up to today. A period without any sale has no data, and the export reports that no data was found. Sent by e-mail, the report opens on the revenue, its change and the top category, product or customer of the period.
 
 From the command line:
 
@@ -90,7 +90,7 @@ An export run by an administrator attached to some sale units covers those units
 | `byCustomer($criteria, $sort, $descending, $page, $perPage)` | A `SalesPage` of `CustomerSalesRow`, sorted on a `CustomerSort` |
 | `reconciliation($criteria)` | A `SalesReconciliation`: total of the lines, discounts, shipping costs, revenue and number of orders |
 
-`SalesReportCriteria::previous()` gives the previous period. The SQL of an order line total, of an order total and of a unit price, with their rounding rules, is in `Thelia\Domain\Order\Sql\OrderAmountSql`: a statement built on it binds the order ids the rules turn on with `OrderAmountSql::bindRoundingPivots($statement, $sql)`.
+`SalesReportCriteria::previous()` gives the previous period. The SQL of an order line total, of an order total and of a unit price, with their rounding rules, is in `Thelia\Domain\Order\Sql\OrderAmountSql`. A statement built on it binds the order ids the rules turn on with `OrderAmountSql::bindRoundingPivots($statement, $sql)`.
 
 An export restricted to the sale units of the administrator who runs it implements `Thelia\Domain\DataTransfer\Export\SaleUnitScopedExportInterface`. `ExportHandler::export()` hands it the allowed sale unit ids: `null` restricts nothing, and an empty list reaches no order.
 

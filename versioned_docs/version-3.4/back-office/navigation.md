@@ -5,11 +5,11 @@ sidebar_position: 3
 
 # Navigation
 
-Added in Thelia 3.2. A module that takes over what a section of the administration menu manages can hide that section. [TheliaCMS](/docs/features/pages-with-theliacms) does it for the Folders section: the CMS entry replaces it, so the content of the site has one place in the menu.
+Added in Thelia 3.2. A module that takes over what a section of the administration menu manages can hide that section. [TheliaCMS](../features/pages-with-theliacms.md) does it for the Folders section. The CMS entry replaces it, so the content of the site has one place in the menu.
 
 Hiding a section only removes it from the menu. Its routes and the permissions that protect them do not change, so the pages stay reachable by their URL and keep their access rules.
 
-To add an entry to the menu instead of hiding one, use the [hooks](/docs/back-office/hooks) of the back office.
+To add an entry to the menu instead of hiding one, use the [hooks](./hooks.md) of the back office.
 
 ## How it works
 
@@ -19,7 +19,7 @@ _side_nav.html.twig                     Core                                    
 backoffice_section_visible('folder') ──► BackOfficeNavigation::isSectionVisible ──► NavigationSectionVoterInterface::hidesSection('folder')
 ```
 
-A section is shown unless one voter hides it. Voters are asked in turn and the first one answering `true` hides the section. The permission to view the section is checked apart by the theme, with `is_granted()`: a section needs both to appear.
+A section is shown unless one voter hides it. Voters are asked in turn and the first one answering `true` hides the section. The permission to view the section is checked apart by the theme, with `is_granted()`, and a section needs both to appear.
 
 ## Hiding a section from a module
 
@@ -39,7 +39,7 @@ final readonly class NavigationSectionVoter implements NavigationSectionVoterInt
 }
 ```
 
-This is the voter of [TheliaCMS](/docs/features/pages-with-theliacms). It answers `true` for the `folder` section and `false` for every other one, so it never hides a section it does not own.
+This is the voter of [TheliaCMS](../features/pages-with-theliacms.md). It answers `true` for the `folder` section and `false` for every other one, so it never hides a section it does not own.
 
 ## Sections that can be hidden
 

@@ -19,7 +19,7 @@ Thelia 3 builds its front office on Twig templates and Symfony UX components. Co
 | `DataAccessService` | API data fetching |
 
 The theme also carries the front-office routes, including the catch-all that renders category,
-product, content and folder pages. No Thelia module is required to serve a page. See
+product, content and folder pages, so the `thelia/front-module` package is not needed. See
 [Serving the pages](./flexy-theme/creating-theme.md#serving-the-pages).
 
 ## Architecture overview
@@ -44,7 +44,7 @@ Front-Office Request Flow
 │    │  → DataAccessService → API Platform → Propel        │      │
 │    └─────────────────────────────────────────────────────┘      │
 │    ┌─────────────────────────────────────────────────────┐      │
-│    │  <twig:Organisms:ProductCard:Base :product=... />   │      │
+│    │  <twig:Layouts:ProductListing:Base ... />           │      │
 │    │  → LiveComponent (reactive)                         │      │
 │    └─────────────────────────────────────────────────────┘      │
 └─────────────────────────────────────────────────────────────────┘
@@ -93,15 +93,15 @@ The component automatically handles:
 For custom JavaScript behavior, Stimulus controllers use a declarative approach:
 
 ```twig
-<div data-controller="drawer">
-    <button data-action="drawer#toggle">Open Menu</button>
-    <div data-drawer-target="panel">...</div>
+<div data-controller="greeting">
+    <button data-action="greeting#greet">Greet</button>
+    <p data-greeting-target="output"></p>
 </div>
 ```
 
 ## Theme structure
 
-The front-office theme is a Symfony bundle (`FlexyBundle`). Its services are autoconfigured, and its TwigComponents/LiveComponents, Stimulus controllers and form theme all live inside the bundle, so there is no XML wiring to maintain.
+The front-office theme is a Symfony bundle (`FlexyBundle`). Its services are autoconfigured, and its TwigComponents, LiveComponents, Stimulus controllers and form theme all live inside the bundle, so there is no XML wiring to maintain.
 
 The default Flexy theme shows the recommended structure:
 
@@ -114,7 +114,7 @@ templates/frontOffice/flexy/
 ├── checkout-*.html.twig        # Checkout page templates
 ├── account*.html.twig          # Customer account page templates
 ├── components/                 # Every component, namespace @Flexy
-│   ├── Atoms/                  # Smallest UI primitives (Icon, Font, ...)
+│   ├── Atoms/                  # Smallest UI primitives (Icon, Typography, ...)
 │   ├── Fields/                 # Form field markup, rendered by the form theme
 │   ├── Forms/                  # Form components (LiveComponents)
 │   ├── Layouts/                # Header, Footer, listings, ...
@@ -125,7 +125,7 @@ templates/frontOffice/flexy/
 │   ├── Controller/             # Front-office controllers
 │   ├── DTO/                    # Data Transfer Objects
 │   ├── Event/                  # Front-office events
-│   ├── EventListener/          # Event listeners (ViewListener)
+│   ├── EventListener/          # Event listeners
 │   ├── Form/                   # Symfony form types
 │   ├── Service/                # Services (DeliveryService, FormService, ...)
 │   ├── Twig/                   # Twig extensions (DataAccessExtension)
@@ -140,8 +140,8 @@ templates/frontOffice/flexy/
 └── importmap.php               # AssetMapper entrypoints and JavaScript dependencies
 ```
 
-:::note Components: anonymous vs. PHP-backed
-Both kinds live in `components/`, side by side. An anonymous component is a `.html.twig` file on its own; a PHP-backed one adds a class next to its template, in the same folder. `FlexyBundle\Components\` maps to that directory, and a component's name is its path under it: `components/Organisms/ProductCard/Base.php` is `Organisms:ProductCard:Base`.
+:::note Anonymous and PHP-backed components
+Both kinds live in `components/`, side by side. An anonymous component is a `.html.twig` file on its own, and a PHP-backed one adds a class next to its template, in the same folder. `FlexyBundle\Components\` maps to that directory, and a component's name is its path under it: `components/Organisms/ProductCard/Base.php` is `Organisms:ProductCard:Base`.
 :::
 
 ## Section contents
@@ -178,7 +178,7 @@ A minimal category page that uses all of these concepts together:
     <h1>{{ category.i18ns.title }}</h1>
 
     {# Use a LiveComponent for filtering #}
-    <twig:Layouts:ProductListing:Base :categoryId="categoryId" :page="1" />
+    <twig:Layouts:ProductListing:Base :categoryId="categoryId" />
 
     {# Or render products directly #}
     <div class="product-grid">
@@ -189,7 +189,7 @@ A minimal category page that uses all of these concepts together:
 {% endblock %}
 
 {% block stimulus_controller %}
-    {{ stimulus_controller('drawer') }}
+    {{ stimulus_controller('my-category') }} {# assets/controllers/my_category_controller.js #}
 {% endblock %}
 ```
 

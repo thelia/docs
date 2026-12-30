@@ -39,53 +39,46 @@ The Flexy theme includes several Stimulus controllers you can use directly:
 
 | Controller | Purpose |
 |------------|---------|
-| `drawer` | Sidebar/modal panels |
-| `modal` | Modal dialogs |
-| `quantity` | Quantity input +/- |
-| `header` | Header behavior |
-| `filters` | Filter UI interactions |
-| `product` | Product page interactions |
-| `simple-slider` | Image slider |
-| `tooltip` | Tooltip display |
+| `Molecules--MobileDrawer--base`, `Molecules--MobileDrawer--open` | A drawer, and a trigger placed elsewhere in the page |
+| `Molecules--Modal--base`, `Molecules--Modal--open` | A dialog, and a trigger placed elsewhere in the page |
+| `Molecules--Button--quantity` | Quantity field with its `-` and `+` buttons |
+| `Molecules--Tooltip--base` | Tooltip display |
+| `Layouts--Header--base` | Header behavior |
+| `Layouts--ProductListing--base` | Filters of a product listing |
+| `Organisms--ProductGallery--base` | Gallery of the product page |
+| `simple-slider` | Slider |
+| `sticky-observer` | Marks an element once it sticks |
+| `live-refresh-on-focus` | Re-renders a LiveComponent when the visitor comes back to the tab |
 
-Location: `templates/frontOffice/flexy/assets/controllers/`. A file named `*_controller.js` dropped
-there is registered, with no build step. The theme declares the directories it scans from its
-bundle class:
+A controller lives in one of two places, and its identifier follows its path:
 
-```php
-// templates/frontOffice/flexy/src/FlexyBundle.php
-$builder->prependExtensionConfig('stimulus', [
-    'controller_paths' => [
-        '%kernel.project_dir%/templates/frontOffice/%thelia_front_template%/assets/controllers',
-        '%kernel.project_dir%/templates/frontOffice/%thelia_front_template%/components',
-    ],
-    'controllers_json' => '%kernel.project_dir%/templates/frontOffice/%thelia_front_template%/assets/controllers.json',
-]);
-```
+- `assets/controllers/live_refresh_on_focus_controller.js` is `live-refresh-on-focus`,
+- `components/Molecules/Modal/base_controller.js` is `Molecules--Modal--base`.
+
+A file named `*_controller.js` in one of these directories is registered without a build step. `FlexyBundle` adds both directories of the active theme, and of the themes it inherits from, to `stimulus.controller_paths`, and points `stimulus.controllers_json` at the `assets/controllers.json` of the nearest theme that has one.
 
 `controller_paths` is a list, so a module can add its own directory to it. `controllers_json` is a
-single value: it names the manifest that enables Symfony UX packages, and the theme owns it.
+single value. It names the manifest that enables Symfony UX packages, and the theme owns it.
 `php Thelia debug:config stimulus` prints the resolved paths.
 
 :::note
-The table above lists the most commonly used controllers. The Flexy theme ships around 20 controllers; the authoritative list is always the `assets/controllers/` folder of the theme bundle.
+The table above lists part of them. The authoritative list is the `assets/controllers/` and `components/` directories of the theme.
 :::
 
 ### Usage example
 
 ```twig
-{# Using Flexy's drawer controller #}
-<div data-controller="drawer">
-    <button data-action="drawer#toggle">Open Menu</button>
+{# Flexy's modal, opened by a button placed anywhere in the page #}
+<twig:Molecules:Button:Base
+    {{ ...stimulus_controller('Molecules--Modal--open', {id: 'size-guide'}) }}
+    {{ ...stimulus_action('Molecules--Modal--open', 'open', 'click') }}
+>
+    Size guide
+</twig:Molecules:Button:Base>
 
-    <div data-drawer-target="overlay" class="hidden fixed inset-0 bg-black/50"
-         data-action="click->drawer#hide"></div>
-
-    <div data-drawer-target="panel" class="fixed right-0 top-0">
-        <button data-action="drawer#hide">Close</button>
-        <!-- Menu content -->
-    </div>
-</div>
+<twig:Molecules:Modal:Base id="size-guide" labelledby="size-guide-title">
+    <h2 id="size-guide-title">Size guide</h2>
+</twig:Molecules:Modal:Base>
 ```
 
 ## Integrating with LiveComponents
@@ -96,12 +89,14 @@ Stimulus works alongside LiveComponents for client-side animations and effects:
 {# LiveComponent with Stimulus for UI animations #}
 <div {{ attributes }}
      data-controller="animation"
-     data-action="addToCart->animation#pulse">
+     data-action="addPseToCart@document->animation#pulse">
     <twig:Organisms:ProductCard:Base :product="product" />
 </div>
 ```
 
-### Listening to LiveComponent events
+### Listening to cart events
+
+The events that LiveComponents send to each other with `emit()` stay between components. For a script, the cart components also dispatch two browser events once a change went through, `addPseToCart` and `removePseFromCart`, with `{pse, quantity}` as detail:
 
 ```javascript
 // assets/controllers/cart_animation_controller.js
@@ -109,11 +104,12 @@ import { Controller } from '@hotwired/stimulus';
 
 export default class extends Controller {
     connect() {
-        document.addEventListener('addToCart', this.handleAddToCart.bind(this));
+        this.onAddToCart = this.handleAddToCart.bind(this);
+        document.addEventListener('addPseToCart', this.onAddToCart);
     }
 
     disconnect() {
-        document.removeEventListener('addToCart', this.handleAddToCart.bind(this));
+        document.removeEventListener('addPseToCart', this.onAddToCart);
     }
 
     handleAddToCart(event) {
@@ -178,7 +174,7 @@ Flexy marks the controllers of its page components this way (accordion, modal, t
 - `Organisms--HeaderProfile--base`
 - `Organisms--LangSelect--base`
 
-A new controller of the theme has to carry the comment unless it is in this list: the `LazyControllersTest` of the theme fails otherwise, and it fails too when a controller of the list carries the comment. A custom theme or a module serving a single page should add the comment as well, and keep it off a controller that something else needs registered before the first interaction.
+A new controller of the theme has to carry the comment unless it is in this list. The `LazyControllersTest` of the theme fails otherwise, and it fails too when a controller of the list carries the comment. A custom theme or a module serving a single page should add the comment as well, and keep it off a controller that something else needs registered before the first interaction.
 
 ## Next steps
 

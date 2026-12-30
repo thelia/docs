@@ -5,24 +5,25 @@ sidebar_position: 1
 
 # Flexy Theme
 
-Flexy is the default front-office theme for Thelia 3. It is a Symfony bundle (`FlexyBundle`) that ships its PHP classes, Twig templates, components, form theme and front-end assets together. It is built on the modern Thelia stack: Twig, Symfony UX (Live/Twig Components, Stimulus), AssetMapper and Tailwind CSS.
+Flexy is the default front-office theme for Thelia 3. It is a Symfony bundle (`FlexyBundle`) that ships its PHP classes, Twig templates, components, form theme and front-end assets together. It is built on the modern Thelia stack of Twig, Symfony UX Live and Twig Components, Stimulus, AssetMapper and Tailwind CSS.
 
 ## Overview
 
 Flexy provides:
 
 - A UI styled with Tailwind CSS
-- 88 PHP-backed components (21 LiveComponents + 67 TwigComponents) plus a set of anonymous ones, all auto-discovered from `components/`
+- PHP-backed components (LiveComponents and TwigComponents) plus a set of anonymous ones, all auto-discovered from `components/`
 - A full e-commerce flow (catalog, cart, checkout, account)
 - Server-rendered reactivity through Symfony UX LiveComponents and Stimulus
 - The routes that serve the front office, including the catch-all that renders catalog pages
 
-The theme requires no Thelia module to serve a page. It carries the front-office routes itself and
-depends only on the core.
+The theme carries the front-office routes itself, so it does not need the `thelia/front-module`
+package. Composer installs the modules it does rely on: TwigEngine, TheliaLibrary, TheliaBlocks,
+Page and SEOne.
 
 ## Theme structure
 
-The whole theme is a single Composer package of type `thelia-frontoffice-template`, installed as a path repository. Everything, PHP and templates, lives under `templates/frontOffice/flexy/`:
+The whole theme is a single Composer package of type `thelia-frontoffice-template`. Everything, PHP and templates, is installed in `templates/frontOffice/flexy/`:
 
 ```
 templates/frontOffice/flexy/
@@ -66,21 +67,10 @@ There is no `vendor/thelia/flexy/src/` versus `templates/frontOffice/flexy/` spl
 
 ### How the bundle wires itself
 
-`FlexyBundle` extends Symfony's `AbstractBundle`. It loads its services from its own
-`config/services.yaml`, which registers both PSR-4 roots with autowiring and autoconfiguration:
-
-```php
-// templates/frontOffice/flexy/src/FlexyBundle.php
-public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
-{
-    $container->import('../config/services.yaml');
-
-    $container->services()
-        ->defaults()
-        ->autowire()
-        ->autoconfigure();
-}
-```
+`FlexyBundle` extends Symfony's `AbstractBundle`. Its `loadExtension()` method imports
+`config/services.yaml`, which registers the PHP classes of the theme with autowiring and
+autoconfiguration, and declares the services that depend on what the application installs, such as
+the icons of a child theme.
 
 Almost everything else is configured from `prependExtension()`, in PHP rather than YAML: the Twig
 paths and globals, the TwigComponent defaults, AssetMapper, UX Icons, Tailwind and the Stimulus
@@ -95,6 +85,7 @@ public function prependExtension(ContainerConfigurator $container, ContainerBuil
     $this->prependConfigUxIcons($builder);
     $this->prependConfigTailwind($builder);
     $this->prependConfigStimulus($builder);
+    $this->prependConfigTranslator($builder);
     $this->prependConfigPackages($container);
 }
 ```
@@ -107,49 +98,62 @@ attributes and this bundle class.
 ### Homepage (`index.html.twig`)
 
 ```twig
-{# templates/frontOffice/flexy/index.html.twig #}
-{% extends 'base.html.twig' %}
-
+{# templates/frontOffice/flexy/index.html.twig (excerpt) #}
 {% block body %}
     {{ theme_hook('home.top') }}
 
-    <twig:Layouts:CrossSelling:Base categoryId="3" title="{{ 'Last seen products'|trans }}" />
+    <twig:Layouts:CrossSelling:Base :filters="{'productSaleElements.newness': true}" title="{{ 'New products'|trans }}" />
 
     <div class="bg-lighter">
-        <twig:Layouts:CrossSelling:Base categoryId="5" title="{{ 'Popular products'|trans }}" />
+        <twig:Layouts:CrossSelling:Base :filters="{'productSaleElements.promo': true}" title="{{ 'Promotions'|trans }}" />
     </div>
 
     <twig:Layouts:ProductCategory:Base title="{{ 'Our product categories'|trans }}" />
+
+    <div class="bg-lighter">
+        <twig:Layouts:SimilarContent:Base title="{{ 'Our news'|trans }}" />
+    </div>
 
     {{ theme_hook('home.bottom') }}
 {% endblock %}
 ```
 
-:::tip
-`Layouts:CrossSelling:Base` browses one category, or the whole catalog when `categoryId` is left out. See [Cross-selling](#cross-selling) below.
-:::
-
 ### Category page (`category.html.twig`)
 
+A category that has sub-categories shows them. Any other category shows its product listing.
+
 ```twig
-{# templates/frontOffice/flexy/category.html.twig #}
+{# templates/frontOffice/flexy/category.html.twig (simplified) #}
 {% extends 'base.html.twig' %}
 
 {% block body %}
     {% set categoryId = attr('category', 'id') %}
     {% set category = resources('/api/front/categories/' ~ categoryId) %}
+    {% set childCategories = resources('/api/front/categories', {
+        parent: categoryId,
+        visible: true,
+        'order[position]': 'asc',
+    }) %}
 
     {{ theme_hook('category.top', {category: category}) }}
 
-    {# Category heading #}
     <twig:Layouts:Subheader:Category
         title="{{ SEOnePageH1()|default(null) ?: attr('category', 'title') }}"
         description="{{ attr('category', 'chapo') }}"
         :breadcrumb="breadcrumb"
     />
 
-    {# Reactive product listing with filters #}
-    <twig:Layouts:ProductListing:Base :categoryId="categoryId" />
+    {% if childCategories|length %}
+        {% for childCategory in childCategories %}
+            <twig:Organisms:CategoryCard:Base
+                id="{{ childCategory.id }}"
+                title="{{ childCategory.i18ns.title }}"
+                href="{{ childCategory.publicUrl }}"
+            />
+        {% endfor %}
+    {% else %}
+        <twig:Layouts:ProductListing:Base :categoryId="categoryId" />
+    {% endif %}
 
     {{ theme_hook('category.bottom', {category: category}) }}
 {% endblock %}
@@ -158,37 +162,38 @@ attributes and this bundle class.
 ### Product page (`product.html.twig`)
 
 ```twig
-{# templates/frontOffice/flexy/product.html.twig #}
+{# templates/frontOffice/flexy/product.html.twig (simplified) #}
 {% extends 'base.html.twig' %}
 
 {% block body %}
     {% set productId = attr('product', 'id') %}
     {% set product = resources('/api/front/products/' ~ productId) %}
+    {% set defaultCategory = product.productCategories|filter(productCategory => productCategory.defaultCategory)|first.category|default(null) %}
 
     {{ theme_hook('product.top', {product: product}) }}
 
-    <div class="ProductPage">
-        {# Breadcrumb #}
-        <twig:Molecules:Breadcrumb:Base :items="breadcrumb" />
+    <twig:Molecules:Breadcrumb:Base :items="breadcrumb" />
 
-        {# Main product component (variant selection, add to cart) #}
-        <twig:Layouts:ProductDetails:Base :product="product" />
+    {# Main product component (variant selection, add to cart) #}
+    <twig:Layouts:ProductDetails:Base :product="product" />
 
-        {# Cross-selling in the category the product is filed under #}
+    {% if defaultCategory %}
         <twig:Layouts:CrossSelling:Base
-            :categoryId="product.productCategories|first.category.id"
-            title="{{ 'Last seen products'|trans }}"
+            :categoryId="defaultCategory.id"
+            :excludeProductId="productId"
+            title="{{ 'In the same category'|trans }}"
         />
-    </div>
+    {% endif %}
 
-    {# Add to cart toast notification #}
+    {{ theme_hook('product.bottom', {product: product}) }}
+
     <twig:Organisms:AddToCartToast:Base />
 {% endblock %}
 ```
 
 ## Components
 
-Flexy ships 88 PHP-backed components in `components/`, alongside a set of anonymous ones that are template-only. The directory is the authoritative list: each PHP class carries either an `#[AsLiveComponent]` or an `#[AsTwigComponent]` attribute.
+Flexy ships its PHP-backed components in `components/`, alongside a set of anonymous ones that are template-only. The directory is the authoritative list, and each PHP class carries either an `#[AsLiveComponent]` or an `#[AsTwigComponent]` attribute.
 
 - LiveComponents (`#[AsLiveComponent]`) re-render on the server in response to user interaction (model binding, live actions). Use them for forms, filters and checkout steps.
 - TwigComponents (`#[AsTwigComponent]`) are stateless and render once. Use them for cards, layout pieces and presentational widgets.
@@ -215,7 +220,7 @@ That class is the component `Organisms:ProductCard:Base`, its template is
 ```
 
 There is no `Flexy:` prefix. A component that carried one would be named `Flexy:...` only because a
-theme chose that prefix; Flexy itself does not.
+theme chose that prefix, which Flexy itself does not.
 
 ### LiveComponents
 
@@ -234,18 +239,23 @@ theme chose that prefix; Flexy itself does not.
 | `Organisms:Delivery:Base` | Delivery step (delivery module selection) |
 | `Organisms:DeliveryMode:Home` | Home delivery option |
 | `Organisms:DeliveryMode:Pickup` | Pickup delivery option |
+| `Organisms:DeliveryDatePicker:Base` | Delivery date selection |
+| `Organisms:GiftWrapping:Base` | Gift wrapping choice |
+| `Organisms:CheckoutOnePage:Base` | One-page checkout |
+| `Organisms:QuickOrderTable:Base` | Quick order table |
 | `Organisms:AddToCartToast:Base` | Add-to-cart notification |
 | `Forms:Address:Base` | Address form |
 | `Forms:Address:Account` | Address form in the customer account |
 | `Forms:Customer:Update` | Profile edit form |
 | `Forms:CustomerInformation:Base` | Customer information form |
+| `Forms:GuestCheckout:Base` | Guest checkout form |
 | `Forms:PickupSearch:Base` | Pickup point search |
 | `Forms:PromoCode:Base` | Promo code input |
 | `Forms:RegisterValidationCode:Base` | Registration validation code |
 
 ### TwigComponents
 
-The 67 Twig components are grouped the same way. The ones a theme reuses most often:
+The Twig components are grouped the same way. The ones a theme reuses most often:
 
 | Component | Purpose |
 |-----------|---------|
@@ -265,6 +275,7 @@ The 67 Twig components are grouped the same way. The ones a theme reuses most of
 | `Organisms:OrderCard:Base` | Order history item |
 | `Organisms:InvoiceCard:Base` | Invoice card |
 | `Organisms:PaymentCard:Base` | Payment method card |
+| `Organisms:DeliveryMode:Store` | In-store pickup option |
 | `Organisms:DeliveryTracking:Base` | Delivery tracking display |
 | `Organisms:ProductGallery:Base` | Product image gallery |
 | `Molecules:Breadcrumb:Base` | Breadcrumb |
@@ -275,7 +286,7 @@ The 67 Twig components are grouped the same way. The ones a theme reuses most of
 | `Molecules:HeaderButton:Base` | Header icon button |
 
 :::note
-Read the directory, not this table: `components/` is the source of truth, and the name of a component is its path under it. `components/Fields/` holds anonymous components (`Fields:Input:Base`, `Fields:Select:Base`, ...) that the form theme renders; they have no PHP class.
+Read the directory rather than this table. `components/` is the source of truth, and the name of a component is its path under it. `components/Fields/` holds anonymous components (`Fields:Input:Base`, `Fields:Select:Base`, ...) that the form theme renders, and these have no PHP class.
 :::
 
 ### Cross-selling
@@ -293,9 +304,14 @@ class Base
 
     public int|string|null $categoryId = null;
     public int $itemsPerPage = self::DEFAULT_ITEMS_PER_PAGE;
+    public int|string|null $productId = null;
+    public ?string $typeCode = null;
+    public ?int $excludeProductId = null;
+    public array $filters = [];
+    public array $productIds = [];
 
-    // mount() fetches visible products from /api/front/products, filtered by
-    // category when categoryId is set, and preloads their images and taxed prices
+    // mount() fetches visible products from /api/front/products, or the products
+    // related to productId under typeCode, and preloads their images
 }
 ```
 
@@ -308,7 +324,7 @@ class Base
 ```
 
 :::note
-`categoryId` is optional: without it the strip browses the whole catalog. `itemsPerPage` defaults to 4. `title` is a presentational prop read by the template, not by the PHP class.
+`categoryId` is optional. Without it the strip browses the whole catalog. `filters` adds parameters of `/api/front/products`, and `productIds` shows a chosen list in its order. With `productId` and `typeCode` the strip shows the products related to that product under this association type, and `itemsPerPage` then defaults to 12 instead of 4. `title` is a presentational prop read by the template, not by the PHP class.
 :::
 
 ### Using components
@@ -340,7 +356,7 @@ Component templates reference each other through the `@Flexy` namespace:
 
 ### Tailwind CSS
 
-Flexy is styled with Tailwind v4, which is CSS-first: the configuration is `assets/styles/app.css`,
+Flexy is styled with Tailwind v4, which is CSS-first. The configuration is `assets/styles/app.css`,
 not a `tailwind.config.js`.
 
 ```twig
@@ -442,11 +458,11 @@ content and folder pages all come through it. The controller extends
 `Thelia\Controller\Front\DefaultController`, so the rendering work stays in the core and the theme
 only carries the route.
 
-The route is declared last on purpose: the pattern swallows any single segment, and a route
+The route is declared last on purpose, because the pattern swallows any single segment, and a route
 declared after it would never be reached. `admin` and `api` are excluded by the pattern.
 
-This route used to be declared by the `thelia/front-module` package. The theme no longer requires
-it, and no module is needed to serve a front-office page.
+This route used to be declared by the `thelia/front-module` package, which the theme no longer
+requires.
 
 ### Downloading a virtual product
 
@@ -494,9 +510,8 @@ affected. See [Creating a theme](./creating-theme.md#declaring-internal-views) f
 
 ## PHP 8.3 and 8.4
 
-Flexy accepts `symfony/ux-twig-component` in `^2.36 || ^3.1`. The 3.x series requires PHP 8.4, so a
-shop on 8.3 resolves the 2.x line, which does not ship the `provide()` and `inject()` Twig
-functions the theme's compound components use.
+Flexy requires `symfony/ux-twig-component` `^2.36`, on PHP 8.3 as on 8.4. The 2.x line does not
+ship the `provide()` and `inject()` Twig functions the theme's compound components use.
 
 `FlexyBundle\Twig\ComponentContextExtension` declares those two functions, and only when the
 installed package does not:
@@ -512,8 +527,7 @@ private function packageProvidesThem(): bool
 }
 ```
 
-There is one implementation in play at any time, never two answering the same name, and the theme
-renders the same on both PHP versions.
+There is one implementation in play at any time, never two answering the same name.
 
 ## Form theme
 
@@ -561,9 +575,11 @@ tags or the breadcrumb JSON-LD itself. It opens a theme hook and lets a module a
 {# templates/frontOffice/flexy/base.html.twig (excerpt) #}
 {{ theme_hook('layout.head.top', {
     breadcrumb,
-    title:       block('title') is defined ? block('title')|trim : null,
-    description: block('meta_description') is defined ? block('meta_description')|trim : null,
-    og_type:     block('og_type') is defined ? block('og_type')|trim : null,
+    title:          pageTitle ?: null,
+    description:    pageDescription ?: null,
+    og_type:        block('og_type') is defined ? block('og_type')|trim : null,
+    og_title:       ogTitle ?: null,
+    og_description: ogDescription ?: null,
 }) }}
 
 {# ... #}
@@ -571,10 +587,9 @@ tags or the breadcrumb JSON-LD itself. It opens a theme hook and lets a module a
 {{ theme_hook('layout.head.bottom', {breadcrumb}) }}
 ```
 
-A page fills the `title`, `meta_description` and `og_type` blocks, and the hook receives whatever
-they contain. The SEOne module answers both head hooks and falls back to its own computed values for
-anything a page leaves unset. With no module answering, the head renders without those tags rather
-than breaking.
+A page fills the `title`, `meta_description`, `og_type`, `og_title` and `og_description` blocks, and
+the hook receives whatever they contain. The SEOne module answers both head hooks and falls back to its own computed values for
+anything a page leaves unset.
 
 The layout still emits what belongs to the theme: `og:image`, `og:locale`, `og:site_name`,
 `twitter:card`, the favicons and an empty `{% block robots %}` that pages such as the checkout fill
@@ -587,7 +602,7 @@ in the layout, `SEOnePageH1()` on the product and category pages, `SEOneWebSite(
 :::note
 `theme_hook()` is a core Thelia function, and a module answers it by implementing
 `Thelia\Core\Hook\Theme\ThemeHookInterface`. The `SEOne*` functions are provided by the SEOne module,
-not by the core. See [Theme hooks](/docs/front-office/theme-hooks) for writing your own handler.
+not by the core. See [Theme hooks](../theme-hooks.md) for writing your own handler.
 :::
 
 ## Installation

@@ -7,7 +7,7 @@ sidebar_position: 10
 
 Added in Thelia 3.3.
 
-A module that needs a language model does not talk to a provider. It declares what it uses the model for, then sends its requests to a single gateway in the core. The merchant chooses the providers, the models and the budgets; the core applies them, counts what each call costs and writes a log row for every call.
+A module that needs a language model does not talk to a provider. It declares what it uses the model for, then sends its requests to a single gateway in the core. The merchant chooses the providers, the models and the budgets, and the core applies them, counts what each call costs and writes a log row for every call.
 
 All the types below live in `Thelia\Domain\Ai`. None of them exposes a type of the library that talks to the providers, so a module written against this page does not depend on that library.
 
@@ -61,7 +61,7 @@ final readonly class ShoppingAssistant
 
 | Argument | Meaning |
 | --- | --- |
-| `id` | `<module>.<purpose>`, lower case, unique in the shop. Each part starts with a letter and holds letters, digits and `_`; the module part is 55 characters at most and the purpose 72. By convention the first part is the module code in lower case. |
+| `id` | `<module>.<purpose>`, lower case, unique in the shop. Each part starts with a letter and holds letters, digits and `_`. The module part is 55 characters at most and the purpose 72. By convention the first part is the module code in lower case. |
 | `purpose` | One sentence saying what the usage does. It is shown in the register of AI usages, in the language of the reader when your module translates it in its own catalogue (`I18n/<locale>.php`, in the domain of the module code in lower case), else in the `core` catalogue, else as written. The register, its export and `/api/admin/ai/usages` read it this way. |
 | `audience` | Who the usage answers to: `Public` (anonymous visitors), `Customer`, `Admin` or `System` (jobs and commands). |
 | `tier` | The range of model: `Fast`, `Standard` or `Advanced`. |
@@ -70,14 +70,14 @@ final readonly class ShoppingAssistant
 | `guardrails` | Optional checks by name, each with its default mode: `Block` stops the call, `Annotate` writes the failure to the log and returns it in the response. The merchant can change the mode through the admin API. |
 | `maxInputCharacters` | The default size limit of what a person types (the last user message), in characters. The merchant can change it through the admin API. `null` means no limit of its own. |
 
-A `Public` usage carries one more rule: it stays inactive until the merchant gives it a monthly budget above zero, so a chat open to anonymous visitors never spends money by surprise.
+A `Public` usage stays inactive until the merchant gives it a monthly budget above zero, so a chat open to anonymous visitors never spends money by surprise.
 
 ### The merchant can change the range
 
-The `tier` you declare is a default. In the back office the merchant can pick another range for the usage, for example `advanced` for a writing tool that gave poor results on `fast`. Your code does not change: the gateway resolves the range at each call, from the choice of the merchant or else from your declaration.
+The `tier` you declare is a default. In the back office the merchant can pick another range for the usage, for example `advanced` for a writing tool that gave poor results on `fast`. Your code does not change, because the gateway resolves the range at each call, from the choice of the merchant or else from your declaration.
 
-- `$registry->get($usageId)->tier` is still the range you declared. The register of usages (`thelia:ai:usages`, the back office, the API) shows both: `tier` is the range in force and `declared_tier` the one of the module.
-- The model of the range the merchant picks must have every capability the usage declares (tools, structured output, streaming). If it has not, the usage is inactive: `isActive()` returns `false` and a call fails with `InactiveAiUsageException`. This is one more reason to declare only the capabilities you use.
+- `$registry->get($usageId)->tier` is still the range you declared. The register of usages, read with `thelia:ai:usages`, the back office or the API, shows both. `tier` is the range in force and `declared_tier` the one of the module.
+- The model of the range the merchant picks must have every capability the usage declares, such as tools, structured output or streaming. If it has not, the usage is inactive, so `isActive()` returns `false` and a call fails with `InactiveAiUsageException`. This is one more reason to declare only the capabilities you use.
 - A merchant who picks the declared range keeps it even if a later version of your module declares another. Choosing the empty option goes back to following the declaration.
 
 The module skeleton loads the classes of a module with `autoconfigure(true)`, and the core reads the attribute on every autoconfigured service, so a module needs no extra registration. A usage the module declares appears in the register of AI usages of the back office.
@@ -90,7 +90,7 @@ if (!$registry->isActive('commerceagents.shopping_assistant')) {
 }
 ```
 
-`isActive()` tells whether a request would pass the settings now: the usage is on, a model with the right capabilities is assigned to its range, a public usage has a budget, and the budget is not spent. Use it to hide a feature. The gateway checks again at every call, so it is only a convenience. `get($usageId)` returns the declaration and `all()` lists every declared usage.
+`isActive()` tells whether a request would pass the settings now, which means the usage is on, a model with the right capabilities is assigned to its range, a public usage has a budget, and the budget is not spent. Use it to hide a feature. The gateway checks again at every call, so it is only a convenience. `get($usageId)` returns the declaration and `all()` lists every declared usage.
 
 ## Sending a request
 
@@ -131,15 +131,15 @@ Everything in `AiRequest` except `usageId` and `messages` is optional.
 | `correlationId` | Groups the turns of one task in the log. 64 characters at most, letters, digits and `. _ : -`. |
 | `actor` | Who the call is made for. Leave it `null`: the gateway finds the logged-in administrator, then the customer, then the visitor by session or IP address, and the system in a command or a worker. It never assumes an HTTP request exists. For a `Public` or `Customer` usage it takes the logged-in customer, or else the visitor, and never an administrator, even if one is logged in. Set it only to speak for someone else, with `AiActor::admin($id)`, `customer($id)`, `visitor($sessionOrIp)` or `system('process')`. |
 
-A request that asks for something its usage did not declare (tools, a schema, a stream) fails with `AiUsageViolationException`. An invalid value fails at construction with `InvalidAiArgumentException`. Both are bugs of the module, not conditions to handle at run time.
+A request that asks for something its usage did not declare, be it tools, a schema or a stream, fails with `AiUsageViolationException`. An invalid value fails at construction with `InvalidAiArgumentException`. Both are bugs of the module, not conditions to handle at run time.
 
-If `finishReason` is `MaxTokens`, the answer reached the output limit. The call does not fail: you get the partial text, the tokens are counted and logged, and `complete` is true. A structured answer cut short does not pass the schema check, and the verdict reason is `truncated`. Raise `maxOutputTokens` or ask for less.
+If `finishReason` is `MaxTokens`, the answer reached the output limit. The call does not fail. You get the partial text, and the tokens are counted and logged. A structured answer cut short does not pass the schema check, and the verdict reason is `truncated`. Raise `maxOutputTokens` or ask for less.
 
 A guardrail in `Annotate` mode does not stop the call. `$response->annotations()` returns the checks that failed, in case you want to show or review them.
 
 ### Refusals and the provider request id
 
-A provider can refuse to answer. Anthropic does it with a normal response (HTTP 200) and an empty content; an OpenAI-compatible provider does it with `finish_reason: content_filter` or a `refusal` text. The gateway does not turn this into an exception. You get a response with `finishReason` set to `AiFinishReason::ContentFilter`, an empty `text`, `data` set to `null`, and the tokens the provider counted, which are logged.
+A provider can refuse to answer. Anthropic does it with a normal HTTP 200 response and an empty content. An OpenAI-compatible provider does it with `finish_reason: content_filter` or a `refusal` text. The gateway does not turn this into an exception. You get a response with `finishReason` set to `AiFinishReason::ContentFilter`, an empty `text`, `data` set to `null`, and the tokens the provider counted, which are logged.
 
 ```php
 use Thelia\Domain\Ai\AiFinishReason;
@@ -160,7 +160,7 @@ if (AiFinishReason::ContentFilter === $response->finishReason) {
 ```
 
 - `refusalCategory` and `refusalDetail` come from the provider (Anthropic `stop_details`, the `refusal` text of OpenAI). Both are `null` for any other answer, and on a stream. Mistral and Ollama document no refusal, so a refusal from them is not mapped.
-- A refusal is not a broken JSON answer: when the request has an `outputSchema`, the schema check does not judge a `ContentFilter` response.
+- A refusal is not a broken JSON answer. When the request has an `outputSchema`, the schema check does not judge a `ContentFilter` response.
 - Treat `refusalDetail` like any text from a third party. Log it, do not show it to a visitor.
 - `providerRequestId` is the identifier the provider gave to the call: the `request-id` or `x-request-id` header, else the `id` of the body. On a stream only the header is read. It is `null` when the provider gives none (Ollama). It is also written in `ai_usage_log.provider_request_id`, so you can quote it to the provider's support for a given row of the log.
 
@@ -201,11 +201,11 @@ A usage can list optional checks in `guardrails`, each with a default mode. The 
 
 The moderation models read only the text typed by a person, never your `system` text or a tool result. A guardrail never receives the actor in clear, only a hashed identifier. The model names are the parameters `thelia.ai.moderation.mistral_model` and `thelia.ai.moderation.openai_model`.
 
-A guardrail that is missing, has no usable connection, or fails gives a verdict `unavailable` or `guardrail_error`. In `Block` mode the call is refused; in `Annotate` mode it goes on and the verdict is logged.
+A guardrail that is missing, has no usable connection, or fails gives a verdict `unavailable` or `guardrail_error`. In `Block` mode the call is refused. In `Annotate` mode it goes on and the verdict is logged.
 
 ## Untrusted content
 
-Text that a third party wrote can contain instructions aimed at the model: a web page, a review, a competitor listing. Never paste it in `system` or in a user message. Pass it as `UntrustedContent`; the gateway wraps it in delimiters naming its source and tells the model it is data.
+Text that a third party wrote can contain instructions aimed at the model: a web page, a review, a competitor listing. Never paste it in `system` or in a user message. Pass it as `UntrustedContent`, and the gateway wraps it in delimiters naming its source and tells the model it is data.
 
 ```php
 use Thelia\Domain\Ai\UntrustedContent;
@@ -259,9 +259,9 @@ new AiRequest(
 
 ## Tools
 
-A tool is a function of your module that the model can ask you to run. The gateway only describes it: it does not run it.
+A tool is a function of your module that the model can ask you to run. The gateway describes it to the model but does not run it.
 
-This section covers a tool your module runs itself, with its own session. To expose the data of the shop (and changes that an administrator approves) to your own agent or to an external client, declare the tool with `#[AsAiTool]` instead: see [Giving tools to an AI](./ai-tools.md).
+This section covers a tool your module runs itself, with its own session. To expose the data of the shop (and changes that an administrator approves) to your own agent or to an external client, declare the tool with `#[AsAiTool]` instead, as described in [Giving tools to an AI](./ai-tools.md).
 
 ```php
 use Thelia\Domain\Ai\AiToolCall;
@@ -299,8 +299,8 @@ throw new \RuntimeException('The task needs more than 12 turns.');
 ```
 
 - Bound the loop yourself, as above. The gateway does not.
-- `AiMessage::fromResponse($response)` builds the assistant message from the response, tool calls included. Use it rather than `AiMessage::assistant()`: it also carries `providerState`, an opaque value some providers need back on the next turn (signed reasoning blocks, container identifiers). Do not read it or change it.
-- `AiMessage::toolResult($toolCallId, $result)` takes a string or an array; an array is encoded as JSON. Each result answers a tool call of an earlier assistant message, or the request is refused.
+- `AiMessage::fromResponse($response)` builds the assistant message from the response, tool calls included. Use it rather than `AiMessage::assistant()`, because it also carries `providerState`, an opaque value some providers need back on the next turn, such as signed reasoning blocks or container identifiers. Do not read it or change it.
+- `AiMessage::toolResult($toolCallId, $result)` takes a string or an array, and an array is encoded as JSON. Each result answers a tool call of an earlier assistant message, or the request is refused.
 - `$call->arguments` is what the model wrote. Validate it against the input schema of the tool before you use it.
 - By default the adapter places a cache point at the end of `system` and on the last message, for the providers that support one, so that the next turns of a loop read the start of the conversation from the cache.
 
@@ -314,9 +314,9 @@ To let the model read a URL, write a local tool that fetches the page with the s
 providerOptions: ['anthropic' => ['effort' => 'high']],
 ```
 
-The options are applied only when the connection resolved for the request is of that provider. The merchant also sets a reasoning effort per range and per usage (see [Reasoning effort](../features/ai-settings#reasoning-effort)). It applies only to Anthropic, as `output_config.effort`, and only when the request names no `effort` or `output_config.effort` of its own: yours wins. OpenAI, Mistral, Ollama and the OpenAI-compatible providers ignore it. The usages of the core (`core.*`) take none. With a Mistral connection, the `anthropic` entry is not sent.
+The options are applied only when the connection resolved for the request is of that provider. The merchant also sets a reasoning effort per range and per usage as described in [Reasoning effort](../features/ai-settings#reasoning-effort). It applies only to Anthropic, as `output_config.effort`, and only when the request names no `effort` or `output_config.effort` of its own, so yours wins. OpenAI, Mistral, Ollama and the OpenAI-compatible providers ignore it. The usages of the core (`core.*`) take none. With a Mistral connection, the `anthropic` entry is not sent.
 
-With Anthropic, reasoning is off by default: when the request has no `thinking` option, the adapter sends the setting that turns reasoning off for the model, read from the catalogue. It is `disabled` for most models, `between_tools` for some, and for a model that accepts neither, `adaptive` at the lowest effort. Some models otherwise reason on their own and spend the whole `maxOutputTokens` without writing any text. A `thinking` option that your module passes is never changed. At the effort `xhigh` or `max`, the adapter sends no `thinking` field, because the API refuses `disabled` there. To ask for reasoning, use the adaptive mode and an effort:
+With Anthropic, reasoning is off by default. When the request has no `thinking` option, the adapter sends the setting that turns reasoning off for the model, read from the catalogue. It is `disabled` for most models, `between_tools` for some, and for a model that accepts neither, `adaptive` at the lowest effort. Some models otherwise reason on their own and spend the whole `maxOutputTokens` without writing any text. A `thinking` option that your module passes is never changed. At the effort `xhigh` or `max`, the adapter sends no `thinking` field, because the API refuses `disabled` there. To ask for reasoning, use the adaptive mode and an effort:
 
 ```php
 providerOptions: ['anthropic' => ['thinking' => ['type' => 'adaptive'], 'effort' => 'medium']],
@@ -324,13 +324,13 @@ providerOptions: ['anthropic' => ['thinking' => ['type' => 'adaptive'], 'effort'
 
 The `enabled` mode with `budget_tokens` is refused by recent models.
 
-With OpenAI, two settings are not yours to change. The adapter always sends `store: false`, so OpenAI does not keep the responses, and `providerOptions` cannot turn it back on. It never sends fewer than 16 output tokens, the minimum of the Responses API: a smaller `maxOutputTokens` is raised to 16. An output schema is sent with `strict: true` only when every object in it, nested ones included, is closed (`additionalProperties: false`) and lists all its properties in `required`. Any other schema is sent with `strict: false` and is still checked by the layer.
+With OpenAI, two settings are not yours to change. The adapter always sends `store: false`, so OpenAI does not keep the responses, and `providerOptions` cannot turn it back on. It never sends fewer than 16 output tokens, the minimum of the Responses API, so a smaller `maxOutputTokens` is raised to 16. An output schema is sent with `strict: true` only when every object in it, nested ones included, is closed (`additionalProperties: false`) and lists all its properties in `required`. Any other schema is sent with `strict: false` and is still checked by the layer.
 
-Provider options sit outside the declared features. The usage does not declare them, the core does not check them, and a tool the provider runs on its side (a web plugin, for instance) costs no more in the log than what the provider announces. Prefer the declared features whenever one fits.
+Provider options sit outside the declared features. The usage does not declare them, the core does not check them, and a tool the provider runs on its side, a web plugin for instance, costs no more in the log than what the provider announces. Prefer the declared features whenever one fits.
 
 ## Costs outside the gateway
 
-A module can pay a service that is not a language model: a scoring API, a search API. To make the budget of the usage and the log count it, use `AiCostRecorderInterface`. Ask before the call, record after.
+A module can pay a service that is not a language model, such as a scoring API or a search API. To make the budget of the usage and the log count it, use `AiCostRecorderInterface`. Ask before the call, record after.
 
 ```php
 use Thelia\Domain\Ai\AiActor;
@@ -357,10 +357,10 @@ $this->costs->record(new AiExternalCost(
 ```
 
 - `authorize()` takes the currency of `$maximumCost` as its last argument (`string $currency = 'USD'`, an ISO 4217 code such as `EUR`). The amount held against the budget carries that currency, as the row written by `record()` carries its own `currency`. Pass the currency you will record the cost in. Existing calls keep working with the default. A class outside the core that implements `AiCostRecorderInterface` must add the optional argument. Consumption is added up as exact decimal strings, with no float in between. The consumption report gives one row per currency and never adds amounts of different currencies. The budget of a usage and the monthly cap still add the amounts as written, so they only mean something when the models of the usage are priced in one currency.
-- `authorize()` checks what the gateway checks before its own calls: the usage exists and is active, the service passes the optional "EU only" setting, and the budget of the usage and the global cap are not reached. `$maximumCost` is the highest cost the call can reach, a positive decimal with a point; it counts as already spent, so a call that would cross the budget is refused before it runs. The default `'0'` only checks that the budget is not reached yet.
-- `record()` returns the identifier of the log row. It never fails because of the budget: the cost counts from the moment it is written.
+- `authorize()` checks what the gateway checks before its own calls: the usage exists and is active, the service passes the optional "EU only" setting, and the budget of the usage and the global cap are not reached. `$maximumCost` is the highest cost the call can reach, a positive decimal with a point. It counts as already spent, so a call that would cross the budget is refused before it runs. The default `'0'` only checks that the budget is not reached yet.
+- `record()` returns the identifier of the log row. It never fails because of the budget, since the cost counts from the moment it is written.
 - `cost` is a decimal string such as `0.00009870`: up to 8 digits before the point and 8 after. Convert a float with `sprintf('%.8F', $amount)`. `(string) 1.2E-7` is not a decimal and is refused.
-- `provider` is lower case, 32 characters at most. `currency` defaults to `USD` and is an uppercase ISO code. `status` is `Succeeded` by default; `Failed` is allowed, the statuses the gateway owns are not.
+- `provider` is lower case, 32 characters at most. `currency` defaults to `USD` and is an uppercase ISO code. `status` is `Succeeded` by default. `Failed` is allowed, but the statuses the gateway owns are not.
 - A usage that only does this still needs its `#[AsAiUsage]`, as `AiAudience::System` for example.
 
 ## Exceptions
@@ -372,36 +372,52 @@ All of them implement `Thelia\Domain\Ai\Exception\AiExceptionInterface`. Catch t
 | `InactiveAiUsageException` | The usage is off, the global switch is off, a public usage has no budget, or no assigned model has the capabilities it needs. | Hide the feature. Asking again will not help. |
 | `AiBudgetExceededException` | The budget of the usage or the global monthly cap is reached (`globalCap` tells which). | Hide the feature until next month or until the merchant raises the budget. |
 | `AiRateLimitExceededException` | The actor sent too many requests. `retryAfter` may hold the time to wait. | Ask the person to try again later. |
-| `AiGuardrailBlockedException` | A guardrail in `Block` mode refused the request or the answer. `verdict` says which and why; `logId` is set when the call was already paid. | Show a generic refusal. Never show `verdict->reason` to a visitor: it is for the log. |
+| `AiGuardrailBlockedException` | A guardrail in `Block` mode refused the request or the answer. `verdict` says which and why. `logId` is set when the call was already paid. | Show a generic refusal. Never show `verdict->reason` to a visitor, because it is written for the log. |
 | `AiJurisdictionRefusedException` | Only when the merchant turned on "EU only", and the connection or service is outside the EU. | Point to the setting in the back office. |
 | `AiKeyDecryptionException` | The API key of the connection was saved with another application secret and cannot be read. | Tell an administrator to enter the key again in the connection. |
-| `AiProviderUnavailableException` | The provider did not answer or answered an error. `retryable` is true for a timeout, an overload or a 5xx. `logId` is set when the call was already logged. | Retry only if `retryable`. The gateway already retried once before the first byte; it never retries after that. There is no automatic switch to another connection. |
+| `AiProviderUnavailableException` | The provider did not answer or answered an error. `retryable` is true for a timeout, an overload or a 5xx. `logId` is set when the call was already logged. | Retry only if `retryable`. The gateway already retried once before the first byte and never retries after that. There is no automatic switch to another connection. |
 | `UnknownAiUsageException`, `AiUsageViolationException`, `InvalidAiArgumentException` | A usage that is not declared, a request outside its declaration, an invalid value. | These are bugs. Do not catch them. |
 
-A refused call writes a row in the log, with the status `rejected` or `blocked` and a cost of zero. The reason is one of `rate_limit`, `budget`, `budget_global` or `jurisdiction`; an input over the size limit is `blocked` with the reason `input_too_long`. The exception is a call to a usage that is unknown, inactive or badly declared: it is not logged, because it is a bug of the module or a switch the merchant turned, not a call.
+A refused call writes a row in the log, with the status `rejected` or `blocked` and a cost of zero. The reason is one of `rate_limit`, `budget`, `budget_global` or `jurisdiction`, and an input over the size limit is `blocked` with the reason `input_too_long`. The exception is a call to a usage that is unknown, inactive or badly declared. It is not logged, because it is a bug of the module or a switch the merchant turned, not a call.
 
 ### Showing a failure to a person
 
-The messages of these exceptions are English, written for the log and the developer. To show a failure on a screen or in a mail, use `AiFailureExplainer::explain()`. It returns a plain sentence in the language asked, for example "The monthly budget of this usage is used up." It works without a request (console, queue worker): the language is the one you pass, else the one of the visitor, else the one of the shop.
+The messages of these exceptions are English, written for the log and the developer. To show a failure on a screen or in a mail, use `AiFailureExplainer::explain()`. It returns a plain sentence in the language asked, for example "The monthly budget of this usage is used up." It works without a request, in the console or a queue worker. The language is the one you pass, else the one of the visitor, else the one of the shop.
 
 ```php
+use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Domain\Ai\AiGatewayInterface;
 use Thelia\Domain\Ai\AiMessage;
 use Thelia\Domain\Ai\AiRequest;
 use Thelia\Domain\Ai\Exception\AiExceptionInterface;
 use Thelia\Domain\Ai\Service\AiFailureExplainer;
+use Thelia\Tools\TokenProvider;
 
 final readonly class SuggestTitleController
 {
-    public function __construct(private AiGatewayInterface $gateway, private AiFailureExplainer $failures) {}
+    public function __construct(
+        private AdminAccessChecker $access,
+        private TokenProvider $tokens,
+        private AiGatewayInterface $gateway,
+        private AiFailureExplainer $failures,
+    ) {}
 
     #[Route('/admin/module/theliacms/suggest-title', name: 'theliacms.suggest_title', methods: ['POST'])]
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request): Response
     {
+        // Without this check, any visitor could spend the AI budget of the shop.
+        if (null !== $denied = $this->access->check(AdminResources::MODULE, 'TheliaCMS', AccessManager::UPDATE)) {
+            return $denied;
+        }
+
+        $this->tokens->checkRequestToken($request);
+
         try {
             $response = $this->gateway->complete(new AiRequest(
                 usageId: 'theliacms.text',
@@ -421,15 +437,15 @@ final readonly class SuggestTitleController
 ```
 
 - The sentences exist in French and English. With any other language the English sentence is shown.
-- A failure the explainer has no sentence for comes back with its own message. That includes the refusals of a value that carry a variable part ("must be one of …", "must be a positive number") and the error stored by a connection test: they stay in English.
-- The sentences name the connection and tell an administrator what to check (the key, the model, the address). Use them in an administration screen. For a visitor, write your own generic message, as in the table above.
+- A failure the explainer has no sentence for comes back with its own message. That includes the refusals of a value that carry a variable part, such as "must be one of …" or "must be a positive number", and the error stored by a connection test. These stay in English.
+- The sentences name the connection and tell an administrator to check the key, the model or the address. Use them in an administration screen. For a visitor, write your own generic message, as in the table above.
 - Nothing the provider wrote and no key is part of a sentence.
 
 ## Showing that an AI is involved
 
-The EU AI Act asks a shop to tell people when they talk with an AI and to mark generated content. The core provides the tools and never blocks a usage. The notice is on by default; the mark is off until the merchant turns it on; your module declares which duty applies and uses the tools.
+The EU AI Act asks a shop to tell people when they talk with an AI and to mark generated content. The core provides the tools and never blocks a usage. The notice is on by default and the mark is off until the merchant turns it on. Your module declares which duty applies and uses the tools.
 
-**`AiTransparency::Interactive`**: a person talks with the model. Show the notice before the person writes, on every state of your interface.
+**`AiTransparency::Interactive`** means that a person talks with the model. Show the notice before the person writes, on every state of your interface.
 
 ```php
 $notice = $registry->transparencyNotice('commerceagents.shopping_assistant');
@@ -439,9 +455,9 @@ if (null !== $notice) {
 }
 ```
 
-`transparencyNotice($usageId, $locale = null)` returns the translated text, in the current locale when `$locale` is `null`, or `null` when the usage is not interactive or the merchant turned the notice off: show nothing then.
+`transparencyNotice($usageId, $locale = null)` returns the translated text, in the current locale when `$locale` is `null`, or `null` when the usage is not interactive or the merchant turned the notice off. Show nothing then.
 
-In a Twig template, use `ai_transparency_notice(usageId[, locale])`. It returns the escaped text, or an empty string when there is nothing to show (not interactive, usage inactive, notice turned off). An unknown usage identifier throws, so a typo is not a silent missing notice. In PHP, `transparencyNotice()` returns `null` in the same cases and throws `UnknownAiUsageException` for an unknown usage.
+In a Twig template, use `ai_transparency_notice(usageId[, locale])`. It returns the escaped text, or an empty string when there is nothing to show because the usage is not interactive or inactive, or the notice is turned off. An unknown usage identifier throws, so a typo is not a silent missing notice. In PHP, `transparencyNotice()` returns `null` in the same cases and throws `UnknownAiUsageException` for an unknown usage.
 
 ```twig
 {% set notice = ai_transparency_notice('commerceagents.shopping_assistant') %}
@@ -456,15 +472,15 @@ The Flexy theme has a component that does this for you. It arrives with Thelia 3
 <twig:Molecules:AiNotice:Base usage="commerceagents.shopping_assistant" />
 ```
 
-- It takes the identifier of the usage, and an optional `locale` (the language of the request, then of the shop, by default).
-- It holds no setting and no rule: whether a notice is due, and its text, come from `ai_transparency_notice()`. It renders nothing when the usage is not interactive, is inactive, or when the merchant turned the notice off.
+- It takes the identifier of the usage and an optional `locale`, which defaults to the language of the request, then of the shop.
+- It holds no setting and no rule. Whether a notice is due, and its text, come from `ai_transparency_notice()`. It renders nothing when the usage is not interactive, is inactive, or when the merchant turned the notice off.
 - An identifier the core does not know throws, so a typo is not a silent missing notice.
 - Extra attributes (`class`, `id`) go on the notice. It is a polite live region (`role="status"`), so a screen reader announces it when it is inserted.
 - The English text reads "You are talking with an AI assistant. Its answers can contain mistakes."
 
-It renders the notice as the informative message of the design system (the `Molecules:SnackBar:Base` component, with its icon), so it looks the same as the other messages of the theme.
+It renders the notice as the informative message of the design system with its icon, through the `Molecules:SnackBar:Base` component, so it looks the same as the other messages of the theme.
 
-**`AiTransparency::Generative`**: the module publishes what the model writes. Each response carries a provenance mark once the merchant turned it on for the usage. It is off by default, and the usage shows as not compliant until then.
+**`AiTransparency::Generative`** means that the module publishes what the model writes. Each response carries a provenance mark once the merchant turned it on for the usage. It is off by default, and the usage shows as not compliant until then.
 
 ```php
 $provenance = $response->provenance?->toArray();
@@ -486,11 +502,11 @@ Two Twig functions take what you stored, as an array, as JSON or as an `AiProven
 </article>
 ```
 
-Thelia chose the `data-*` form; the regulation does not fix a format. Check the current guidance before you rely on it. This is not legal advice.
+Thelia chose the `data-*` form, but the regulation does not fix a format. Check the current guidance before you rely on it. This is not legal advice.
 
 **`AiTransparency::None`** is for an internal job or an administrator tool that publishes nothing. A `Public` or `Customer` usage that declares `None` is shown in the register as to be reviewed, because the declaration does not say whether people talk with it.
 
-`AiUsageRegistryInterface::compliance($usageId)` returns the status of each duty of the usage: the obligation (`article_50_1` or `article_50_2`), the state (`met`, `not_met` or `to_review`) and a translatable message. It is informative: a usage that is not compliant still runs. When a duty is not met, the status carries a `reason` (`notice_turned_off`, `mark_turned_off` or `no_duty_declared`), and `translate()` gives a message in plain words.
+`AiUsageRegistryInterface::compliance($usageId)` returns the status of each duty of the usage: the obligation (`article_50_1` or `article_50_2`), the state (`met`, `not_met` or `to_review`) and a translatable message. It is informative, so a usage that is not compliant still runs. When a duty is not met, the status carries a `reason` (`notice_turned_off`, `mark_turned_off` or `no_duty_declared`), and `translate()` gives a message in plain words.
 
 The register is also available in the console, for a script or an audit:
 
@@ -502,7 +518,7 @@ The CSV output is protected against formula injection.
 
 ## Settings written from a module
 
-A module that had its own provider settings before 3.3 (a key, a model, a budget) can move them to the settings of the core. Use `Thelia\Domain\Ai\Service\AiSettingsWriter` rather than the Propel models: it is the one door the back office and the admin API use, so a rule is written once, the API key goes through the vault that encrypts it, and a refusal is an `AiExceptionInterface` whose message says what to fix. Nothing is saved when one is raised.
+A module that had its own provider settings before 3.3, such as a key, a model or a budget, can move them to the settings of the core. Use `Thelia\Domain\Ai\Service\AiSettingsWriter` rather than the Propel models. The back office and the admin API go through it too, so a rule is written once, the API key goes through the vault that encrypts it, and a refusal is an `AiExceptionInterface` whose message says what to fix. Nothing is saved when one is raised.
 
 | Method | What it writes |
 | --- | --- |
@@ -511,7 +527,7 @@ A module that had its own provider settings before 3.3 (a key, a model, a budget
 | `assignTier()` | The model of a range. A range has one assignment: pass the one it has to change it. |
 | `saveUsageSetting()` | What the merchant decided for a usage: switch, range, budget, limits, pinned model, guardrail modes, notice, mark, prompt storage. |
 | `setEnabled()`, `setMcpEnabled()`, `setMonthlyCap()`, `setEuropeanUnionOnly()` | The global switch, the MCP switch, the monthly cap of the whole shop (a decimal string, `'0'` for none) and the "EU only" option. |
-| `deleteConnection()`, `deleteModel()`, `deleteTierAssignment()`, `deleteUsageSetting()` | The deletions. A usage setting goes back to its defaults; a range assignment leaves the range without a model. |
+| `deleteConnection()`, `deleteModel()`, `deleteTierAssignment()`, `deleteUsageSetting()` | The deletions. A usage setting goes back to its defaults, and deleting a range assignment leaves the range without a model. |
 
 ```php
 use Propel\Runtime\ActiveQuery\Criteria;
@@ -572,13 +588,13 @@ final readonly class LegacySettingsImporter
 }
 ```
 
-- `saveUsageSetting()` writes the whole row. A value you leave out goes back to its default (`null`, `false` or `true` as in the signature), it does not keep what the merchant had set. When you update an existing row, read the current values from the `AiUsageSetting` and pass them again.
+- `saveUsageSetting()` writes the whole row. A value you leave out goes back to its default, `null`, `false` or `true` as in the signature. It does not keep what the merchant had set. When you update an existing row, read the current values from the `AiUsageSetting` and pass them again.
 - `$tier` is `null` to follow the range the module declared, or `'fast'`, `'standard'`, `'advanced'`. Passing the declared range stores it as the merchant's choice (see [The merchant can change the range](#the-merchant-can-change-the-range)).
-- `saveUsageSetting()` checks that the usage exists: the module that declares it must be installed first.
+- `saveUsageSetting()` checks that the usage exists, so the module that declares it must be installed first.
 - A range whose model lacks a capability the usage declares is accepted here. The usage then shows as inactive and its calls are refused.
 - The writer does not check the rights of an administrator. The code that calls it does, if it runs for one.
 - The rules live in the writer, not in the screens or the API. A connection code is lower case letters, digits, `-` and `_`, 64 characters at most, and no two connections share one. A model name holds letters, digits and `. _ : / @ + -`, 128 characters at most, and a provider has one model of a given name per connection. A model attached to a connection must have that connection's provider. Prices are decimal strings and the currency is an ISO 4217 code (`USD` when you pass `null`). Changing the provider, the connection or the address of a record that ranges or usages rely on is refused with a message that says what to move first.
-- `deleteConnection()` and `deleteModel()` throw `Thelia\Domain\Ai\Exception\AiResourceInUseException` while a range is assigned to the connection or the model. Nothing is deleted. It is an `AiExceptionInterface`, so the `catch` above covers it; catch it first to tell "still in use" from a bad value. The admin API answers `409` for it and `422` for the other refusals.
+- `deleteConnection()` and `deleteModel()` throw `Thelia\Domain\Ai\Exception\AiResourceInUseException` while a range is assigned to the connection or the model, or a usage is pinned to it. Nothing is deleted. It is an `AiExceptionInterface`, so the `catch` above covers it; catch it first to tell "still in use" from a bad value. The admin API answers `409` for it and `422` for the other refusals.
 - A connection to a public server must use `https`. `http` is accepted only when the parameter `thelia.ai.allow_insecure_urls` is `true` (see [Connections to a plain `http` server](#connections-to-a-plain-http-server)). A connection flagged `allowPrivateNetwork` may use `http` or `https` without it.
 
 ### The environment variable of a key
@@ -589,7 +605,7 @@ From 3.4, a `THELIA_AI_*` variable is also sent only to the usual address of the
 
 ## Connections to a plain `http` server
 
-A connection to a public server must use `https`, because the API key travels with every request. The Symfony parameter `thelia.ai.allow_insecure_urls` (`false` by default, declared in `core/lib/Thelia/Config/Resources/parameters/ai.php`) lets an administrator save a plain `http` address for a public host. Set it to `true` in the parameters of your project, on a development shop only. It is separate from `thelia.webhook.allow_insecure_urls`, which governs webhook addresses and has no effect on AI connections. A server on a private network (the "private network" box of the connection) does not need it.
+A connection to a public server must use `https`, because the API key travels with every request. The Symfony parameter `thelia.ai.allow_insecure_urls`, declared in `core/lib/Thelia/Config/Resources/parameters/ai.php` and `false` by default, lets an administrator save a plain `http` address for a public host. Set it to `true` in the parameters of your project, on a development shop only. It is separate from `thelia.webhook.allow_insecure_urls`, which governs webhook addresses and has no effect on AI connections. A server on a private network, declared with the "private network" box of the connection, does not need it.
 
 ## Testing
 

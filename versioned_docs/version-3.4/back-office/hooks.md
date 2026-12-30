@@ -12,28 +12,28 @@ A template declares a hook by its name. When the page is rendered, that name is 
 
 ```twig
 {# templates/backOffice/default-twig/catalog/product/edit.html.twig #}
-{% for block in hook_block('product.tab', { product_id: product.id }) %}
-    <li><a href="{{ block.href }}">{{ block.title }}</a></li>
+{% for block in hook_block('product.tab', { product: product.id }) %}
+    <li><a href="#{{ block.id }}">{{ block.title }}</a></li>
 {% endfor %}
 ```
 
 :::info Hooks are the back-office extension mechanism
-In Thelia 3, hooks remain the way modules extend the back-office UI. The back-office is now the `default-twig` bundle (Bootstrap 5 / Twig / Stimulus), so hook content is consumed through Twig functions (`hook()`, `hook_block()`, and so on), not the Smarty `{hook}` tag.
+In Thelia 3, hooks remain the way modules extend the back-office UI. The back-office is now the `default-twig` bundle, so hook content is consumed through Twig functions such as `hook()` and `hook_block()`, not the Smarty `{hook}` tag.
 
-For the front-office (Flexy theme), prefer [LiveComponents](/docs/front-office/live-components) or override Twig templates directly.
+For the front-office (Flexy theme), use [theme hooks](../front-office/theme-hooks.md) and [LiveComponents](../front-office/live-components.md), or override Twig templates directly.
 :::
 
 ## Consuming hooks in Twig
 
-The back-office exposes two kinds of functions: single hooks return a concatenated string, and block hooks return iterable fragments.
+The back-office exposes two kinds of functions. Single hooks return a concatenated string, and block hooks return iterable fragments.
 
 ### Single hooks (concatenated string)
 
-The `hook()` function dispatches a `HookRenderEvent`. Each listener appends a fragment of HTML; the function returns the concatenation.
+The `hook()` function dispatches a `HookRenderEvent`. Each listener appends a fragment of HTML, and the function returns the concatenation.
 
 ```twig
 <section id="product-details">
-    {{ hook('product.details.top', { product: product.id }) }}
+    {{ hook('product.details-top', { product: product.id }) }}
 </section>
 ```
 
@@ -51,21 +51,21 @@ hook still render, and the error is logged (as a warning, or as an error in debu
 
 ### Block hooks (iterable fragments)
 
-A block hook dispatches a `HookRenderBlockEvent`. Each listener adds an associative array; the function returns an iterable of fragments you loop over to keep full control of the markup.
+A block hook dispatches a `HookRenderBlockEvent`. Each listener adds an associative array, and the function returns an iterable of fragments you loop over to keep full control of the markup.
 
 ```twig
 {# from BackOfficeDefaultTwigBundle\Twig\HookExtension #}
 {% if has_hook('product.tab') %}
   <ul>
-    {% for block in hook_block('product.tab', { product_id: product.id }) %}
-      <li><a href="{{ block.href }}">{{ block.title }}</a></li>
+    {% for block in hook_block('product.tab', { product: product.id }) %}
+      <li><a href="#{{ block.id }}">{{ block.title }}</a></li>
     {% endfor %}
   </ul>
 {% endif %}
 ```
 
 - `hook_block(name, params)` returns a `Thelia\Core\Hook\FragmentBag` (iterable). Each fragment exposes its keys as Twig properties (`block.title`, `block.content`, `block.href`, and so on).
-- `has_hook(name, params)` returns `true` when at least one listener contributed a fragment. Use it to skip empty wrappers.
+- `has_hook(name, params)` returns `true` when at least one listener is registered on the hook. The listener is not run, so it may still add nothing.
 
 :::tip Render `block.content` as raw HTML
 Fragment values produced by listeners are already HTML. Output them with `|raw`:
@@ -84,7 +84,7 @@ The PDF template family has its own functions, dispatching with the `PDF` templa
 
 - `pdf_hook(name, params)`: single hook, returns an output-safe string.
 - `pdf_hook_block(name, params)`: block hook, returns a `FragmentBag`.
-- `has_pdf_hook(name, params)`: returns `true` when a listener contributed.
+- `has_pdf_hook(name, params)`: returns `true` when a listener is registered.
 
 The six functions `hook_block`, `has_hook`, `safe_hook`, `pdf_hook`, `pdf_hook_block`, and `has_pdf_hook` are registered in `BackOfficeDefaultTwigBundle\Twig\HookExtension::getFunctions()`; `hook()` comes from the `TwigEngine` module.
 
@@ -172,7 +172,7 @@ A `BaseHook` subclass is wired automatically, with no XML and no manual service 
 
 ### Bundle listener (`#[AsHook]` attribute)
 
-The `default-twig` bundle ships a lighter, attribute-based declaration. Annotate any method with `BackOfficeDefaultTwigBundle\Hook\Attribute\AsHook`; the bundle autoconfigures the service and tags the method as a hook listener.
+The `default-twig` bundle ships a lighter, attribute-based declaration. Annotate any method with `BackOfficeDefaultTwigBundle\Hook\Attribute\AsHook`. The bundle autoconfigures the service and tags the method as a hook listener.
 
 ```php
 <?php
@@ -182,8 +182,9 @@ namespace MyModule\Hook;
 
 use BackOfficeDefaultTwigBundle\Hook\Attribute\AsHook;
 use Thelia\Core\Event\Hook\HookRenderBlockEvent;
+use Thelia\Core\Hook\BaseHook;
 
-final class HomeBlockHook
+final class HomeBlockHook extends BaseHook
 {
     #[AsHook(event: 'home.block', type: 'back')]
     public function onHomeBlock(HookRenderBlockEvent $event): void
@@ -197,6 +198,8 @@ final class HomeBlockHook
 }
 ```
 
+The class has to extend `BaseHook`. Otherwise the container does not compile, with the message `Hook class "…" must extends class "Thelia\Core\Hook\BaseHook".`
+
 The `AsHook` constructor signature is:
 
 ```php
@@ -207,10 +210,10 @@ public function __construct(
 ) {}
 ```
 
-`AsHook` is `IS_REPEATABLE`, so a method may listen to several hooks. The bundle registers the attribute for autoconfiguration in `BackOfficeDefaultTwigBundle::build()`: every annotated method is tagged `hook.event_listener` with its `event`, `type`, `method`, and optional `priority`.
+`AsHook` is `IS_REPEATABLE`, so a method may listen to several hooks. The bundle registers the attribute for autoconfiguration in `BackOfficeDefaultTwigBundle::build()`: every annotated method is tagged `hook.event_listener` with its `event`, `type`, `method`, and optional `priority`. The core does not read `priority`: listeners follow the position of the module on the hook, set in the back office.
 
 :::caution `#[AsHook]` is back-office only
-The attribute lives in the `default-twig` bundle and is autoconfigured only when that bundle is active. For listeners that must work regardless of the active template (front-office, e-mail, PDF, or another back-office theme), use the core `BaseHook` mechanism above.
+The attribute lives in the `default-twig` bundle and is autoconfigured only when that bundle is registered. For listeners that must work regardless of the active template (front-office, e-mail, PDF, or another back-office theme), use the core `BaseHook` mechanism above.
 :::
 
 ## Legacy hook aliasing
@@ -232,7 +235,7 @@ Aliasing replays the hook *name*, not the old argument set. Render arguments fol
 
 ## Hook emission contract
 
-The `default-twig` back-office emits its hooks following fixed conventions, so a module can rely on a predictable set of extension points instead of memorising a per-screen inventory.
+The `default-twig` back-office emits its hooks following fixed conventions, so a module can rely on a predictable set of extension points instead of memorising a per-screen inventory. Some of these hooks are called without being declared, and [a module cannot subscribe to those](#hooks-the-core-does-not-declare).
 
 | Convention | Emitted from | Example |
 |---|---|---|
@@ -243,7 +246,45 @@ The `default-twig` back-office emits its hooks following fixed conventions, so a
 | `<entity>.update-form` | edit screens | `feature.update-form` |
 | `<entity>.tab` / `.tab-content` | tabbed edit screens | `product.tab` |
 
-A listener only reaches a hook the `hook` table knows: a subscription to an unknown hook is dropped when the container is built, with the log message `Hook customer.tab is unknown.` Since Thelia 3.2.1 the core declares 105 back-office hooks that the `default-twig` templates call and that no earlier seed declared, `customer.tab`, `customer.tab-content` and `customer-edit.actions` among them. A fresh install seeds them and `3.2.1.sql` adds them on an installed shop, so a module subscribes to them without creating them. A hook a module already created keeps its id and its titles.
+A listener only reaches a hook the `hook` table knows. A subscription to an unknown hook is dropped when the container is built, with the log message `Hook customer.tab is unknown.` Since Thelia 3.2.1 the core declares 105 back-office hooks that the `default-twig` templates call and that no earlier seed declared, `customer.tab`, `customer.tab-content` and `customer-edit.actions` among them. A fresh install seeds them and the update adds them on an installed shop, so a module subscribes to them without creating them. A hook a module already created keeps its id and its titles.
+
+### Hooks the core does not declare
+
+The `default-twig` templates also call hooks that have no row in the `hook` table. They are called, but a module that subscribes to one of them is dropped as described above.
+
+<details>
+<summary>Back-office hooks called and not declared</summary>
+
+* Screens: `background-jobs.top`, `background-jobs.bottom`, `customer-group.top`, `customer-group.bottom`, `customer-group.js`, `customer-group.edit-js`, `customer-group.update-form`, `customer-group-edit.top`, `customer-group-edit.bottom`, `sale-unit.top`, `sale-unit.bottom`, `sale-unit.js`, `sale-unit.edit-js`, `sale-unit.update-form`, `sale-unit-edit.top`, `sale-unit-edit.bottom`
+* Delete dialogs: `ai-connection.delete-form`, `ai-model.delete-form`, `catalog-restriction.delete-form`, `consent.delete-form`, `customer-group.delete-form`, `destination-restriction.delete-form`, `gift-wrapping.delete-form`, `order-return-reason.delete-form`, `order-status-action.delete-form`, `order-status.delete-form`, `price-list.delete-form`, `product-association-type.delete-form`, `sale-unit.delete-form`, `scheduled-report.delete-form`, `shipping-configuration-zip-code-rule.delete-form`, `webhook.delete-form`
+* Relation tables of the product sheet, except the accessories: `product.associations-table-header`, `product.associations-table-row`
+* Tables, whose `.table-header` and `.table-row` hooks are not declared: `admin-logs-table`, `ai-connections`, `ai-models`, `ai-usages`, `catalog-restrictions`, `categories-defaulting`, `conditions`, `content-additional-folders-table`, `customer-abandoned-carts`, `customer-addresses`, `customer-current-cart`, `customer-group`, `customer-returns`, `customer-subscriptions`, `customer-titles`, `destination-restrictions`, `folder-children-table`, `languages`, `newsletter`, `order-return-reasons`, `order-returns`, `order-status-actions`, `preorders`, `price-lists`, `product-bundle-items`, `product-excluded-carrier`, `products-using`, `related-content`, `sale-unit`, `scheduled-reports`, `subcategories`, `subscription-installments`, `subscriptions`, `tags`, `tax-rules`, `taxes`, `webhook-deliveries`, `webhooks`
+
+</details>
+
+In the default PDF theme, no document but the invoice, the delivery note has its hooks declared. The templates call `order-return.*` and `credit-note.*` without effect.
+
+The e-mail theme only calls declared hooks. Flexy uses [theme hooks](../front-office/theme-hooks.md), which do not read the `hook` table.
+
+To use one of these hooks, the module declares it in the `getHooks()` method of its main class. The row is created when the module is activated or updated:
+
+```php
+use Thelia\Core\Template\TemplateDefinition;
+
+public function getHooks(): array
+{
+    return [
+        [
+            'type' => TemplateDefinition::BACK_OFFICE,
+            'code' => 'sale-unit.top',
+            'title' => 'Sale units - at the top',
+            'active' => true,
+        ],
+    ];
+}
+```
+
+Without `'active' => true`, the hook is created disabled. A block hook also needs `'block' => true`.
 
 :::note A non-emitted hook is deprecated for the Twig back-office
 The hooks consumed by bundled modules (CustomerFamily, SEOne, HookAdminHome, VirtualProductControl, TheliaBlocks) are all wired. A hook code that is not emitted is considered deprecated for the Twig back-office. The `<screen>.js` / `<entity>.edit-js` script hooks are emitted per screen as screens are migrated. Source: `templates/backOffice/default-twig/README.md`.
@@ -301,7 +342,7 @@ The legacy Smarty front-office themes exposed page-level hooks across the `404`,
 * block hooks: `account.additional`, `product.additional`, `category.sidebar-top/.sidebar-body/.sidebar-bottom`, `brand.sidebar-*`, `content.sidebar-*`
 * `home.body` (index), `mini-cart`, `contact.success`, `recaptcha.check` / `recaptcha.js`
 
-In Thelia 3, the front-office is the **Flexy** Twig theme. Front-office customisation is done with [LiveComponents](/docs/front-office/live-components) and Twig template overrides rather than this Smarty hook set.
+In Thelia 3, the front-office is the **Flexy** Twig theme. Front-office customisation is done with [LiveComponents](../front-office/live-components.md) and Twig template overrides rather than this Smarty hook set.
 
 ### PDF (Smarty `default` theme)
 
@@ -317,5 +358,5 @@ In Thelia 3, the front-office is the **Flexy** Twig theme. Front-office customis
 
 ## Learn more
 
-- [Back-office overview](/docs/back-office): the `default-twig` bundle architecture.
-- [LiveComponents](/docs/front-office/live-components): the front-office extension mechanism.
+- [Back-office overview](./index.md): the `default-twig` bundle architecture.
+- [LiveComponents](../front-office/live-components.md): the front-office extension mechanism.

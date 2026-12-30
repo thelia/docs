@@ -32,6 +32,8 @@ The journal records:
 | Note | A note written by the merchant. |
 | Order edited | The lines, quantities, prices, discount and postage that moved in an [order edit](../features/order-edition.md), written with the type `order_edited`. |
 | Return opened, status changed, received | The gestures of a [product return](../features/order-returns.md), so the whole history of the order is in one place. |
+| Shipment opened, shipped or cancelled | The life of each parcel of an order shipped in several. |
+| Payment confirmed after a release | A provider confirmed a part of the payment that a cancellation had already released. |
 
 A line whose type the theme cannot phrase, such as one written by a module, shows a generic icon
 and its raw code instead of breaking the sheet.
@@ -54,7 +56,7 @@ to 2000 characters and cannot be empty.
 
 An administrator can edit their own notes in place, and only theirs. The rule is checked on the
 server, on the administrator's id rather than on the label. Notes can no longer be edited once
-the order is canceled or refunded: nothing is being worked on any more. A note whose author has been deleted belongs to nobody and cannot be edited.
+the order is canceled or refunded. A note whose author has been deleted belongs to nobody and cannot be edited.
 
 A note visible to the customer carries a "Visible to the customer" badge in the timeline.
 
@@ -64,8 +66,8 @@ A note flagged as visible appears on the order page of the customer account, in 
 the shop" block above the order details. Each message shows its date and its text, with the line
 breaks the merchant typed. The block is not displayed when there is no message to show.
 
-Only notes written by the merchant and flagged visible reach the customer. Nothing else of the
-journal does: not the other events, not the internal notes, not the author. A guest reading the
+Only notes written by the merchant and flagged visible reach the customer. The other events, the
+internal notes and the author stay in the back office. A guest reading the
 order through the tracking link sees the same messages.
 
 ## Orders placed before the history
@@ -90,8 +92,8 @@ creation date, so no window opens or closes because of the upgrade.
 - Anonymizing a customer blanks the author label on their lines.
 - Deleting an order deletes its lines.
 - `maintenance:purge` prunes the journal, honoring `--dry-run`, driven by the
-  `purification_order_history_days` setting. It is `0` by default, which disables the purge:
-  only the shop knows its audit obligations.
+  `purification_order_history_days` setting. It is `0` by default, which disables the purge,
+  because only the shop knows its audit obligations.
 
 ## For developers
 
@@ -114,7 +116,8 @@ Added by `setup/update/sql/3.2.0.sql`.
 
 The core writes these types: `order_created`, `status_changed`, `address_updated`,
 `delivery_ref_updated`, `transaction_ref_updated`, `invoice_ref_allocated`, `email_sent`, `note`,
-`return_opened`, `return_status_changed` and `return_received`.
+`order_edited`, `return_opened`, `return_status_changed`, `return_received`, `shipment_opened`,
+`shipment_shipped`, `shipment_cancelled` and `payment_confirmed_after_release`.
 
 ### Writing to the journal
 
@@ -147,7 +150,7 @@ status, delivery and transaction references, address) and `RecordOrderReturnHist
 Invoice numbering is recorded where the reference is allocated, by the automatic path
 (`invoice_ref_auto`) and by the `allocate_invoice_ref` status action. `email_sent` is recorded
 by `Thelia\Mailer\EventListener\OrderEmailHistoryListener` on the Symfony Mailer
-`SentMessageEvent`, once the mail server has accepted the mail; with a queue, the worker
+`SentMessageEvent`, once the mail server has accepted the mail. With a queue, the worker
 writes it, and its author is `system`. `MailerFactory` only names the order in the
 `X-Thelia-Order-Id` and `X-Thelia-Message-Code` headers of the mail, when the message
 parameters carry `order_id` or `order_ref`.
@@ -164,7 +167,7 @@ shares). An unknown order answers 404. The permission is the one that guards rea
 (`admin.order`, view).
 
 A line carries `id`, `eventType`, `actorType`, `actorLabel`, `adminId`, `payload` (decoded),
-`comment`, `visibleToCustomer` and `createdAt`; null fields are left out.
+`comment`, `visibleToCustomer` and `createdAt`. Null fields are left out.
 
 The journal has no front resource. The customer notes travel as `customerNotes` on
 `GET /api/front/account/orders/{id}`, added by `OrderCustomerNotesAddon`: strictly the entries

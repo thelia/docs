@@ -9,7 +9,7 @@ sidebar_position: 3
 
 ## Overview
 
-Instead of using loops (which are now reserved for back-office), front-office templates use the `resources()` function to fetch data through the API layer:
+Loops are now reserved for the back office, so front-office templates use the `resources()` function to fetch data through the API layer:
 
 ```twig
 {# Fetch a single product #}
@@ -21,7 +21,7 @@ Instead of using loops (which are now reserved for back-office), front-office te
 
 ## Twig functions
 
-`DataAccessExtension` provides these functions:
+`FlexyBundle` provides these functions in its `DataAccessExtension`. They stay available to another theme as long as the bundle is enabled:
 
 | Function | Description |
 |----------|-------------|
@@ -29,7 +29,7 @@ Instead of using loops (which are now reserved for back-office), front-office te
 | `attr(type, name)` | Read a contextual attribute (current product, cart, customer, etc.) |
 
 :::note Return type
-`resources()` returns `object|array|null`. A collection endpoint returns an array of items, a single-item endpoint returns one object, and a missing resource returns `null`. Do not assume the result is always an array.
+`resources()` returns `object|array|null`. A collection endpoint returns a list of items and a single-item endpoint returns one item, both as arrays. A resource that does not exist, or that the visitor may not read, returns `null`.
 :::
 
 ## The `resources()` function
@@ -120,16 +120,17 @@ Each type resolves through a dedicated method on `AttributeAccessService`.
 | Type (`attr('<type>', ...)`) | Method | Resolvable names |
 |------|--------|------------------|
 | `product` | `attributeProduct` | Any Propel getter (`id`, `ref`, `visible`, ...) plus i18n columns `title`, `chapo`, `description`, `postscriptum` |
-| `category` | `attributeCategory` | Same as product (getter + i18n columns); falls back to the product's default category |
+| `category` | `attributeCategory` | Same as product, getter and i18n columns. Falls back to the product's default category |
 | `content` | `attributeContent` | Getter + i18n columns |
-| `folder` | `attributeFolder` | Getter + i18n columns; falls back to the content's default folder |
-| `brand` | `attributeBrand` | Getter + i18n columns; falls back to the product's brand |
+| `folder` | `attributeFolder` | Getter and i18n columns. Falls back to the content's default folder |
+| `brand` | `attributeBrand` | Getter and i18n columns. Falls back to the product's brand |
 | `currency` | `attributeCurrency` | Getter + i18n column `name` (from the session currency) |
-| `country` | `attributeCountry` | Only `default` (returns the i18n attributes of the default country) |
+| `country` | `attributeCountry` | Any `Country` getter (`isoalpha2`, ...) plus the i18n columns, always of the shop's default country |
 | `lang` | `attributeLang` | Any `Lang` getter (`id`, `title`, `locale`, `code`, ...) of the session language |
 | `config` | `attributeConfig` | A configuration variable name (`ConfigQuery::read()`) |
 | `cart` | `attributeCart` | See the cart attributes below |
 | `coupon` | `attributeCoupon` | `has_coupons`, `coupon_count`, `coupon_list`, `is_delivery_free` |
+| `admin` | `attributeAdmin` | Any getter of the logged-in administrator |
 | `customer` | `attributeCustomer` | Any `Customer` getter (`id`, `firstname`, `lastname`, `email`, ...) of the logged-in customer |
 
 :::caution
@@ -159,7 +160,11 @@ Supported cart names: `product_count` (alias `count_product`), `item_count`
 (alias `contains_virtual_product`), `total_vat` (alias `total_tax_amount`),
 `total_tax_amount_without_discount`, `raw_total_tax_amount`, `taxed_discount`,
 `discount`, `discount_tax_amount`, `weight`, `delivery_module_id`,
-`payment_module_id`.
+`payment_module_id`, `untaxed_postage`, `postage_tax`, `discounts`, `cart_items`,
+`unavailable_promotions`, `excluded_promotions`, `gift_wrapping_id`,
+`gift_wrapping_title`, `gift_wrapping` (alias `untaxed_gift_wrapping`),
+`taxed_gift_wrapping`, `gift_message`, `is_vat_exempted`, `vat_exemption_state`,
+`invoice_vat_number`.
 
 ### Complete example
 
@@ -272,9 +277,10 @@ account endpoint (requires `ROLE_CUSTOMER`):
 ```
 
 :::note
-The current cart endpoint is the singular `/api/front/cart` (served by a dedicated
-controller that resolves the session cart). The plural `/api/front/carts/{id}` and
-`/api/front/account/orders/{id}` endpoints are scoped to the authenticated customer.
+The current cart is read at the singular `/api/front/cart`, served by a dedicated
+controller that resolves the session cart. `/api/front/carts/{id}` and
+`/api/front/account/orders/{id}` only answer to someone allowed to read that cart or
+that order.
 :::
 
 ## Using it in PHP (services and LiveComponents)
@@ -319,6 +325,7 @@ final readonly class ProductService
 
 declare(strict_types=1);
 
+// A reduced form of Flexy's Layouts:ProductListing:Base
 namespace FlexyBundle\Components\Layouts\ProductListing;
 
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -343,10 +350,10 @@ class Base
         private readonly DataAccessService $dataAccessService,
     ) {}
 
-    public function mount(?int $initialCategoryId, ?int $initialPage): void
+    public function mount(?int $categoryId = null, int $page = 1): void
     {
-        $this->categoryId = $initialCategoryId;
-        $this->page = $initialPage ?? 1;
+        $this->categoryId = $categoryId;
+        $this->page = $page;
 
         $this->loadProducts();
     }
@@ -383,7 +390,7 @@ private function loadProductsWithPagination(): void
 ```
 
 :::note Default vs JSON-LD format
-With no format (the default), you get a plain array of items, which covers most cases. The `'jsonld'` format instead returns Hydra metadata (`hydra:member`, `hydra:totalItems`, `hydra:view`); use it when you need pagination info or a total count.
+With no format (the default), you get a plain array of items, which covers most cases. The `'jsonld'` format returns Hydra metadata such as `hydra:member`, `hydra:totalItems` and `hydra:view`. Use it when you need pagination info or a total count.
 :::
 
 ## Filtering parameters
@@ -413,7 +420,7 @@ With no format (the default), you get a plain array of items, which covers most 
 
 ### Search filters
 
-The product `title` filter uses a `word_start` strategy: it matches the beginning of
+The product `title` filter uses a `word_start` strategy, so it matches the beginning of
 each word in the translated title.
 
 ```twig
@@ -428,7 +435,7 @@ each word in the translated title.
 Thelia has a `tfilters` system for faceted navigation. The
 `/api/front/tfilters/{resource}` endpoint returns the filters available for a
 resource (for example `products`), and you then apply the same `tfilters` payload to the
-resource collection. The `CategoryFilters` LiveComponent follows this pattern.
+resource collection. The `Layouts:ProductListing:Base` LiveComponent of Flexy follows this pattern.
 
 ```twig
 {# Get available product filters for a category #}
@@ -512,10 +519,10 @@ if ($product === null) {
 
 ### Caching
 
-`DataAccessService` calls go through API Platform's caching layer, so responses can be served from the HTTP cache once it is configured.
+`DataAccessService` keeps each answer until the end of the request, so two identical calls are computed once. With `THELIA_DATA_ACCESS_CACHE=1`, which is off by default, answers of the catalog are also kept from one request to the next, for `THELIA_DATA_ACCESS_CACHE_TTL` seconds (3600 by default), as described in [Application cache](../getting-started/application-cache.md).
 
 ## Next steps
 
 - [LiveComponents](./live-components) - Build reactive components with data access
-- [API Endpoints](/docs/api/endpoints/) - Complete endpoint reference
+- [API Endpoints](../api/endpoints/index.md) - Complete endpoint reference
 - [Flexy Theme](./flexy-theme/) - See real-world examples

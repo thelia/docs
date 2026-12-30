@@ -74,7 +74,7 @@ With the setting on:
 - The rule is checked on every back-office request, not only at sign-in. An administrator who disables their second factor, or whose second factor another administrator resets, is sent back to the activation on their next page.
 - The admin API gives such an account no token, no refresh, and refuses a token issued before with `403`. See [API authentication](../api/authentication.md#two-factor-authentication).
 
-An administrator who only uses the API has to sign in once to the back office to enable the second factor: the API gives them no token until then. Tell your administrators before turning the setting on.
+An administrator who only uses the API has to sign in once to the back office to enable the second factor, because the API gives them no token until then. Tell your administrators before turning the setting on.
 
 ## Lost phone and lost backup codes
 

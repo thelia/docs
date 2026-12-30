@@ -19,7 +19,7 @@ Admin controllers render through the **active back-office template**, resolved b
 :::
 
 :::caution Authorization is not automatic
-Extending `BaseAdminController` does **not** secure your routes by itself. You must call `checkAuth()` at the start of each action that needs protection (see [Authorization Checks](#authorization-checks)).
+Extending `BaseAdminController` only makes the core ask for a signed-in administrator, whatever their rights. You must call `checkAuth()` at the start of each action that needs protection (see [Authorization Checks](#authorization-checks)).
 :::
 
 ## Front controllers
@@ -59,9 +59,10 @@ final class PageController extends BaseFrontController
 
 ### Template location
 
-Templates are resolved from:
-1. `templates/frontOffice/{active_template}/modules/MyProject/`
-2. `local/modules/MyProject/templates/frontOffice/default/`
+A template name such as `my-page` is looked up in this order:
+1. the active theme, for instance `templates/frontOffice/flexy/`
+2. `local/modules/MyProject/templates/frontOffice/flexy/`, the directory named after the active theme
+3. `local/modules/MyProject/templates/frontOffice/default/`
 
 ### Injecting services
 
@@ -195,7 +196,7 @@ return $this->generateRedirect($this->returnUrl->consume('/account'));
 - `consume()` reads the destination back and clears it, the parameter of the current request winning over the remembered one, and falls back to the URL you pass when there is nothing to come back to.
 - `forget()` drops it, for a flow that decides its destination itself.
 
-Every URL that goes through the service is checked by `Thelia\Tools\RedirectUrl::isSafe()`: an empty value, a protocol-relative `//host` target, a backslash, a scheme other than `http` or `https`, or an absolute URL on another host is refused, and the fallback applies. An open redirect on the login form is the classic phishing lever, so do not bypass the check by reading the parameter yourself.
+`Thelia\Tools\RedirectUrl::isSafe()` checks every URL that goes through the service. An empty value, a protocol-relative `//host` target, a backslash, a scheme other than `http` or `https`, or an absolute URL on another host is refused, and the fallback applies. An open redirect on the login form is a common way to send a customer to a phishing page, so do not bypass the check by reading the parameter yourself.
 
 ### Redirects
 
@@ -226,7 +227,40 @@ return $this->generateRedirectFromRoute(
 
 ## Admin controllers
 
-Admin controllers render back-office pages through the active back-office template (the `default-twig` bundle). They run behind the `/admin` firewall, but fine-grained permission checks are **not** automatic: call `checkAuth()` in each action that modifies data or exposes restricted resources.
+Admin controllers render back-office pages through the active back-office template (the `default-twig` bundle). Permission checks are **not** automatic, so call `checkAuth()` in each action that modifies data or exposes restricted resources.
+
+:::caution The `/admin` prefix protects nothing
+The core asks for a signed-in administrator only before a method of a controller that extends `BaseAdminController`. Any other controller on a `/admin/...` route is open to every visitor until it checks the right itself. So is a `BaseAdminController` reduced to an `__invoke()` method, but its `checkAuth()` call refuses that visitor too.
+:::
+
+A controller that does not extend `BaseAdminController` checks the right with the `AdminAccessChecker` service of the `default-twig` bundle. It sends a visitor to the login page and answers 403 to an administrator who lacks the right:
+
+```php
+use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
+use Twig\Environment;
+
+final readonly class ReportController
+{
+    public function __construct(
+        private AdminAccessChecker $access,
+        private Environment $twig,
+    ) {}
+
+    #[Route('/admin/module/MyProject/report', name: 'myproject.admin.report', methods: ['GET'])]
+    public function report(): Response
+    {
+        if (null !== $denied = $this->access->check(AdminResources::MODULE, 'MyProject', AccessManager::VIEW)) {
+            return $denied;
+        }
+
+        return new Response($this->twig->render('@MyProjectModule/backOffice/default-twig/report.html.twig'));
+    }
+}
+```
 
 ### Basic admin controller
 
@@ -240,12 +274,18 @@ namespace MyProject\Controller\Admin;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Thelia\Controller\Admin\BaseAdminController;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
 
 final class ConfigController extends BaseAdminController
 {
     #[Route('/admin/module/MyProject', name: 'myproject.admin.config')]
     public function indexAction(): Response
     {
+        if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyProject', AccessManager::VIEW)) {
+            return $response;
+        }
+
         return $this->render('module-config');
     }
 }
@@ -253,9 +293,11 @@ final class ConfigController extends BaseAdminController
 
 ### Template location
 
-Admin templates are resolved from:
-1. `templates/backOffice/{active_template}/modules/MyProject/`
-2. `local/modules/MyProject/templates/backOffice/default/`
+The admin templates of a module live in the directory named after the active back-office theme:
+
+```
+local/modules/MyProject/templates/backOffice/default-twig/
+```
 
 ### Form handling
 
@@ -271,6 +313,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Thelia\Controller\Admin\BaseAdminController;
 use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Model\ConfigQuery;
 
 final class ConfigController extends BaseAdminController
@@ -278,6 +321,10 @@ final class ConfigController extends BaseAdminController
     #[Route('/admin/module/MyProject', name: 'myproject.admin.config', methods: ['GET'])]
     public function indexAction(): Response
     {
+        if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyProject', AccessManager::VIEW)) {
+            return $response;
+        }
+
         return $this->render('module-config', [
             'api_key' => ConfigQuery::read('myproject_api_key', ''),
             'enabled' => ConfigQuery::read('myproject_enabled', '1'),
@@ -288,7 +335,7 @@ final class ConfigController extends BaseAdminController
     public function saveAction(): Response
     {
         // Check authorization
-        if (null !== $response = $this->checkAuth([], [], AccessManager::UPDATE)) {
+        if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyProject', AccessManager::UPDATE)) {
             return $response;
         }
 
@@ -300,7 +347,9 @@ final class ConfigController extends BaseAdminController
             ConfigQuery::write('myproject_api_key', $data['api_key']);
             ConfigQuery::write('myproject_enabled', $data['enabled'] ? '1' : '0');
 
-            return $this->generateSuccessRedirect($form);
+            // null when the submitted form carries no success_url
+            return $this->generateSuccessRedirect($form)
+                ?? $this->generateRedirectFromRoute('myproject.admin.config');
         } catch (\Exception $e) {
             $this->setupFormErrorContext(
                 'Configuration',
@@ -323,21 +372,21 @@ Control access to specific actions:
 
 ```php
 use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
 
-// Check for specific permission
-if (null !== $response = $this->checkAuth([], [], AccessManager::DELETE)) {
-    return $response; // User not authorized
-}
-
-// Check for module-specific permission
+// The right on the modules section, and on your module
 if (null !== $response = $this->checkAuth(
-    ['MYPROJECT_ADMIN'],     // Resources
-    ['MyProject'],           // Modules
+    AdminResources::MODULE,  // Resources
+    'MyProject',             // Modules
     AccessManager::UPDATE    // Access type
 )) {
-    return $response;
+    return $response; // User not authorized
 }
 ```
+
+:::caution Name what you protect
+`checkAuth([], [], AccessManager::DELETE)`, with no resource and no module, lets every administrator through.
+:::
 
 Access types:
 - `AccessManager::VIEW` - Read access
@@ -349,13 +398,17 @@ Access types:
 
 ```php
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 
-#[Route('/admin/module/MyProject/ajax/toggle/{id}', name: 'myproject.admin.toggle')]
-public function toggleAction(int $id): JsonResponse
+#[Route('/admin/module/MyProject/ajax/toggle/{id}', name: 'myproject.admin.toggle', methods: ['POST'])]
+public function toggleAction(Request $request, int $id): JsonResponse
 {
-    if (null !== $response = $this->checkAuth([], [], AccessManager::UPDATE)) {
+    if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyProject', AccessManager::UPDATE)) {
         return new JsonResponse(['error' => 'Unauthorized'], 403);
     }
+
+    // CSRF token sent in the `_token` body field or the `X-CSRF-Token` header
+    $this->tokenProvider->checkRequestToken($request);
 
     try {
         $item = \MyProject\Model\MyProjectDataQuery::create()->findPk($id);
@@ -454,6 +507,9 @@ $validatedForm = $this->validateForm($form);
 
 // Build a RedirectResponse to the form's success_url (null if none defined)
 $this->generateSuccessRedirect($form);
+
+// Build the form error context (title, message, form)
+$this->setupFormErrorContext($action, $errorMessage, $form);
 ```
 
 ### Front-specific (BaseFrontController)
@@ -475,9 +531,6 @@ if (null !== $response = $this->checkAuth($resources, $modules, $accesses)) {
     return $response;
 }
 
-// Build the form error context (title, message, form)
-$this->setupFormErrorContext($action, $errorMessage, $form);
-
 // Get the current admin
 $admin = $this->getSecurityContext()->getAdminUser();
 ```
@@ -494,7 +547,7 @@ $admin = $this->getSecurityContext()->getAdminUser();
 
 ### Don't
 
-- Don't put business logic in controllers; move it into services
+- Don't put business logic in controllers. Move it into services
 - Don't skip authorization checks in admin controllers
-- Don't return HTML from AJAX endpoints; return JSON
-- Don't hardcode URLs; generate them from route ids
+- Don't return HTML from AJAX endpoints. Return JSON
+- Don't hardcode URLs. Generate them from route ids

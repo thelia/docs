@@ -37,7 +37,7 @@ local/modules/
 └── ...
 ```
 
-**Priority**: Modules in `local/modules/` take precedence over `vendor/thelia/modules/`, allowing you to override vendor modules when needed.
+**Priority**: Modules in `local/modules/` take precedence over `vendor/thelia/modules/`, so you can override vendor modules when needed.
 
 ## Creating a Module
 
@@ -74,7 +74,7 @@ local/modules/MyProject/
 ├── composer.json              # For distribution
 ├── Config/
 │   ├── module.xml             # Module metadata (required, XSD module-2_2.xsd)
-│   ├── config.xml             # Legacy XML config (stub still required as a file; content optional)
+│   ├── config.xml             # Exports, imports, parameters and loop aliases (optional)
 │   ├── routing.xml            # Legacy routes (optional, prefer #[Route] attributes)
 │   └── schema.xml             # Database schema (only if you define tables)
 ├── Api/
@@ -170,7 +170,7 @@ final class MyProject extends BaseModule
 </module>
 ```
 
-**Config/config.xml** (legacy stub):
+**Config/config.xml** (optional):
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <config xmlns="http://thelia.net/schema/dic/config"
@@ -180,11 +180,11 @@ final class MyProject extends BaseModule
 ```
 
 :::note Services are not declared in config.xml
-Your services are registered through `configureServices()` (autowire + autoconfigure), not in `config.xml`. The same applies to hooks, loops, forms and commands: they are auto-discovered from their base class or interface. You only need entries in `config.xml` for legacy declarations the core still reads from it: `<exports>`, `<imports>`, `<parameters>`, and loop name aliases that differ from the auto-generated snake_case name.
+Your services are registered through `configureServices()` (autowire + autoconfigure), not in `config.xml`. Hooks, loops, forms and commands are also auto-discovered, from their base class or interface. You only need entries in `config.xml` for legacy declarations the core still reads from it, which are `<exports>`, `<imports>`, `<parameters>` and loop name aliases that differ from the auto-generated snake_case name.
 :::
 
-:::caution config.xml must still exist as a file
-The core kernel (`TheliaKernel`) loads `Config/config.xml` unconditionally for every activated module, and the module installer (`ModuleValidator`) checks the file exists before activation. A missing `config.xml` raises a `FileLocatorFileNotFoundException` at container compile time in debug mode (in production the error is caught and logged, and the module silently fails to load). Keep the empty stub above even when everything is autowired. `php Thelia module:generate` already creates it for you.
+:::note config.xml is optional
+The kernel loads `Config/config.xml` only when the file exists, so a module with nothing to declare there can leave it out. `php Thelia module:generate` still creates one.
 :::
 
 :::tip routing.xml is legacy
@@ -205,7 +205,7 @@ After creating your module:
    php Thelia module:activate MyProject
    ```
 
-   Or activate from the back-office: **Configuration > Modules**.
+   Or activate from the back-office: **Modules > Modules**.
 
 ## Next Steps
 
@@ -217,10 +217,10 @@ After creating your module:
 - [Payment Modules](./payment-modules.md) - Payment gateway integrations
 
 ### API Development
-- [API Resources](/docs/api/resources) - Creating API endpoints
-- [API Addons](/docs/api/addons) - Enriching existing resources
-- [Translatable Resources](/docs/api/translatable-resources) - i18n support
+- [API Resources](../api/resources.md) - Creating API endpoints
+- [API Addons](../api/addons.md) - Enriching existing resources
+- [Translatable Resources](../api/translatable-resources.md) - i18n support
 
 ### Front-Office Development
-- [LiveComponents](/docs/front-office/live-components) - Interactive front-office components
-- [Twig Basics](/docs/front-office/twig-basics) - Template development
+- [LiveComponents](../front-office/live-components.md) - Interactive front-office components
+- [Twig Basics](../front-office/twig-basics.md) - Template development
