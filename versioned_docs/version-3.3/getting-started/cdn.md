@@ -98,7 +98,7 @@ This rewrites `asset()`, the importmap, the `modulepreload` tags and the `Link` 
 every theme script (`... has been blocked by CORS policy`).
 
 :::warning The default back office theme breaks
-Up to 1.2.2 and in its development version, `default-twig` loads its entry script from the CDN
+The `default-twig` theme loads its entry script from the CDN
 domain but keeps its importmap on the shop domain: the browser requests
 `/assets/frontOffice/flexy/backoffice/bootstrap.js` (404) and the back office loses its
 JavaScript. Do not set `ASSETS_CDN_URL` with this theme; use the recommended setup.

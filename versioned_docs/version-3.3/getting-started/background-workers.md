@@ -32,9 +32,8 @@ twice. See the warning in the [recurring tasks reference](../reference/backgroun
 
 With workers on several servers, run the scheduler worker on one of them, or share the lock
 and the cache: `LOCK_DSN` must name a store every server reaches and `THELIA_CACHE_DSN` a cache
-server they all use, which keeps the last run of each task. `flock`, the default of the core, and
-`semaphore`, the default of a project created from `thelia/thelia-project`, both lock one server
-only. Otherwise each server runs every task.
+server they all use, which keeps the last run of each task. `flock`, the default,
+and `semaphore` both lock one server only. Otherwise each server runs every task.
 
 The queue in the shop database is the one to start with; when to prefer Redis or AMQP is
 explained in [Choosing a transport](../architecture/background-jobs.md#choosing-a-transport).

@@ -24,13 +24,13 @@ Thelia 3 keeps the Thelia model (Propel ORM, event-driven flow, modules) but reb
 | Install | `php Thelia thelia:install` | `php bin/install` (standalone) + `thelia:install` |
 
 :::note
-The Thelia version numbers here come from the root `composer.json` (`php: ">= 8.3"`, `symfony/*: 7.4.*`). The `thelia/core` library itself still declares a `>= 8.2` floor, but the project you install requires PHP 8.3.
+These versions come from `composer.json`. The root package and `thelia/core` both require PHP 8.3 or later.
 :::
 
 The two changes that surprise people coming from Thelia 2:
 
 - **The back-office is now Twig, not Smarty.** Thelia 2's `default` Smarty back-office is not installed or maintained in Thelia 3; `default-twig` is the only back-office (see below).
-- **The API is the same API Platform, upgraded.** Thelia 2 already shipped API Platform 3.4 with the Propel bridge. Thelia 3 does *not* introduce API Platform; it moves it from 3.4 to 4.3 standalone. The work is upgrading existing resources, not rewriting a custom API.
+- **The API is the same API Platform, upgraded.** Thelia 2 already shipped API Platform 3.4 with the Propel bridge. Thelia 3 does *not* introduce API Platform; it moves it from 3.4 to 4.4 standalone. The work is upgrading existing resources, not rewriting a custom API.
 
 ## Front-office: Smarty → Twig (FlexyBundle)
 
@@ -50,7 +50,7 @@ Data access in a Twig template uses the `resources()` function, which calls the 
 
 ```twig
 {# templates/frontOffice/flexy/category.html.twig #}
-{% for product in resources('/api/front/products', { category: category.id }) %}
+{% for product in resources('/api/front/products', { 'productCategories.category.id': category.id }) %}
     <article>{{ product.title }}</article>
 {% endfor %}
 ```
@@ -61,7 +61,7 @@ Data access in a Twig template uses the `resources()` function, which calls the 
 
 ## Back-office: the `default-twig` bundle
 
-The back-office reference in Thelia 3 is the **`default-twig` bundle** (`templates/backOffice/default-twig/`, class `BackOfficeDefaultTwigBundle`). Its README opens with: *"Modern Bootstrap 5 / Twig / Stimulus port of the legacy Smarty back-office."*
+The back-office reference in Thelia 3 is the **`default-twig` bundle** (`templates/backOffice/default-twig/`, class `BackOfficeDefaultTwigBundle`). Its README opens with: *"A Bootstrap 5 / Twig / Stimulus port of the legacy Smarty back-office."*
 
 It is a full Symfony bundle, autonomous from the core:
 
@@ -248,7 +248,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 public function __construct(#[AutowireIterator('my.tag')] iterable $handlers) {}
 ```
 
-`module.xml` (validated against `module-2_2.xsd`) and `schema.xml` (Propel) remain **required**.
+`module.xml` (validated against `module-2_2.xsd`) remains **required**, and so does `schema.xml` (Propel) for a module that has tables of its own.
 
 ## Installation: `bin/install`
 
@@ -300,14 +300,14 @@ A database migrated from Thelia 2 keeps traces of the Thelia 2 install: column d
 | Filter rows (`choice_filter`) without a display type | `3.2.0.sql` gives them `checkbox`, the type a filter with no type is already shown with. |
 | `admin.password_renew_token` declared `NOT NULL` without a default | `3.2.0.sql` makes it nullable, as on a fresh install, so `admin:create`, a password change and the creation of an administrator from the back office work. |
 | Other columns declared `NOT NULL` without a default | `3.2.0.sql` gives them their fresh install definition: `folder.parent` (`DEFAULT 0`), `coupon.expiration_date`, `currency.format`, `state.isocode`, `order_status.color` and `order_status.position`, and the same columns of `folder_version` and `coupon_version`. |
-| Tax types stored under their Thelia 2 class (`Thelia\TaxEngine\TaxType\...`) | The update moves the percentage, fixed amount and feature amount (eco-tax) types to `Thelia\Domain\Taxation\TaxEngine\TaxType\...`: `3.0.0-alpha1.sql` while migrating, `3.2.1.sql` on a shop migrated before 3.2.1. |
+| Tax types stored under their Thelia 2 class (`Thelia\TaxEngine\TaxType\...`) | The update moves the percentage, fixed amount and feature amount (eco-tax) types to `Thelia\Domain\Taxation\TaxEngine\TaxType\...`: `3.0.0-alpha1.sql` while migrating, `3.2.1.sql` or `3.3.0.sql` on a shop migrated earlier. |
 | Tables in `utf8` (`utf8mb3`) | Nothing automatic: the conversion locks each table, so you run it once. See [Converting a database migrated from Thelia 2 to utf8mb4](./from-3.1-to-3.2.md#converting-a-database-migrated-from-thelia-2-to-utf8mb4). |
 
 ### Messages seeded by Thelia 2 modules
 
-A module written for Thelia 2 often seeds its email messages with Smarty placeholders, such as `Payment of order {$order_ref}`. Thelia 3 renders the subject and the body of a message with Twig, and rewrites each plain Smarty variable `{$name}` into `{{ name }}` before rendering, so the customer reads the order reference.
+A module written for Thelia 2 often seeds its email messages with Smarty placeholders, such as `Payment of order {$order_ref}`. Thelia 3 renders the subject and the body of a message with Twig, and rewrites each plain Smarty variable `{$name}` into `{{ name }}` and each `{config key="store_name"}` into `{{ config('store_name') }}` before rendering, so the customer reads the order reference and the name of the shop.
 
-Only a bare variable is rewritten. A Smarty modifier (`{$ref|upper}`), a property access (`{$order.ref}`) or a Smarty tag (`{config key="..."}`) is left as it is: rewrite these in Twig from the back office. A message that already contains `{{` is not touched. The rewrite applies to the subject and to the text stored in the database; a message rendered from a template file of the email theme is not concerned.
+Nothing else is rewritten. A Smarty modifier (`{$ref|upper}`), a property access (`{$order.ref}`) or another Smarty tag is left as it is: rewrite these in Twig from the back office. A message that already contains `{{` is not touched. The rewrite applies to the subject and to the text stored in the database; a message rendered from a template file of the email theme is not concerned.
 
 ## What stayed the same
 
@@ -317,7 +317,7 @@ You do **not** rewrite these. They carry over unchanged:
 - **Event-driven flow**: `Controller → dispatch(Event) → Action listener → Model::save()`. A controller never persists.
 - **`TheliaEvents` constants**: event names are unchanged.
 - **Module lifecycle methods**: `install()`, `update()`, `preActivation()`, `postActivation()`, etc. on `BaseModule`.
-- **`module.xml` + `schema.xml`**: still required, same format.
+- **`module.xml` + `schema.xml`**: same format. `schema.xml` is only needed by a module that has tables.
 
 ## Migration checklist
 
@@ -382,7 +382,7 @@ You do **not** rewrite these. They carry over unchanged:
 
 ## See also
 
-- [Architecture](/docs/architecture): understand the new system design
-- [Front-Office](/docs/front-office): Twig and Symfony UX guide
-- [Modules](/docs/modules): modern module development
-- [Testing](/docs/testing): new test framework
+- [Architecture](../architecture/index.md): understand the new system design
+- [Front-Office](../front-office/index.md): Twig and Symfony UX guide
+- [Modules](../modules/index.md): modern module development
+- [Testing](../testing/index.md): new test framework

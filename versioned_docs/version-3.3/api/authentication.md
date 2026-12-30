@@ -207,14 +207,14 @@ GET /api/front/categories
 GET /api/front/brands
 ```
 
-These routes only expose publicly visible data (e.g., `visible=true` products).
+These routes leave out what is closed to the visitor, such as a product of a private sale. Add `visible=true` to the request to list only what is online.
 
 ### Customer-authenticated routes
 
 Some front routes require customer authentication to return personalized data:
 
 ```http
-GET /api/front/carts/current
+GET /api/front/account/orders
 Authorization: Bearer {customer-jwt-token}
 ```
 
@@ -227,7 +227,7 @@ JWT keys are configured in your environment. The default configuration uses RSA 
 php Thelia lexik:jwt:generate-keypair
 ```
 
-Configure in `.env`:
+Set these in `.env.local`, which stays out of version control:
 
 ```bash
 JWT_SECRET_KEY=%kernel.project_dir%/config/jwt/private.pem
@@ -245,7 +245,7 @@ The bundle configuration (`config/packages/lexik_jwt_authentication.yaml`) maps 
 
 ## CORS configuration
 
-Thelia ships with `nelmio/cors-bundle` pre-configured in `config/packages/nelmio_cors.yaml`. The default configuration allows origins matching `CORS_ALLOW_ORIGIN` (set in `.env`):
+Thelia ships with `nelmio/cors-bundle` pre-configured in `config/packages/nelmio_cors.yaml`. The default configuration allows origins matching `CORS_ALLOW_ORIGIN` (set in `.env`, where it allows `localhost` and `127.0.0.1`):
 
 ```yaml
 nelmio_cors:
@@ -290,8 +290,10 @@ Or for invalid/expired tokens:
 
 ```json
 {
-    "code": 403,
-    "message": "Access Denied"
+    "title": "An error occurred",
+    "detail": "You are not allowed to perform this action.",
+    "status": 403,
+    "type": "/errors/403"
 }
 ```
 

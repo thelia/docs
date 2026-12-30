@@ -3,7 +3,7 @@ title: hook:clean
 ---
 
 ## Description
-Clean hooks. It deletes all hooks, then recreates them.
+Delete the module hooks so that they are recreated from the module declarations on the next container build. The positions and the active states set in the back office are restored on the recreated hooks, and the hooks removed in the back office do not come back.
 
 ## Usage
 ```shell 

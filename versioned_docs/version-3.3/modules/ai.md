@@ -133,7 +133,7 @@ Everything in `AiRequest` except `usageId` and `messages` is optional.
 
 A request that asks for something its usage did not declare (tools, a schema, a stream) fails with `AiUsageViolationException`. An invalid value fails at construction with `InvalidAiArgumentException`. Both are bugs of the module, not conditions to handle at run time.
 
-If `finishReason` is `MaxTokens`, the answer reached the output limit. The call does not fail: you get the partial text, the tokens are counted and logged, and `complete` is true. A structured answer cut short does not pass the schema check, and the verdict reason is `truncated`. Raise `maxOutputTokens` or ask for less.
+If `finishReason` is `MaxTokens`, the answer reached the output limit. The call does not fail: you get the partial text, the tokens are counted and logged. A structured answer cut short does not pass the schema check, and the verdict reason is `truncated`. Raise `maxOutputTokens` or ask for less.
 
 A guardrail in `Annotate` mode does not stop the call. `$response->annotations()` returns the checks that failed, in case you want to show or review them.
 
@@ -385,23 +385,39 @@ A refused call writes a row in the log, with the status `rejected` or `blocked` 
 The messages of these exceptions are English, written for the log and the developer. To show a failure on a screen or in a mail, use `AiFailureExplainer::explain()`. It returns a plain sentence in the language asked, for example "The monthly budget of this usage is used up." It works without a request (console, queue worker): the language is the one you pass, else the one of the visitor, else the one of the shop.
 
 ```php
+use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Domain\Ai\AiGatewayInterface;
 use Thelia\Domain\Ai\AiMessage;
 use Thelia\Domain\Ai\AiRequest;
 use Thelia\Domain\Ai\Exception\AiExceptionInterface;
 use Thelia\Domain\Ai\Service\AiFailureExplainer;
+use Thelia\Tools\TokenProvider;
 
 final readonly class SuggestTitleController
 {
-    public function __construct(private AiGatewayInterface $gateway, private AiFailureExplainer $failures) {}
+    public function __construct(
+        private AdminAccessChecker $access,
+        private TokenProvider $tokens,
+        private AiGatewayInterface $gateway,
+        private AiFailureExplainer $failures,
+    ) {}
 
     #[Route('/admin/module/theliacms/suggest-title', name: 'theliacms.suggest_title', methods: ['POST'])]
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request): Response
     {
+        // Without this check, any visitor could spend the AI budget of the shop.
+        if (null !== $denied = $this->access->check(AdminResources::MODULE, 'TheliaCMS', AccessManager::UPDATE)) {
+            return $denied;
+        }
+
+        $this->tokens->checkRequestToken($request);
+
         try {
             $response = $this->gateway->complete(new AiRequest(
                 usageId: 'theliacms.text',
@@ -578,7 +594,7 @@ final readonly class LegacySettingsImporter
 - A range whose model lacks a capability the usage declares is accepted here. The usage then shows as inactive and its calls are refused.
 - The writer does not check the rights of an administrator. The code that calls it does, if it runs for one.
 - The rules live in the writer, not in the screens or the API. A connection code is lower case letters, digits, `-` and `_`, 64 characters at most, and no two connections share one. A model name holds letters, digits and `. _ : / @ + -`, 128 characters at most, and a provider has one model of a given name per connection. A model attached to a connection must have that connection's provider. Prices are decimal strings and the currency is an ISO 4217 code (`USD` when you pass `null`). Changing the provider, the connection or the address of a record that ranges or usages rely on is refused with a message that says what to move first.
-- `deleteConnection()` and `deleteModel()` throw `Thelia\Domain\Ai\Exception\AiResourceInUseException` while a range is assigned to the connection or the model. Nothing is deleted. It is an `AiExceptionInterface`, so the `catch` above covers it; catch it first to tell "still in use" from a bad value. The admin API answers `409` for it and `422` for the other refusals.
+- `deleteConnection()` and `deleteModel()` throw `Thelia\Domain\Ai\Exception\AiResourceInUseException` while a range is assigned to the connection or the model, or a usage is pinned to it. Nothing is deleted. It is an `AiExceptionInterface`, so the `catch` above covers it; catch it first to tell "still in use" from a bad value. The admin API answers `409` for it and `422` for the other refusals.
 - A connection to a public server must use `https`. `http` is accepted only when the parameter `thelia.ai.allow_insecure_urls` is `true` (see [Connections to a plain `http` server](#connections-to-a-plain-http-server)). A connection flagged `allowPrivateNetwork` may use `http` or `https` without it.
 
 ### The environment variable of a key

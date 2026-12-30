@@ -21,7 +21,7 @@ For complete LiveComponents documentation, see [symfony.com/bundles/ux-live-comp
 ## Basic structure
 
 :::info TwigComponent vs LiveComponent
-The Flexy theme uses both kinds of component: `#[AsTwigComponent]` for static, render-once UI (67 components, like `Organisms:ProductCard:Base`) and `#[AsLiveComponent]` for reactive, AJAX-powered UI (21 components, like `Layouts:ProductListing:Base`, `Layouts:ProductDetails:Base` and `Organisms:Cart:Base`). Reach for a LiveComponent only when the UI must re-render after the initial load. See [Stimulus](./stimulus) and the [Flexy theme overview](./flexy-theme/) for the static side.
+The Flexy theme uses both kinds of component: `#[AsTwigComponent]` for static, render-once UI (most of them, like `Organisms:ProductCard:Base`) and `#[AsLiveComponent]` for reactive, AJAX-powered UI (about a quarter, like `Layouts:ProductListing:Base`, `Layouts:ProductDetails:Base` and `Organisms:Cart:Base`). Reach for a LiveComponent only when the UI must re-render after the initial load. See [Stimulus](./stimulus) and the [Flexy theme overview](./flexy-theme/) for the static side.
 :::
 
 Each component lives in its own folder under `components/`, which holds the PHP class, its Twig template and, when it needs them, its CSS and Stimulus controller:
@@ -103,7 +103,7 @@ LiveComponents need `{{ attributes }}` on the single root tag to wire up the AJA
 ### Usage
 
 ```twig
-<twig:Layouts:ProductListing:Base :categoryId="categoryId" :page="1" />
+<twig:Layouts:ProductListing:Base :categoryId="categoryId" />
 ```
 
 ## Key concepts
@@ -205,11 +205,9 @@ class Base
     #[LiveAction]
     public function save(): void
     {
-        $this->submitForm();
+        $this->submitForm(); // throws, and renders the errors, when the form is invalid
 
-        if ($this->getForm()->isValid()) {
-            // Process the submitted data...
-        }
+        // Process the submitted data...
     }
 }
 ```
@@ -289,7 +287,7 @@ $this->dispatchBrowserEvent('change:pse', ['pseId' => $this->currentPse['id']]);
 <div {{ attributes }}>
     <div data-loading>Loading...</div>
     <div data-loading="hide">Content</div>
-    <div data-loading="action(save)">Saving...</div>
+    <div data-loading="action(save)|show">Saving...</div>
     <button data-loading="addClass(opacity-50)">Submit</button>
 </div>
 ```
@@ -317,18 +315,11 @@ See [Data Access](./data-access) for the full service API.
 
 ## Creating a component in a module
 
-A module can ship its own LiveComponent. There are two verified approaches.
+A module can ship its own LiveComponent. There are two approaches.
 
-### Option A: dedicated Twig namespace (canonical, theme-independent)
+### Option A: the Twig namespace of the module (canonical, theme-independent)
 
-Register a Twig namespace from the module bundle, then point the component template at it. This keeps the component decoupled from whichever front theme is active.
-
-```yaml
-# local/modules/MyModule/config/packages/twig.yaml
-twig:
-    paths:
-        "%kernel.project_dir%/local/modules/MyModule/templates/UiComponents": MyModuleComponents
-```
+The core registers the `templates/` directory of every module under the `@<ModuleCode>Module` Twig namespace, so point the component template at it. This keeps the component decoupled from whichever front theme is active.
 
 ```php
 <?php
@@ -345,7 +336,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent(
     name: 'MyModule:NewsletterForm',
-    template: '@MyModuleComponents/NewsletterForm.html.twig'
+    template: '@MyModuleModule/components/NewsletterForm.html.twig'
 )]
 class NewsletterForm
 {
@@ -367,7 +358,7 @@ class NewsletterForm
 ```
 
 ```twig
-{# local/modules/MyModule/templates/UiComponents/NewsletterForm.html.twig #}
+{# local/modules/MyModule/templates/components/NewsletterForm.html.twig #}
 <div {{ attributes }}>
     {% if submitted %}
         <p>Thank you for subscribing!</p>
@@ -386,7 +377,7 @@ A Thelia 3 module must declare its service namespace via the static `configureSe
 
 ### Option B: drop into the Flexy theme (simple, theme-coupled)
 
-If you only target the Flexy theme, place the component directly under the theme's `components/` folder so it resolves through the theme's own naming convention and the `@Flexy` namespace:
+If you only target the Flexy theme, place the component directly under the `components/` folder of your fork of Flexy so it resolves through the theme's own naming convention and the `@Flexy` namespace:
 
 ```
 templates/frontOffice/flexy/components/Organisms/NewsletterForm/
@@ -396,7 +387,7 @@ templates/frontOffice/flexy/components/Organisms/NewsletterForm/
 
 It is then rendered as `<twig:Organisms:NewsletterForm:Base />`, with a bare `#[AsLiveComponent]` and no `template:` argument.
 
-This is simpler but couples the component to the `flexy` theme. To override an existing Flexy template from a module instead, drop your file under `local/modules/MyModule/templates/frontOffice/flexy/`. The kernel scans that directory at boot and adds it after the active theme.
+This is simpler but couples the component to the `flexy` theme. It needs a [fork of Flexy](./flexy-theme/customization.md#changing-flexy-itself), because a Composer update reinstalls the theme package and removes the files you added to it. A module cannot replace a template of the theme: its `templates/frontOffice/flexy/` directory is searched after the theme and its parents, so it only serves the names the theme does not have. To override a Flexy template, use a [child theme](./flexy-theme/creating-theme.md).
 
 ### Usage
 

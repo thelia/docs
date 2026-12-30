@@ -113,7 +113,8 @@ Added by `setup/update/sql/3.2.0.sql`.
 
 The core writes these types: `order_created`, `status_changed`, `address_updated`,
 `delivery_ref_updated`, `transaction_ref_updated`, `invoice_ref_allocated`, `email_sent`, `note`,
-`return_opened`, `return_status_changed` and `return_received`.
+`return_opened`, `return_status_changed`, `return_received`, `shipment_opened`,
+`shipment_shipped`, `shipment_cancelled` and `payment_confirmed_after_release`.
 
 ### Writing to the journal
 

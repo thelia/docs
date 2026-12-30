@@ -31,11 +31,12 @@ interface PropelResourceInterface
 First, create your Propel model in `Config/schema.xml`:
 
 ```xml
-<table name="my_project_item" namespace="MyProject\Model">
+<table name="product_review" namespace="MyModule\Model">
     <column name="id" primaryKey="true" required="true" type="INTEGER" autoIncrement="true"/>
-    <column name="code" type="VARCHAR" size="50" required="true"/>
-    <column name="price" type="DECIMAL" scale="2"/>
-    <column name="is_active" type="BOOLEAN" default="1"/>
+    <column name="product_id" type="INTEGER" required="true"/>
+    <column name="customer_id" type="INTEGER"/>
+    <column name="content" type="LONGVARCHAR" required="true"/>
+    <column name="rating" type="INTEGER" required="true"/>
     <column name="created_at" type="TIMESTAMP"/>
     <column name="updated_at" type="TIMESTAMP"/>
 
@@ -46,8 +47,8 @@ First, create your Propel model in `Config/schema.xml`:
 Generate the Propel models:
 
 ```bash
-php Thelia module:generate:model MyProject
-php Thelia module:generate:sql MyProject
+php Thelia module:generate:model MyModule
+php Thelia module:generate:sql MyModule
 ```
 
 ### 2. Create the Resource Class
@@ -105,20 +106,7 @@ class ProductReview implements PropelResourceInterface
         self::GROUP_ADMIN_READ,
         self::GROUP_FRONT_READ,
     ])]
-    public ?int $id = null;
-
-    #[Groups([
-        self::GROUP_ADMIN_READ,
-        self::GROUP_ADMIN_WRITE,
-        self::GROUP_FRONT_READ,
-    ])]
-    public int $productId;
-
-    #[Groups([
-        self::GROUP_ADMIN_READ,
-        self::GROUP_FRONT_READ,
-    ])]
-    public ?int $customerId = null;
+    protected ?int $id = null;
 
     #[Groups([
         self::GROUP_ADMIN_READ,
@@ -127,7 +115,13 @@ class ProductReview implements PropelResourceInterface
         self::GROUP_FRONT_WRITE,
     ])]
     #[NotBlank(groups: [self::GROUP_ADMIN_WRITE, self::GROUP_FRONT_WRITE])]
-    public string $content;
+    protected ?int $productId = null;
+
+    #[Groups([
+        self::GROUP_ADMIN_READ,
+        self::GROUP_FRONT_READ,
+    ])]
+    protected ?int $customerId = null;
 
     #[Groups([
         self::GROUP_ADMIN_READ,
@@ -135,10 +129,91 @@ class ProductReview implements PropelResourceInterface
         self::GROUP_FRONT_READ,
         self::GROUP_FRONT_WRITE,
     ])]
-    public int $rating;
+    #[NotBlank(groups: [self::GROUP_ADMIN_WRITE, self::GROUP_FRONT_WRITE])]
+    protected string $content = '';
+
+    #[Groups([
+        self::GROUP_ADMIN_READ,
+        self::GROUP_ADMIN_WRITE,
+        self::GROUP_FRONT_READ,
+        self::GROUP_FRONT_WRITE,
+    ])]
+    protected int $rating = 0;
 
     #[Groups([self::GROUP_ADMIN_READ, self::GROUP_FRONT_READ])]
-    public ?\DateTime $createdAt = null;
+    protected ?\DateTime $createdAt = null;
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function setId(?int $id): self
+    {
+        $this->id = $id;
+
+        return $this;
+    }
+
+    public function getProductId(): ?int
+    {
+        return $this->productId;
+    }
+
+    public function setProductId(?int $productId): self
+    {
+        $this->productId = $productId;
+
+        return $this;
+    }
+
+    public function getCustomerId(): ?int
+    {
+        return $this->customerId;
+    }
+
+    public function setCustomerId(?int $customerId): self
+    {
+        $this->customerId = $customerId;
+
+        return $this;
+    }
+
+    public function getContent(): string
+    {
+        return $this->content;
+    }
+
+    public function setContent(string $content): self
+    {
+        $this->content = $content;
+
+        return $this;
+    }
+
+    public function getRating(): int
+    {
+        return $this->rating;
+    }
+
+    public function setRating(int $rating): self
+    {
+        $this->rating = $rating;
+
+        return $this;
+    }
+
+    public function getCreatedAt(): ?\DateTime
+    {
+        return $this->createdAt;
+    }
+
+    public function setCreatedAt(?\DateTime $createdAt): self
+    {
+        $this->createdAt = $createdAt;
+
+        return $this;
+    }
 
     public static function getPropelRelatedTableMap(): ?TableMap
     {
@@ -360,12 +435,10 @@ Add API Platform filters for searching and filtering:
 ```php
 use ApiPlatform\Metadata\ApiFilter;
 use Thelia\Api\Bridge\Propel\Filter\SearchFilter;
-use Thelia\Api\Bridge\Propel\Filter\BooleanFilter;
 
 #[ApiResource(/* ... */)]
-#[ApiFilter(SearchFilter::class, properties: ['code' => 'partial'])]
-#[ApiFilter(BooleanFilter::class, properties: ['isActive'])]
-class MyProjectItem implements PropelResourceInterface
+#[ApiFilter(SearchFilter::class, properties: ['content' => 'partial', 'rating'])]
+class ProductReview implements PropelResourceInterface
 {
     // ...
 }
@@ -373,8 +446,8 @@ class MyProjectItem implements PropelResourceInterface
 
 Query examples:
 ```
-GET /api/admin/my_project_items?code=test
-GET /api/admin/my_project_items?isActive=true
+GET /api/admin/product_reviews?content=great
+GET /api/admin/product_reviews?rating=5
 ```
 
 ## Best practices

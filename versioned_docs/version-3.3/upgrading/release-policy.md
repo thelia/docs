@@ -45,8 +45,8 @@ later as on the day of the release, because a tag is a fixed point.
 
 Until then, a fix ships from the trunk, in the next patch or minor release.
 
-The `3.1` and `3.2` branches exist for this reason: 3.1.2 and 3.2.1 shipped from them, without
-what `main` held at the time. Which series still receive fixes is listed in the
+The `3.1`, `3.2`, `3.3` and `3.4` branches exist for this reason. 3.1.2 and 3.2.1, for instance,
+shipped from the first two without what `main` held at the time. Which series still receive fixes is listed in the
 [security policy](../security/security-policy.md#supported-versions).
 
 ## Compatibility promise

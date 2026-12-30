@@ -63,8 +63,11 @@ articles producing seven gifts.
 | `product` | The product named in `target_product_id`, added to the cart. |
 | `cheapest` | The cheapest unit of the lot. |
 
-**How much is taken off** (`discount_type` and `discount_value`): `free`, `percentage` (clamped
-to 0-100) or `amount`.
+**Offered quantity per lot** (`offered_quantity`) says how many units each lot offers. With
+`same` or `cheapest`, it stays below the triggering quantity.
+
+**How much is taken off** (`discount_type` and `discount_value`): `free`, `percentage` (above 0,
+up to 100) or `amount` (above 0).
 
 ### What the shopper sees
 

@@ -12,8 +12,9 @@ retention policy. Modules plug into all three through a single interface.
 ## Exporting what the shop knows about someone
 
 `customer:export-personal-data` writes, as JSON, everything the shop holds about one
-customer: the account, the address book, the orders with their frozen order addresses
-and products, the carts, and the newsletter subscription.
+customer: the account, the address book, the orders with their frozen order addresses,
+products and history, the carts, the lists they saved, the payment methods they stored and the
+newsletter subscription.
 
 Since Thelia 3.1 it also carries the consents answered at payment, with the wording as it was
 displayed, the answer, the date and the IP address the answer came from, and the order returns,

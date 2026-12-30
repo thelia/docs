@@ -7,21 +7,21 @@ Serializer loop lists serializers.
 
 ## Arguments {#serializer-arguments}
 
-| Argument   | Description                                                                        | Default       | Example             |
-|------------|:-----------------------------------------------------------------------------------|:-------------:|:--------------------|
-| order      | A list of values see [sorting possible values](#serializer-order-possible-values)  | alpha         | order=" random"     |
-| serializer | A serializer                                                                       |               | serializer="example"|
+| Argument   | Description                                                                       | Default | Example               |
+|------------|:----------------------------------------------------------------------------------|:-------:|:----------------------|
+| order      | A single value, see [sorting possible values](#serializer-order-possible-values) | alpha   | order="alpha_reverse" |
+| serializer | A serializer id                                                                   |         | serializer="example"  |
 
 Plus the [global arguments](./global_arguments)
 
 ## Outputs
 
-| Variable               | Value                                                                         |
-|:-----------------------|:------------------------------------------------------------------------------|
-| $EXTENSION             | the serializer extension                                                      |
-| $ID                    | the serializer id                                                             |
-| $MIME_TYPE             | the serializer mime type                                                      |
-| $NAME                  | the serialiser name                                                           |
+| Variable   | Value                    |
+|:-----------|:-------------------------|
+| $EXTENSION | the serializer extension |
+| $ID        | the serializer id        |
+| $MIME_TYPE | the serializer mime type |
+| $NAME      | the serializer name      |
 
 Plus the [global outputs](./global_outputs)
 
@@ -29,6 +29,6 @@ Plus the [global outputs](./global_outputs)
 
 [Arguments](#serializer-arguments)
 
-| Ascending value | Descending value | Sorted fields         |
-|-----------------|------------------|:----------------------|
-| alpha           | alpha-reverse    | serializer key        |
+| Ascending value | Descending value | Sorted fields |
+|-----------------|------------------|:--------------|
+| alpha           | alpha_reverse    | serializer id |

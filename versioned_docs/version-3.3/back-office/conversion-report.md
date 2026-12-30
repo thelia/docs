@@ -19,7 +19,7 @@ A second tab, **Searches without result**, needs `admin.product`. It reads the s
 
 ## The six steps
 
-The screen shows six steps. Each one has its count, its share of the step before and its share of the carts holding a line.
+The screen shows six steps. Each one has its count, its share of the step before and its share of the carts holding a line. The carts created have neither share. The orders placed have no share of the step before.
 
 | # | Step | Counted as |
 |---|------|------------|
@@ -37,7 +37,7 @@ The conversion rate is the orders paid divided by the carts with a line (step 6 
 How to read the steps:
 
 - Step 1 includes empty carts. A row is written at the first add to cart and also when the cart page is displayed, so a visitor or a bot that never added a line is counted.
-- Steps 3 and 4 are lower bounds. The checkout stores the delivery and the payment module when the shopper clicks one, and clears them when the shopper goes back to the cart page, changes the delivery address, or when the postage computation fails. A cart that went through these steps can therefore show as not having reached them. When the period holds more orders than carts carrying a payment module, a note under the table says so.
+- Steps 3 and 4 are lower bounds. The checkout stores the delivery and the payment module when the shopper clicks one, and clears them when the shopper goes back to the cart page. It also clears the delivery module when the postage cannot be computed, for example after a change of delivery address. A cart that went through these steps can therefore show as not having reached them. When the period holds more orders than carts carrying a payment module, a note under the table says so.
 - Steps 5 and 6 are counted on the orders alone. An order stays counted after its cart is purged, and a cancelled attempt followed by a retry counts as two orders placed. Orders placed from the back office count like the others.
 - A custom order status counts as paid when it is given `paid`, `processing` or `sent` as its equivalent code. `refunded` and `canceled` never count.
 - A cart that was emptied afterwards looks like it never had a line: step 2 reads what is in the cart now.
@@ -55,7 +55,7 @@ The report therefore never starts before the purge horizon: now minus the retent
 
 When the period starts earlier, the screen computes it from the horizon, prints the effective dates next to the period presets and says so in a notice. A negative value is read as 0: the purge then deletes every cart without an order, and the report starts at the current time.
 
-Nothing runs [`maintenance:purge`](/docs/reference/cli/maintenance_purge) by itself. A shop that never schedules it keeps all its carts, but the report still starts at the horizon, because it reads the configured retention and not whether the command ever ran.
+Nothing runs [`maintenance:purge`](../reference/cli/maintenance_purge.md) by itself. A shop that never schedules it keeps all its carts, but the report still starts at the horizon, because it reads the configured retention and not whether the command ever ran.
 
 ## Export
 
@@ -95,5 +95,5 @@ A module can add its own reports under the same menu entry with the `main.top-me
 ## Limits
 
 - Steps 3 and 4 are lower bounds, as explained above.
-- `cart.created_at` has no index, so both queries scan the period. On 200,000 carts, MariaDB 10.11 answers in about 0.3 seconds.
+- Neither `cart.created_at` nor `order.created_at` has an index, so each query scans its whole table. On 200,000 carts, MariaDB 10.11 answers in about 0.3 seconds.
 - The report counts carts and orders. It does not know about visits.

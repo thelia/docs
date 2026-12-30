@@ -123,10 +123,10 @@ DELETE /api/admin/products/{id}      # Delete product
 
 ### Front routes (`/api/front/`)
 
-Read-only access for public consumption:
+Routes for public consumption. The catalogue ones are read-only, while the cart, account and checkout routes also write:
 
 ```
-GET    /api/front/products           # List visible products
+GET    /api/front/products           # List products (?visible=true for the ones online)
 GET    /api/front/products/{id}      # Get single product
 ```
 
@@ -201,7 +201,7 @@ API responses return simple JSON arrays by default. Translatable fields are nest
 :::note i18ns shape: HTTP vs internal
 Over HTTP, the API always returns `i18ns` keyed by locale (`"i18ns": { "en_US": {...}, "fr_FR": {...} }`). The HTTP response is never flattened to a single locale.
 
-The flattened single-locale shape (`"i18ns": { "title": ... }`) only appears when you consume the API internally, through `DataAccessService::resources()` or the `resources()` Twig function. On that path, `ResourceService::resources()` finishes by calling `formatI18ns()`, which collapses `i18ns` down to the current locale's sub-array. This happens for both the JSON and `jsonld` formats. The locale used is the one resolved by `LocaleService`; pass an explicit `locale` parameter to change which locale is kept.
+The flattened single-locale shape (`"i18ns": { "title": ... }`) only appears when you consume the API internally, through `DataAccessService::resources()` or the `resources()` Twig function. On that path, `ResourceService::resources()` finishes by calling `formatI18ns()`, which collapses `i18ns` down to the current locale's sub-array. This happens for both the JSON and `jsonld` formats. The locale kept is the current one. A `locale` parameter does not change it. See [Translatable Resources](./translatable-resources.md#accessing-translations-via-dataaccessservice) for a missing translation.
 :::
 
 ### JSON-LD format (with Hydra metadata)
@@ -289,7 +289,7 @@ class ProductReview implements PropelResourceInterface
 }
 ```
 
-See [Module Structure: API Components](/docs/modules/structure#api-components) for module-specific documentation.
+See [Module Structure: API Components](../modules/structure.md#api-components) for module-specific documentation.
 
 ## Next steps
 

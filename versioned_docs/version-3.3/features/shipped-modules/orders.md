@@ -19,7 +19,7 @@ three are active on a fresh install.
 
 ### What it does
 
-The order list of the back office has a **Create an order** button. It opens a form to place an
+The order list of the back office has a **Create new order** button. It opens a form to place an
 order for an existing customer, for instance an order taken by phone.
 
 ### Access
@@ -46,8 +46,7 @@ Module: [thelia-modules/DuplicateOrder](https://github.com/thelia-modules/Duplic
 
 ### What it does
 
-At checkout, the customer can choose **store pickup** as delivery method. The delivery address of
-the order becomes the store address. When you mark the order as sent in the back office, the
+At checkout, the customer can choose **store pickup** as delivery method. The delivery address of the order becomes the address of the shop, as long as its street and its city are filled in on the **Store info** screen. When you mark the order as sent in the back office, the
 customer receives an e-mail.
 
 When the module is activated, it is attached to the shipping zones that contain the country of the
@@ -55,7 +54,8 @@ shop. To offer pickup to customers of other countries, add the module to their z
 
 ### Set it up
 
-On `/admin/module/LocalPickup`, enter the store address and the pickup instructions. The
-instructions are shown to the customer at the delivery step of the checkout.
+On `/admin/module/LocalPickup`, enter the price of the pickup, the pickup instructions and the text added to the
+e-mail. The instructions are shown to the customer at the delivery step of the checkout. The address is not set here,
+because the module uses the one of the **Store info** screen.
 
 Module: [thelia-modules/LocalPickup](https://github.com/thelia-modules/LocalPickup)

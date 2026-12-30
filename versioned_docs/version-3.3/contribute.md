@@ -37,7 +37,7 @@ See [DDEV Installation](./getting-started/ddev.md) for the full setup, or
 
 ## Coding standards
 
-Thelia 3 runs on PHP 8.3 and 8.4, and follows [PSR-12](https://www.php-fig.org/psr/psr-12/), through the
+Thelia 3 runs on PHP 8.3 to 8.5, and follows [PSR-12](https://www.php-fig.org/psr/psr-12/), through the
 Symfony ruleset of [PHP CS Fixer](https://cs.symfony.com/). The configuration lives in
 `.php-cs-fixer.dist.php` at the root of the repository, so you never have to configure the rules
 yourself:
@@ -107,23 +107,30 @@ A few things make a pull request easier to review:
 
 ## Changing the database schema
 
-The Propel schema of the core models is `local/config/schema.xml`. After editing it, regenerate the
-model classes and the SQL that `bin/install` applies:
+The Propel schema of the core models is `local/config/schema.xml`. The model classes are generated
+from it into `var/propel/<env>/`, which is not versioned. After editing the schema, remove the
+generated files and the next command builds them again:
 
 ```bash
-# generate the Propel base classes
-vendor/thelia/propel/bin/propel build -v \
-    --input-dir=local/config/ --output-dir=core/lib/ --enable-identifier-quoting
-
-# generate setup/thelia.sql
-vendor/thelia/propel/bin/propel sql:build -v \
-    --input-dir=local/config/ --output-dir=setup/
-rm setup/sqldb.map
+rm -rf var/cache/dev var/propel/dev
+php Thelia cache:clear
 ```
 
-Commit the regenerated classes and `setup/thelia.sql` along with your schema change. An existing
-installation is not migrated by these files: add the corresponding statements to an update script in
-`setup/update/sql/` so that stores already in production can upgrade.
+A schema change also goes into two SQL files:
+
+- `setup/thelia.sql`, which `bin/install` applies to a new shop;
+- an update script in `setup/update/sql/`, so that stores already in production can upgrade.
+
+To see the SQL Propel writes for the new schema, generate it outside `setup/` and copy the
+statements of the tables you changed. Do not replace `setup/thelia.sql` with this file, because
+`setup/thelia.sql` also holds triggers, and most of its date columns are `DATETIME` where Propel
+writes `TIMESTAMP`:
+
+```bash
+# writes var/TheliaMain.sql
+php vendor/thelia/propel/bin/propel sql:build --config-dir=var/propel/dev/config \
+    --schema-dir=local/config --output-dir=var
+```
 
 For a module, the equivalent commands are `module:generate:model` and `module:generate:sql`, which
 read the module's own `schema.xml`. See the [CLI reference](./reference/cli/index.md).

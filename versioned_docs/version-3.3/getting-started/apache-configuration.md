@@ -123,13 +123,12 @@ PHP-FPM (`proxy_fcgi`). Browsers only use HTTP/2 over TLS, so the shop needs HTT
 
 Apache needs write access to these directories:
 
-- `var/cache`
-- `var/log`
-- `local/session`
+- `var/` (cache, logs, sessions)
+- `local/config`
 - `local/media`
-- `public/cache`
+- `public/`
 
 ```bash
-chmod -R 755 var/cache var/log local/session local/media public/cache
-chown -R www-data:www-data var/ local/ public/cache
+chown -R www-data:www-data var local public
+chmod -R u+rwX var local/config local/media public
 ```

@@ -80,7 +80,7 @@ path > Order status.
 ### Shipping an action from a module
 
 Implement `OrderStatusActionInterface` and let autoconfiguration tag the service
-`thelia.order_status_action`. The `getType()` return value is the identifier a row stores in
+`thelia.order_status_action`. The return value of the static `getType()` method is the identifier a row stores in
 `order_status_action.action_type`, so it has to be stable:
 
 ```php
@@ -88,7 +88,7 @@ use Thelia\Domain\Order\StatusAction\OrderStatusActionInterface;
 
 final readonly class NotifyWarehouseAction implements OrderStatusActionInterface
 {
-    public function getType(): string
+    public static function getType(): string
     {
         return 'notify_warehouse';
     }

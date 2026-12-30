@@ -78,19 +78,25 @@ Module: [thelia-modules/PayPal](https://github.com/thelia-modules/PayPal)
    https://<your-shop>/module/StripePayment/stripe_webhook/<secure-url-segment>/listen
    ```
 
-   and subscribe it to the events `checkout.session.completed`, `payment_intent.succeeded` and
-   `payment_intent.payment_failed`.
+   and subscribe it to the events `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
+   `payment_intent.succeeded` and `payment_intent.payment_failed`.
 5. Copy the signing secret of that webhook into the **webhook signing secret** field.
 
 The webhook is how the shop learns that a payment succeeded or failed: without it, orders paid on
 Stripe stay unpaid in the back office.
 
-With the Flexy theme, use the Checkout mode, where the customer pays on a page hosted by Stripe and
-comes back to the shop. The embedded card form ("Elements" mode) does not render in Flexy.
+The customer pays in one of two ways, chosen with the **Activate Element** setting. By default
+(Checkout), the payment page is hosted by Stripe and the customer comes back to the shop afterwards.
+With the embedded form (Stripe Elements), the customer pays on a page of the shop's own checkout.
+
+A method that confirms days later, such as a SEPA direct debit, leaves the order unpaid until Stripe
+announces the money. If the shop follows up its unpaid orders, delay the reminders for these orders
+or exclude StripePayment from the follow-up, otherwise the customer is asked to pay twice.
 
 ### Without keys
 
-Stripe is not offered at checkout and no Stripe script is loaded on the shop's pages.
+Stripe is not offered at checkout and no Stripe script is loaded on the shop's pages. It is not offered either on a page served without HTTPS, except in the `dev` environment.
 
 Module: [thelia-modules/StripePayment](https://github.com/thelia-modules/StripePayment)
 

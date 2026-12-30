@@ -8,8 +8,8 @@ sidebar_position: 2
 Thelia's form system is built on Symfony Forms. It handles validation, CSRF protection, and template rendering.
 
 :::info Context-specific documentation
-- **Front-Office Forms**: See [Front-Office Forms](/docs/front-office/forms) for LiveComponent-based forms with Twig
-- **Back-Office Forms**: See [Back-Office Development](/docs/back-office) for Twig form rendering
+- **Front-Office Forms**: See [Front-Office Forms](../front-office/forms.md) for LiveComponent-based forms with Twig
+- **Back-Office Forms**: See [Back-Office Development](../back-office/index.md) for Twig form rendering
 :::
 
 ## Creating a form
@@ -38,7 +38,7 @@ class MyForm extends BaseForm
                 'label' => 'Title',
                 'constraints' => [
                     new Constraints\NotBlank(),
-                    new Constraints\Length(['min' => 3, 'max' => 255]),
+                    new Constraints\Length(min: 3, max: 255),
                 ],
             ])
             ->add('quantity', IntegerType::class, [
@@ -78,7 +78,7 @@ $this->formBuilder
     ->add('quantity', IntegerType::class, [
         'constraints' => [
             new Constraints\NotBlank(),
-            new Constraints\Range(['min' => 1, 'max' => 100]),
+            new Constraints\Range(min: 1, max: 100),
         ],
     ]);
 ```
@@ -216,6 +216,6 @@ Session-bound tokens stay the default. `'csrf_protection' => false` still disabl
 
 ## Next steps
 
-- [Front-Office Forms](/docs/front-office/forms) - LiveComponent forms with real-time validation
-- [Back-Office Development](/docs/back-office) - Twig form rendering
-- [Events](/docs/reference/events) - Form-related events
+- [Front-Office Forms](../front-office/forms.md) - LiveComponent forms with real-time validation
+- [Back-Office Development](../back-office/index.md) - Twig form rendering
+- [Events](./events.md) - Form-related events

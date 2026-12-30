@@ -9,7 +9,7 @@ Added in Thelia 3.3.
 
 Thelia 3.3 lets modules use language models, and lets an AI assistant outside your shop use some tools of the shop, under your control. This page explains the settings you manage and how to connect an external assistant. What the European AI Act asks of a shop is in [AI and the AI Act](./ai-act.md). Module developers: [Calling an AI model from a module](../modules/ai.md) and [Giving tools to an AI](../modules/ai-tools.md).
 
-You find everything under **Configuration > Artificial intelligence**. The page has nine tabs under its title: Connections (it opens first), Models, Ranges, Usages, Register, Consumption, Tools, Approvals and MCP tokens. The **Add a connection** button is at the top right. The Connections tab lists the connections in a table with the columns Name, Identifier, Provider, Data processed, API key, Status, Last test and Actions.
+You find everything under **Configuration > Artificial intelligence**. The page opens on the **Connections** tab and has ten tabs under its title: Getting started, Connections, Models, Ranges, Usages, AI usage register, Consumption, Tools, Approvals and MCP tokens. The **Add a connection** button is at the top right. The Connections tab lists the connections in a table with the columns Name, Identifier, Provider, Data processed, API key, Status, Last test and Actions.
 
 ## Getting started
 
@@ -103,7 +103,7 @@ Amounts are written in the currency of the prices of the model, US dollars for t
 
 The same settings are also available through the admin API, under `/api/admin/ai/usage-settings`. A usage does not store the text of its prompts unless you turn that on, with a retention period; the texts can hold personal data, so turn it on only to investigate.
 
-The **Register** tab is the list of every usage with its provider, its model, its tools and its duties. You can export it as CSV or JSON. See [AI and the AI Act](./ai-act.md).
+The **AI usage register** tab is the list of every usage with its provider, its model, its tools and its duties. You can export it as CSV or JSON. See [AI and the AI Act](./ai-act.md).
 
 To open the edit page, go to **Configuration > Artificial intelligence > Usages** and click **Configure** on the row. The form has these sections, from top to bottom: the switch and the range, the budget and the model, **Safety checks**, **Limits**, **Privacy** and **Transparency (Article 50)**, then **Cancel** and **Save**.
 

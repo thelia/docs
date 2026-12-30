@@ -178,9 +178,9 @@ Assets are served by AssetMapper, and paths resolve inside the theme's `assets/`
 ## Stimulus controllers
 
 ```twig
-<div {{ stimulus_controller('drawer') }}>
-    <button {{ stimulus_action('drawer', 'toggle') }}>Toggle</button>
-    <div {{ stimulus_target('drawer', 'panel') }}>Content</div>
+<div {{ stimulus_controller('greeting') }}>
+    <button {{ stimulus_action('greeting', 'greet') }}>Greet</button>
+    <p {{ stimulus_target('greeting', 'output') }}></p>
 </div>
 ```
 

@@ -7,10 +7,10 @@ Get data from an Atom or RSS feed.
 
 ## Arguments {#feed-arguments}
 
-| Argument | Description                                                                        | Default | Example                                |
-|----------|:-----------------------------------------------------------------------------------|:-------:|:---------------------------------------|
-| timeout  | Delay in seconds after which the loop closes the connection with the remote server | 10      | timeout=10                             |
-| url *    | An Atom or RSS feed URL.                                                           | null    |`url='http://thelia.net/feeds/?lang=en'`|
+| Argument | Description                                     | Default | Example                                |
+|----------|:------------------------------------------------|:-------:|:---------------------------------------|
+| timeout  | How long the feed items are cached, in minutes. | 10      | timeout="60"                           |
+| url *    | An Atom or RSS feed URL.                        | null    | url="https://www.example.com/feed.xml" |
 
 Plus the [global arguments](./global_arguments)
 

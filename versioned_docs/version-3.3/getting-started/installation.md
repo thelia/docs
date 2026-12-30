@@ -25,10 +25,11 @@ Thelia 3 supports PHP 8.3, 8.4 and 8.5, and 8.3 is recommended. All three are co
 **Required extensions:**
 
 ```bash
-php -m | grep -E "pdo_mysql|openssl|intl|gd|curl|dom"
+php -m | grep -iE "pdo_mysql|openssl|intl|gd|curl|dom|fileinfo|mbstring|zip"
 ```
 
-All of these should be present: `pdo_mysql`, `openssl`, `intl`, `gd`, `curl`, `dom`.
+All of these should be present: `pdo_mysql`, `openssl`, `intl`, `gd`, `curl`, `dom`, `fileinfo`,
+`mbstring`, `zip`.
 
 **PHP configuration** (`php.ini`):
 
@@ -160,12 +161,14 @@ default. Host and name are required.
 | `--with-admin` | - | Create admin user |
 | `--strict-themes` | - | Remove the bundles of the templates you did not select |
 | `--admin_login` | `thelia` | Admin username |
-| `--admin_password` | `thelia` | Admin password |
+| `--admin_password` | generated | Admin password. Without it, a random one is generated and printed once at the end |
 | `--admin_first_name` | `Admin` | Admin first name |
 | `--admin_last_name` | `Thelia` | Admin last name |
 | `--admin_email` | `admin@thelia.net` | Admin email |
 
-See [Install Reference](./install-reference) for what `--skip-demo-images` and `--strict-themes` do.
+An option `bin/install` does not know stops it before anything is written, and `--help` lists
+them all. See [Install Reference](./install-reference) for what `--skip-demo-images` and
+`--strict-themes` do.
 
 ### 4. Assets
 
@@ -220,6 +223,7 @@ APP_DEBUG=0
 ```bash
 php Thelia cache:clear --env=prod
 php Thelia cache:warmup --env=prod
+php Thelia asset-map:compile --env=prod
 ```
 
 ## Useful commands
@@ -261,4 +265,4 @@ FLUSH PRIVILEGES;
 
 - [Configuration](./configuration): configure your store
 - [First steps](./first-steps): create products and customize
-- [Architecture](/docs/architecture): understand Thelia 3 internals
+- [Architecture](../architecture/index.md): understand Thelia 3 internals

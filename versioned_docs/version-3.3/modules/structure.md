@@ -7,7 +7,7 @@ sidebar_position: 2
 
 This page describes every component of a Thelia 3 module and how each one is wired into the application.
 
-The key point up front: Thelia 3 modules contain almost no XML. Services, controllers, commands, event subscribers, hooks, loops and forms are all discovered automatically from your PHP classes. The only XML you still write is the small set the core requires: `module.xml`, the Propel `schema.xml`, and a `config.xml` for a few legacy constructs.
+The key point up front: Thelia 3 modules contain almost no XML. Services, controllers, commands, event subscribers, hooks, loops and forms are all discovered automatically from your PHP classes. The XML that remains is `module.xml`, which is required, the Propel `schema.xml` when you add tables, and an optional `config.xml` for a few legacy constructs.
 
 ## Directory layout
 
@@ -29,7 +29,7 @@ local/modules/MyProject/
 │   │   └── MyFrontController.php
 │   └── Admin/
 │       └── MyAdminController.php
-├── EventListener/             # EventSubscriberInterface - auto-tagged
+├── EventListeners/            # EventSubscriberInterface - auto-tagged
 │   └── OrderEventListener.php
 ├── Service/                   # plain services - autowired
 │   └── MyService.php
@@ -232,10 +232,16 @@ Define routes with the `#[Route]` PHP 8 attribute directly on your controller me
 // local/modules/MyProject/Controller/Admin/MyAdminController.php
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\HttpFoundation\Response;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
 
 #[Route('/admin/module/MyProject', name: 'myproject.admin.config')]
 public function indexAction(): Response
 {
+    if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyProject', AccessManager::VIEW)) {
+        return $response;
+    }
+
     return $this->render('module-config');
 }
 
@@ -267,7 +273,7 @@ Propel database schema for your custom tables:
 ```xml
 <!-- local/modules/MyProject/Config/schema.xml -->
 <?xml version="1.0" encoding="UTF-8"?>
-<database defaultIdMethod="native" name="thelia"
+<database defaultIdMethod="native" name="TheliaMain"
           namespace="MyProject\Model">
 
     <table name="my_project_data" namespace="MyProject\Model">
@@ -295,6 +301,9 @@ Propel database schema for your custom tables:
             <parameter name="i18n_columns" value="title, description"/>
         </behavior>
     </table>
+
+    <!-- Lets your foreign keys reference the core tables, such as product -->
+    <external-schema filename="local/config/schema.xml" referenceOnly="true"/>
 </database>
 ```
 
@@ -306,7 +315,7 @@ php Thelia module:generate:sql MyProject
 ```
 
 :::caution Propel is not Doctrine
-There is no `EntityManager` and no `flush()`. Each `->save()` persists immediately. Respect the native Propel types: use `string` for `decimal` columns and `int` (`0`/`1`) for `tinyint`/`BOOLEAN` setters. Passing PHP booleans will raise a `TypeError`.
+There is no `EntityManager` and no `flush()`. Each `->save()` persists immediately. Respect the native Propel types: a `DECIMAL` setter takes a `string` and a `TINYINT` setter takes an `int` (`0`/`1`), so passing a PHP boolean to it raises a `TypeError` under strict types. A `BOOLEAN` column accepts a boolean.
 :::
 
 ## composer.json
@@ -364,8 +373,32 @@ class MyResource implements PropelResourceInterface
 {
     use PropelResourceTrait;
 
-    public ?int $id = null;
-    public string $name;
+    protected ?int $id = null;
+    protected ?string $customField = null;
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function setId(?int $id): self
+    {
+        $this->id = $id;
+
+        return $this;
+    }
+
+    public function getCustomField(): ?string
+    {
+        return $this->customField;
+    }
+
+    public function setCustomField(?string $customField): self
+    {
+        $this->customField = $customField;
+
+        return $this;
+    }
 
     public static function getPropelRelatedTableMap(): ?TableMap
     {
@@ -400,7 +433,12 @@ class ProductCustomField implements ResourceAddonInterface
     #[Groups([Product::GROUP_ADMIN_READ, Product::GROUP_FRONT_READ])]
     public ?string $customField = null;
 
-    // Implementation...
+    public static function getResourceParent(): string
+    {
+        return Product::class;
+    }
+
+    // extendQuery(), buildFromModel(), doSave() and doDelete() depend on where the value is stored
 }
 ```
 
@@ -426,7 +464,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 #[AsLiveComponent(
     name: 'MyProject:MyComponent',
-    template: '@MyProject/live-component/my-component.html.twig'
+    template: '@MyProjectModule/frontOffice/flexy/live-component/my-component.html.twig'
 )]
 final class MyComponent
 {
@@ -445,7 +483,7 @@ See [LiveComponents](../front-office/live-components.md) for complete documentat
 
 ### Hook/
 
-Hooks inject content into front-office and back-office templates. A hook extends `Thelia\Core\Hook\BaseHook` and exposes a static `getSubscribedHooks()` method. The core's `RegisterHookListenersPass` calls `method_exists($class, 'getSubscribedHooks')` and wires one event listener per subscribed hook. There is no XML and no `config.xml` `<hooks>` block.
+Hooks inject content into templates. The Flexy front office declares [theme hooks](../front-office/theme-hooks.md) instead, so the hooks described here mainly serve the back office. A hook extends `Thelia\Core\Hook\BaseHook` and exposes a static `getSubscribedHooks()` method. The core's `RegisterHookListenersPass` calls `method_exists($class, 'getSubscribedHooks')` and wires one event listener per subscribed hook. There is no XML and no `config.xml` `<hooks>` block.
 
 ```php
 // local/modules/MyProject/Hook/BackHook.php

@@ -31,13 +31,23 @@ declare(strict_types=1);
 
 namespace MyPayment;
 
+use Symfony\Component\DependencyInjection\Loader\Configurator\ServicesConfigurator;
+use Symfony\Component\HttpFoundation\Response;
 use Thelia\Model\Order;
 use Thelia\Module\AbstractPaymentModule;
-use Symfony\Component\HttpFoundation\Response;
+use Thelia\Tools\URL;
 
 final class MyPayment extends AbstractPaymentModule
 {
     public const DOMAIN_NAME = 'mypayment';
+
+    public static function configureServices(ServicesConfigurator $servicesConfigurator): void
+    {
+        $servicesConfigurator->load(self::getModuleCode().'\\', __DIR__)
+            ->exclude([__DIR__.'/I18n/*'])
+            ->autowire()
+            ->autoconfigure();
+    }
 
     /**
      * Check if this payment method is available.
@@ -127,7 +137,7 @@ final class MyPayment extends AbstractPaymentModule
 
     private function getCallbackUrl(): string
     {
-        return $this->getBaseUrl() . '/mypayment/callback';
+        return URL::getInstance()->absoluteUrl('/mypayment/callback');
     }
 
     private function generateSignature(array $params): string
@@ -140,9 +150,9 @@ final class MyPayment extends AbstractPaymentModule
 ```
 
 :::note Framework methods vs. your helpers
-Only `generateGatewayFormResponse()`, `getPaymentSuccessPageUrl()`, `getPaymentFailurePageUrl()` and `manageStockOnCreation()` come from `AbstractPaymentModule`. `pay()` and `isValidPayment()` come from `PaymentModuleInterface`. `getCurrentOrderTotalAmount()`, `getRequest()`, `getDispatcher()` and `getContainer()` come from `BaseModule`.
+Only `generateGatewayFormResponse()`, `getPaymentSuccessPageUrl()`, `getPaymentFailurePageUrl()` and `manageStockOnCreation()` come from `AbstractPaymentModule`, which answers `true` to the last one. `pay()` and `isValidPayment()` come from `PaymentModuleInterface`. `getCurrentOrderTotalAmount()`, `getRequest()`, `getDispatcher()` and `getContainer()` come from `BaseModule`.
 
-The methods `getApiKey()`, `getMerchantId()`, `getGatewayUrl()`, `getCallbackUrl()`, `getBaseUrl()` and `refund()` are your own helpers in this example. The framework does not provide them. In particular there is no `refund()` in `AbstractPaymentModule` or `PaymentModuleInterface`; implement it yourself if your gateway supports refunds.
+The methods `getApiKey()`, `getMerchantId()`, `getGatewayUrl()`, `getCallbackUrl()`, `generateSignature()` and `refund()` are your own helpers in this example. The framework does not provide them. In particular there is no `refund()` in `AbstractPaymentModule` or `PaymentModuleInterface`; implement it yourself if your gateway supports refunds.
 :::
 
 :::caution getPaymentFailurePageUrl() signature
@@ -172,6 +182,9 @@ The payment module is auto-wired through `configureServices()` (with autoconfigu
         <title>My Payment Gateway</title>
         <description>Accept payments via My Payment</description>
     </descriptive>
+    <languages>
+        <language>en_US</language>
+    </languages>
     <version>1.0.0</version>
     <type>payment</type>
     <thelia>2.5.0</thelia>
@@ -261,7 +274,8 @@ use Thelia\Model\OrderStatusQuery;
 public function pay(Order $order): ?Response
 {
     try {
-        $result = $this->paymentApi->createPayment([
+        // PaymentApi is a public service of your module (#[Autoconfigure(public: true)])
+        $result = $this->getContainer()->get(PaymentApi::class)->createPayment([
             'amount' => $order->getTotalAmount(),
             'currency' => $order->getCurrency()->getCode(),
             'order_ref' => $order->getRef(),
@@ -272,7 +286,9 @@ public function pay(Order $order): ?Response
         if ($result['status'] === 'success') {
             // Mark the order as paid - the same pattern the core FreeOrder module uses
             $event = new OrderEvent($order);
-            $event->setStatus(OrderStatusQuery::getPaidStatus()->getId());
+            $event
+                ->setStatus(OrderStatusQuery::getPaidStatus()->getId())
+                ->setSourceModuleCode('MyPayment');
             $this->getDispatcher()->dispatch($event, TheliaEvents::ORDER_UPDATE_STATUS);
 
             return new RedirectResponse($this->getPaymentSuccessPageUrl($order->getId()));
@@ -291,6 +307,8 @@ public function pay(Order $order): ?Response
 
 :::caution Module methods vs controller methods
 `AbstractPaymentModule` gives you `generateGatewayFormResponse()`, `getPaymentSuccessPageUrl()`, `getPaymentFailurePageUrl()`, plus `getRequest()` and `getDispatcher()` from `BaseModule`. It does **not** give you `generateRedirect()`, `getLog()`, `confirmPayment()` or `cancelPayment()`. Those live on the controllers (`BaseController`, `BasePaymentModuleController`). Inside `pay()`, return a plain Symfony `RedirectResponse` and dispatch `TheliaEvents::ORDER_UPDATE_STATUS` yourself, as shown above.
+
+The examples that call `$this->paymentApi` stand for the same service, read from the container, because the module class takes no constructor arguments.
 
 In your callback controller (which extends `BasePaymentModuleController`), prefer the `confirmPayment(EventDispatcherInterface $eventDispatcher, int $orderId)` and `cancelPayment()` helpers instead.
 :::
@@ -348,7 +366,7 @@ final readonly class InstructionsThemeHook implements ThemeHookInterface
             return '';
         }
 
-        return $this->twig->render('@MyPayment/theme-hook/instructions.html.twig', ['order' => $order]);
+        return $this->twig->render('@MyPaymentModule/theme-hook/instructions.html.twig', ['order' => $order]);
     }
 }
 ```
@@ -370,6 +388,7 @@ namespace MyPayment\Controller;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Module\BasePaymentModuleController;
 
 final class CallbackController extends BasePaymentModuleController
@@ -380,7 +399,7 @@ final class CallbackController extends BasePaymentModuleController
     }
 
     #[Route('/mypayment/callback', name: 'mypayment.callback', methods: ['POST'])]
-    public function callbackAction(Request $request): Response
+    public function callbackAction(Request $request, EventDispatcherInterface $eventDispatcher): Response
     {
         // Log incoming callback
         $this->getLog()->info('Payment callback received', [
@@ -408,13 +427,13 @@ final class CallbackController extends BasePaymentModuleController
         switch ($status) {
             case 'paid':
             case 'captured':
-                $this->confirmPayment($this->getDispatcher(), $order->getId());
+                $this->confirmPayment($eventDispatcher, $order->getId());
                 $this->getLog()->info('Payment confirmed for order: ' . $orderRef);
                 break;
 
             case 'cancelled':
             case 'failed':
-                $this->cancelPayment($this->getDispatcher(), $order->getId());
+                $this->cancelPayment($eventDispatcher, $order->getId());
                 $this->getLog()->info('Payment cancelled for order: ' . $orderRef);
                 break;
 
@@ -432,9 +451,14 @@ final class CallbackController extends BasePaymentModuleController
 
     private function verifySignature(Request $request): bool
     {
-        $receivedSignature = $request->headers->get('X-Signature');
+        $receivedSignature = (string) $request->headers->get('X-Signature');
         $payload = $request->getContent();
         $secretKey = \Thelia\Model\ConfigQuery::read('mypayment_secret_key', '');
+
+        // Anyone can compute a signature made with an empty key
+        if ('' === $secretKey) {
+            return false;
+        }
 
         $expectedSignature = hash_hmac('sha256', $payload, $secretKey);
 
@@ -549,15 +573,23 @@ $this->getLog()->error('Payment failed', [
 ]);
 ```
 
-Logs are stored in `log/mypayment.log`.
+Logs are stored in `var/log/mypayment.log`.
 
 ## Admin configuration
 
 **Controller/Admin/ConfigController.php**:
 ```php
-#[Route('/admin/module/MyPayment', name: 'mypayment.admin.config')]
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
+use Thelia\Model\ConfigQuery;
+
+#[Route('/admin/module/MyPayment', name: 'mypayment.admin.config', methods: ['GET'])]
 public function indexAction(): Response
 {
+    if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyPayment', AccessManager::VIEW)) {
+        return $response;
+    }
+
     return $this->render('module-config', [
         'api_key' => ConfigQuery::read('mypayment_api_key', ''),
         'merchant_id' => ConfigQuery::read('mypayment_merchant_id', ''),
@@ -568,6 +600,10 @@ public function indexAction(): Response
 #[Route('/admin/module/MyPayment', name: 'mypayment.admin.config.save', methods: ['POST'])]
 public function saveAction(): Response
 {
+    if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyPayment', AccessManager::UPDATE)) {
+        return $response;
+    }
+
     // Validate and save configuration
     $form = $this->createForm(ConfigurationForm::getName());
 
@@ -578,10 +614,13 @@ public function saveAction(): Response
         ConfigQuery::write('mypayment_merchant_id', $data['merchant_id']);
         ConfigQuery::write('mypayment_test_mode', $data['test_mode'] ? '1' : '0');
 
-        return $this->generateSuccessRedirect($form);
+        // null when the submitted form carries no success_url
+        return $this->generateSuccessRedirect($form)
+            ?? $this->generateRedirectFromRoute('mypayment.admin.config');
     } catch (\Exception $e) {
         $this->setupFormErrorContext('Configuration', $e->getMessage(), $form);
-        return $this->render('module-config');
+
+        return $this->indexAction();
     }
 }
 ```
@@ -595,7 +634,7 @@ Always verify webhook signatures:
 ```php
 private function verifyWebhookSignature(Request $request): bool
 {
-    $signature = $request->headers->get('X-Webhook-Signature');
+    $signature = (string) $request->headers->get('X-Webhook-Signature');
     $payload = $request->getContent();
     $timestamp = $request->headers->get('X-Webhook-Timestamp');
 
@@ -604,10 +643,17 @@ private function verifyWebhookSignature(Request $request): bool
         return false;
     }
 
+    $secret = (string) $this->getWebhookSecret();
+
+    // Anyone can compute a signature made with an empty secret
+    if ('' === $secret) {
+        return false;
+    }
+
     $expectedSignature = hash_hmac(
         'sha256',
         $timestamp . '.' . $payload,
-        $this->getWebhookSecret()
+        $secret
     );
 
     return hash_equals($expectedSignature, $signature);

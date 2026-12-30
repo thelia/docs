@@ -18,12 +18,12 @@ Associated content loop lists associated contents of a product or a category. It
 
 ## Outputs
 
-| Variable                                                                           | Value                           |
-| :--------------------------------------------------------------------------------  | :------------------------------ |
-| $CONTENT_ID                                                                        | the associated content id       |
-| $ID                                                                                | the ID of each content          |
-| $POSITION                                                                          | the postition of each contents  |
-| all [content loop](./Content) outputs, except ID, which is the ID of the relation. |                                 |
+| Variable                                                                           | Value                        |
+|:-----------------------------------------------------------------------------------|:-----------------------------|
+| $CONTENT_ID                                                                        | the associated content id    |
+| $ID                                                                                | the ID of the relation between the content and the product or the category |
+| $POSITION                                                                          | the position of each content |
+| all [content loop](./Content) outputs, except ID, which is the ID of the relation. |                              |
 
 ## Order possible values {#ass-content-order-possible-values}
 

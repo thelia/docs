@@ -117,7 +117,7 @@ The default Flexy theme declares the following points. Names use the `page.zone.
 
 | Point | Location |
 |-------|----------|
-| `layout.head.top` | Start of `<head>`, before anything the theme emits |
+| `layout.head.top` | Start of `<head>`, after the charset, the viewport and the fonts |
 | `layout.head.bottom` | End of `<head>` |
 | `layout.body.top` | Start of `<body>` |
 | `layout.header.bottom` | Below the header |
@@ -193,7 +193,7 @@ final readonly class TagManagerThemeHook implements ThemeHookInterface
 ```
 
 The head points are how Flexy renders its own SEO tags: it emits none of them itself. It passes
-`breadcrumb`, and the `title`, `description` and `og_type` blocks the current page defined, so a
+`breadcrumb`, and the `title`, `description`, `og_type`, `og_title` and `og_description` blocks the current page defined, so a
 handler can honour a page-level value and compute the rest. The SEOne module does exactly that. The
 remaining layout points pass no parameters; a handler that needs to know which page is being
 rendered injects Symfony's `RequestStack` and reads the current request itself.

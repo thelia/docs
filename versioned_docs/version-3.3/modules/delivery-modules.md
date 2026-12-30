@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace MyCarrier;
 
+use Symfony\Component\DependencyInjection\Loader\Configurator\ServicesConfigurator;
 use Thelia\Core\Translation\Translator;
 use Thelia\Model\Country;
 use Thelia\Model\OrderPostage;
@@ -30,6 +31,14 @@ use Thelia\Module\Exception\DeliveryException;
 final class MyCarrier extends AbstractDeliveryModule
 {
     public const DOMAIN_NAME = 'mycarrier';
+
+    public static function configureServices(ServicesConfigurator $servicesConfigurator): void
+    {
+        $servicesConfigurator->load(self::getModuleCode().'\\', __DIR__)
+            ->exclude([__DIR__.'/I18n/*'])
+            ->autowire()
+            ->autoconfigure();
+    }
 
     /**
      * Check if this delivery method is available for the given country.
@@ -121,11 +130,9 @@ is `core`.
 
 :::note
 `getPostage()` may return either a `float` or an `OrderPostage`. Returning an
-`OrderPostage` lets you carry the postage tax separately. The `OrderPostage`
-constructor does not assign its arguments, so set the amount with
-`setAmount()` (and `setAmountTax()` if you compute tax yourself). For
-zone/tax-rule-based carriers, prefer `AbstractDeliveryModuleWithState::buildOrderPostage()`,
-which builds the `OrderPostage` and applies the configured delivery tax rule
+`OrderPostage` lets you carry the postage tax separately. Its amount includes the
+tax. To start from an untaxed price, call `buildOrderPostage()`, which both base
+classes provide: it builds the `OrderPostage` and applies the delivery tax rule
 for you.
 :::
 
@@ -142,10 +149,13 @@ for you.
         <title>My Carrier</title>
         <description>Custom delivery module</description>
     </descriptive>
+    <languages>
+        <language>en_US</language>
+    </languages>
     <version>1.0.0</version>
     <type>delivery</type>
     <thelia>2.5.0</thelia>
-    <stability>stable</stability>
+    <stability>prod</stability>
 </module>
 ```
 
@@ -156,34 +166,41 @@ Two base classes are available, depending on how your carrier prices delivery.
 ### AbstractDeliveryModule
 
 `AbstractDeliveryModule` implements `DeliveryModuleInterface`. You must implement
-three methods:
+two methods:
 
 - `isValidDelivery(Country $country): bool`: whether the method appears in checkout.
 - `getPostage(Country $country): OrderPostage|float`: the delivery price.
-- `handleVirtualProductDelivery(): bool`: return `true` if your carrier handles
-  virtual products (the base class returns `false`).
 
-It also provides two helpers you can use as is:
+Override `handleVirtualProductDelivery(): bool` to return `true` if your carrier handles
+virtual products. The base class returns `false`.
+
+It also provides these helpers, which you can use as is:
 
 - `getAreaForCountry(Country $country): ?Area`: the first geographic area that matches
   the country for this module.
-- `getDeliveryMode()`: returns the delivery mode string, defaults to `'delivery'`.
+- `getDeliveryMode()`: returns the delivery mode string, defaults to `'delivery'`. The other values are `'pickup'` and `'localPickup'`.
+- `buildOrderPostage(float $untaxedPostage, Country $country, $locale, $taxRuleId = null)`:
+  builds an `OrderPostage` from an untaxed amount and applies the delivery tax rule. The
+  rule is the one you pass, else the `postage_tax_rule_id` setting of the module, else the
+  `taxrule_id_delivery_module` setting of the shop. With no rule at all, the postage
+  carries no tax.
 
 ### AbstractDeliveryModuleWithState
 
 For zone/area-based carriers that need state-level (region/province) resolution,
-extend `AbstractDeliveryModuleWithState` instead. It adds:
+extend `AbstractDeliveryModuleWithState` instead. It implements
+`DeliveryModuleWithStateInterface`, whose methods receive the state of the address:
 
+- `isValidDelivery(Country $country, ?State $state = null): bool`
+- `getPostage(Country $country, ?State $state = null): OrderPostage|float`
 - `getAreaForCountry(Country $country, ?State $state = null): ?Area`: area resolution
   that also accounts for the customer state.
-- `buildOrderPostage(float $untaxedPostage, Country $country, $locale, $taxRuleId = null)`:
-  builds an `OrderPostage` from an untaxed amount and applies the delivery tax rule
-  (`taxrule_id_delivery_module` config, or the `$taxRuleId` you pass). It fills in the
-  taxed amount, tax amount and tax rule title for you.
 
 ```php
 // MyCarrier/MyCarrier.php
-public function getPostage(Country $country): OrderPostage|float
+use Thelia\Model\State;
+
+public function getPostage(Country $country, ?State $state = null): OrderPostage|float
 {
     $cart = $this->getRequest()->getSession()->getSessionCart($this->getDispatcher());
     $untaxedPostage = $this->calculatePriceByWeight($cart->getWeight(), $country);
@@ -198,7 +215,7 @@ public function getPostage(Country $country): OrderPostage|float
 
 ## isValidDelivery()
 
-This method determines if the delivery option appears in checkout:
+This method determines if the delivery option appears in checkout. For a cart that ships something, the core only asks a module attached to a shipping zone that contains the address, so attach yours to a zone in the back office before you test it.
 
 ```php
 public function isValidDelivery(Country $country): bool
@@ -215,7 +232,7 @@ public function isValidDelivery(Country $country): bool
     }
 
     // Check cart total
-    if ($cart->getTaxedAmount() < 10) {
+    if ($cart->getTaxedAmount($country) < 10) {
         return false; // Minimum order required
     }
 
@@ -326,7 +343,7 @@ Handle free shipping thresholds:
 public function getPostage(Country $country): OrderPostage|float
 {
     $cart = $this->getRequest()->getSession()->getSessionCart($this->getDispatcher());
-    $cartTotal = $cart->getTaxedAmount();
+    $cartTotal = $cart->getTaxedAmount($country);
 
     // Free shipping threshold
     $freeShippingThreshold = $this->getFreeShippingThreshold($country);
@@ -366,6 +383,7 @@ declare(strict_types=1);
 
 namespace MyCarrier\Controller\Front;
 
+use Propel\Runtime\ActiveQuery\Criteria;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -380,7 +398,7 @@ final class PickupController extends BaseFrontController
         $countryId = $request->query->getInt('country');
 
         $pickups = \MyCarrier\Model\MyCarrierPickupQuery::create()
-            ->filterByZipcode($zipcode . '%', \Criteria::LIKE)
+            ->filterByZipcode($zipcode . '%', Criteria::LIKE)
             ->filterByCountryId($countryId)
             ->limit(20)
             ->find();
@@ -415,13 +433,18 @@ declare(strict_types=1);
 
 namespace MyCarrier\Service;
 
+use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
+#[Autoconfigure(public: true)] // the module class reads it from the container
 final readonly class CarrierApiService
 {
     public function __construct(
         private HttpClientInterface $httpClient,
+        #[Autowire(env: 'MYCARRIER_API_KEY')]
         private string $apiKey,
+        #[Autowire(env: 'MYCARRIER_API_URL')]
         private string $apiUrl,
     ) {}
 
@@ -467,16 +490,18 @@ final readonly class CarrierApiService
 }
 ```
 
-Use in module:
+The main module class takes no constructor arguments, so it reads the service from the container:
 ```php
+use MyCarrier\Service\CarrierApiService;
+
 public function getPostage(Country $country): OrderPostage|float
 {
     $cart = $this->getRequest()->getSession()->getSessionCart($this->getDispatcher());
 
-    $rates = $this->carrierApi->getShippingRates([
+    $rates = $this->getContainer()->get(CarrierApiService::class)->getShippingRates([
         'origin' => $this->getStoreAddress(),
         'destination' => [
-            'country' => $country->getIsocode(),
+            'country' => $country->getIsoalpha2(),
             'zipcode' => $this->getCustomerZipcode(),
         ],
         'weight' => $cart->getWeight(),
@@ -499,17 +524,29 @@ listener implements `EventSubscriberInterface`, so it is auto-tagged through
 `configureServices()` autoconfiguration. No XML service declaration is needed.
 
 ```php
-// MyCarrier/EventListener/OrderEventListener.php
+// MyCarrier/EventListeners/OrderEventListener.php
+<?php
+
+declare(strict_types=1);
+
+namespace MyCarrier\EventListeners;
+
+use MyCarrier\MyCarrier;
+use MyCarrier\Service\CarrierApiService;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Thelia\Core\Event\Order\OrderEvent;
 use Thelia\Core\Event\TheliaEvents;
+use Thelia\Model\OrderStatusQuery;
 
-class OrderEventListener implements EventSubscriberInterface
+final readonly class OrderEventListener implements EventSubscriberInterface
 {
+    public function __construct(private CarrierApiService $carrierApi) {}
+
     public static function getSubscribedEvents(): array
     {
         return [
-            TheliaEvents::ORDER_UPDATE_STATUS => ['onOrderPaid', 128],
+            // Below 128, so that the core has already saved the new status
+            TheliaEvents::ORDER_UPDATE_STATUS => ['onOrderPaid', 64],
         ];
     }
 
@@ -518,7 +555,7 @@ class OrderEventListener implements EventSubscriberInterface
         $order = $event->getOrder();
 
         // Only for this delivery module and paid status
-        if ($order->getDeliveryModuleId() !== $this->moduleId) {
+        if ($order->getDeliveryModuleId() !== MyCarrier::getModuleId()) {
             return;
         }
 
@@ -527,13 +564,16 @@ class OrderEventListener implements EventSubscriberInterface
         }
 
         // Create shipment with carrier
+        $address = $order->getOrderAddressRelatedByDeliveryOrderAddressId();
         $shipment = $this->carrierApi->createShipment([
             'order_ref' => $order->getRef(),
             'recipient' => [
-                'name' => $order->getCustomer()->getFirstname() . ' ' . $order->getCustomer()->getLastname(),
-                'address' => $order->getDeliveryAddress(),
+                'name' => $address->getFirstname() . ' ' . $address->getLastname(),
+                'address' => $address->getAddress1(),
+                'zipcode' => $address->getZipcode(),
+                'city' => $address->getCity(),
             ],
-            'weight' => $this->calculateOrderWeight($order),
+            'weight' => $order->getWeight(),
         ]);
 
         // Store tracking number
@@ -549,9 +589,16 @@ Add a configuration page:
 
 **Controller/Admin/ConfigController.php**:
 ```php
-#[Route('/admin/module/MyCarrier', name: 'mycarrier.admin.config')]
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
+
+#[Route('/admin/module/MyCarrier', name: 'mycarrier.admin.config', methods: ['GET'])]
 public function indexAction(): Response
 {
+    if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyCarrier', AccessManager::VIEW)) {
+        return $response;
+    }
+
     return $this->render('module-config', [
         'prices' => MyCarrierPriceQuery::create()
             ->orderByCountryId()

@@ -44,7 +44,7 @@ The Flexy theme serves the sitemap itself, whether the Sitemap module is active 
 | `/sitemap.xml` | Index of the files below |
 | `/sitemap-categories.xml` | Visible top-level categories |
 | `/sitemap-products.xml` | Products |
-| `/sitemap-content.xml` | Reserved for contents, lists no URL yet |
+| `/sitemap-content.xml` | Addresses added by modules, such as CMS pages. Empty without one |
 | `/sitemap-images.xml` | Product images |
 
 The files are cached. Add `?flush=1` to a sitemap URL to rebuild it after a large catalogue change.

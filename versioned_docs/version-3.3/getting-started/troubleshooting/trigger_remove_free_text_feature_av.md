@@ -3,42 +3,30 @@ title: Trigger Creation Fails
 sidebar_position: 1
 ---
 
-When installing Thelia on a shared hosting environment, the creation of the trigger `remove_free_text_feature_av` can fail.
+When installing Thelia on a shared hosting environment, the creation of the trigger
+`remove_free_text_feature_av` can fail, and `bin/install` then stops.
 
 ### Error Details
 
 The following error message may appear:
 
 ```sql
-Error: #1142 - The 'TRIGGER' command is denied to user 'sun_temp_1'@'od-8308ad.infomaniak.ch' on table 'feature_product'
+Error: #1142 - The 'TRIGGER' command is denied to user 'db_user'@'db_host' on table 'feature_product'
 ```
 ### Cause
 
-The database user does not have enough permissions. Shared hosting environments often restrict advanced features such as triggers, and the same limitation can occur with other hosting providers.
+The database user does not have the right to create triggers. Shared hosting environments often
+restrict it.
 
-### Workaround
+### Solution
 
-If trigger creation is not allowed:
+1. Ask your hosting provider to grant the `TRIGGER` right to your database user, then run the
+   installation again.
+2. If it cannot be granted, use a database where you control the permissions, on a VPS or a
+   dedicated server for instance.
 
-1. Contact your hosting provider to verify if trigger permissions can be granted for your database user.
-2. Alternatively, consider switching to a VPS or dedicated server where you have full control over database permissions
-3. A workaround is to manually run the following SQL query periodically (e.g., via a cron job) to clean up the `feature_av` table:
+### What the trigger does
 
-```sql
-DELETE FROM `feature_av`
-WHERE `id` IN (
-    SELECT `feature_av_id`
-    FROM `feature_product`
-    WHERE `is_free_text` = 1
-      AND `feature_av_id` NOT IN (
-          SELECT `feature_av_id`
-          FROM `feature_product`
-      )
-);
-```
-
-### Impact
-
-This trigger cleans up the associated `feature_av` entries when a `feature_product` is deleted. If it cannot be created, Thelia still works normally.
-
-
+When a `feature_product` row holding a free text value is deleted, the trigger deletes the
+matching `feature_av` row. A shop whose database has lost this trigger, after a restore for
+instance, keeps working: the unused values stay in `feature_av`.

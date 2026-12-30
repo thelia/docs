@@ -8,33 +8,33 @@ You may check in the front office if an administrator is logged in, and perform 
 
 ## Arguments {#auth-arguments}
 
-| Argument      | Description                                                                                                                                                        | Default         | Example                                |
-| ------------- |:-------------------------------------------------------------------------------------------------------------------------------------------------------------------| :-------------: | :--------------------------------------|
-| access        | A comma separated list of access, . If empty or missing, the authorization is checked against the roles only <br/> [Expected values](#auth-access-possible-values) |                 |                                        |
-| module        | A comma separated list of modules                                                                                                                                  |                 |                                        |
-| resource      | A comma separated list of resources                                                                                                                                |                 |                                        |
-| role *        | A comma separated list of user roles                                                                                                                               |                 | role="ADMIN" or can be role="CUSTOMER" |
+| Argument | Description                                                                                                                                                         | Default | Example                                |
+|----------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------|:-------:|:---------------------------------------|
+| access   | A comma separated list of accesses. If empty or missing, the authorization is checked against the roles only. <br/> [Expected values](#auth-access-possible-values) |         |                                        |
+| module   | A comma separated list of modules                                                                                                                                   |         |                                        |
+| resource | A comma separated list of resources                                                                                                                                 |         |                                        |
+| role *   | A comma separated list of user roles                                                                                                                                |         | role="ADMIN" or can be role="CUSTOMER" |
 
 Plus the [global arguments](./global_arguments)
 
 ## Examples
 
-I want to check if current administrator is allowed tu use the back-office search function.
+I want to check if the current administrator is allowed to create administrators.
 
 ```smarty
-{loop type="auth" name="can_create" role="ADMIN" resource="admin.administrator" access="CREATE"}
+{loop type="auth" name="can_create" role="ADMIN" resource="admin.configuration.administrator" access="CREATE"}
     <a title="{intl l='Create a new administrator'}" href="#administrator_create_dialog" data-toggle="modal">
         <span class="glyphicon glyphicon-plus"></span>
     </a>
 {/loop}
 ```
 
-The role is ADMIN, which mean that the current user should have the "ADMIN" role. The permission is "admin.administrator", which is the identifier of the administrator permission. According to the access attribute, the current user should have the CREATE permission.
+The role is ADMIN, which means that the current user should have the "ADMIN" role. The permission is "admin.configuration.administrator", which is the identifier of the administrator permission. According to the access attribute, the current user should have the CREATE permission.
 I want to check if the customer is logged in, or not.
 
 ```smarty
 {loop type="auth" name="customer_info_block" role="CUSTOMER"}
-    <p>Your are logged in. <a href="{viewurl view='index' action='logoutCustomer'}">Logout</a></p>
+    <p>You are logged in. <a href="{viewurl view='index' action='logoutCustomer'}">Logout</a></p>
 {/loop}
 
 {elseloop rel="customer_info_block"}

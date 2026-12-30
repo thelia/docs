@@ -7,8 +7,8 @@ sidebar_position: 1
 
 The Thelia 3 back-office (admin panel) is a Symfony bundle named `default-twig`. It renders Twig
 templates, fetches data through Repositories, and displays lists with Twig UiComponents (a
-server-rendered DataTable). Modules extend it through hooks and Symfony UX (Stimulus plus
-LiveComponent/TwigComponent).
+server-rendered DataTable). Modules extend it through hooks and Symfony UX (Stimulus and
+TwigComponent).
 
 The bundle lives at `templates/backOffice/default-twig/`. It declares its own routes with PHP 8
 `#[Route]` attributes, along with its own hooks, templates, forms, and assets.
@@ -25,8 +25,8 @@ every new admin screen targets it.
 |--------|------------------------------|----------------------|
 | Template engine | Twig | Twig |
 | Data access | Repositories plus Twig UiComponents (DataTable) | `DataAccessService` (API) |
-| Extensibility | Hooks (`safe_hook`, `hook_block`, `has_hook` Twig functions) plus `#[AsHook]` | Hooks plus Twig overrides |
-| Interactivity | Stimulus plus Symfony UX (LiveComponent / TwigComponent) | Stimulus plus Symfony UX |
+| Extensibility | Hooks (`safe_hook`, `hook_block`, `has_hook` Twig functions) plus `#[AsHook]` | [Theme hooks](../front-office/theme-hooks.md) plus Twig overrides |
+| Interactivity | Stimulus plus Symfony UX TwigComponent | Stimulus plus Symfony UX |
 
 ## Activating the Twig back-office
 
@@ -95,7 +95,7 @@ templates/backOffice/default-twig/
     ├── Security/              # AdminVoter
     ├── Service/               # back-office services (AdminFormAction, ...)
     ├── Twig/                  # Twig extensions (HookExtension, DataTableExtension, ...)
-    └── UiComponents/          # AsTwigComponent / AsLiveComponent
+    └── UiComponents/          # AsTwigComponent classes
 ```
 
 The bundle is registered as a standard Symfony bundle and only loads its services when it is the
@@ -126,23 +126,32 @@ renders a Twig template; it never persists data itself. Thelia is event-driven:
 // local/modules/MyModule/src/Controller/ConfigController.php
 namespace MyModule\Controller;
 
+use BackOfficeDefaultTwigBundle\Service\Admin\AdminAccessChecker;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
 use Twig\Environment;
 
 final class ConfigController
 {
-    public function __construct(private readonly Environment $twig)
-    {
+    public function __construct(
+        private readonly AdminAccessChecker $access,
+        private readonly Environment $twig,
+    ) {
     }
 
     #[Route('/admin/module/MyModule', name: 'mymodule.admin.config')]
     public function config(): Response
     {
-        return new Response($this->twig->render('@MyModule/config.html.twig'));
+        return new Response($this->twig->render('@MyModuleModule/config.html.twig'));
     }
 }
 ```
+
+:::caution Check the right in every action
+Nothing protects an address because it starts with `/admin`. Without the `check()` call, this page opens to a visitor who is not signed in. The call sends that visitor to the login page and answers 403 to an administrator who lacks the right.
+:::
 
 :::note No `@Route` annotations
 Symfony 7 removed Doctrine annotations. Always use the PHP 8 attribute
@@ -219,8 +228,8 @@ the bundle exposes Twig functions through `BackOfficeDefaultTwigBundle\Twig\Hook
 {# iterate over the fragments contributed by a block hook #}
 {% if has_hook('product.tab') %}
     <ul>
-        {% for block in hook_block('product.tab', { product_id: product.id }) %}
-            <li><a href="{{ block.href }}">{{ block.title }}</a></li>
+        {% for block in hook_block('product.tab', { product: product.id }) %}
+            <li><a href="#{{ block.id }}">{{ block.title }}</a></li>
         {% endfor %}
     </ul>
 {% endif %}
@@ -234,7 +243,6 @@ listens to with `getSubscribedHooks()`:
 namespace MyModule\Hook;
 
 use Thelia\Core\Event\Hook\HookRenderBlockEvent;
-use Thelia\Core\Event\Hook\HookRenderEvent;
 use Thelia\Core\Hook\BaseHook;
 use Thelia\Tools\URL;
 
@@ -257,15 +265,19 @@ final class AdminHook extends BaseHook
         $event->add([
             'id' => 'mymodule-menu',
             'title' => $this->trans('My Module'),
-            'href' => URL::getInstance()->absoluteUrl('/admin/module/MyModule'),
+            'url' => URL::getInstance()->absoluteUrl('/admin/module/MyModule'),
         ]);
     }
 
-    public function onProductTab(HookRenderEvent $event): void
+    public function onProductTab(HookRenderBlockEvent $event): void
     {
-        $productId = $event->getArgument('product_id');
+        $productId = $event->getArgument('product');
 
-        $event->add($this->render('product-tab.html', ['product_id' => $productId]));
+        $event->add([
+            'id' => 'mymodule-tab',
+            'title' => $this->trans('My Module'),
+            'content' => $this->render('product-tab.html', ['product_id' => $productId]),
+        ]);
     }
 }
 ```
@@ -277,17 +289,17 @@ You can annotate a listener method instead of returning a `getSubscribedHooks()`
 
 ```php
 use BackOfficeDefaultTwigBundle\Hook\Attribute\AsHook;
-use Thelia\Core\Event\Hook\HookRenderEvent;
+use Thelia\Core\Event\Hook\HookRenderBlockEvent;
 
 #[AsHook(event: 'product.tab', type: 'back')]
-public function onProductTab(HookRenderEvent $event): void
+public function onProductTab(HookRenderBlockEvent $event): void
 {
     // ...
 }
 ```
 
 The attribute takes `event` (the hook code), an optional `type` (defaults to `back`), and an
-optional `priority`.
+optional `priority`, which the core does not read. The class still has to extend `BaseHook`.
 :::
 
 See the [Hooks Reference](./hooks.md) for the full list of back-office hooks and the conventional
@@ -295,12 +307,12 @@ extension points every screen emits.
 
 ## Interactivity: Stimulus and Symfony UX
 
-The back-office uses [Symfony UX](https://symfony.com/bundles/ux-stimulus/current/index.html):
+The back-office uses [Symfony UX](https://symfony.com/bundles/StimulusBundle/current/index.html):
 
 - Stimulus controllers live in `assets/controllers/` and wire behavior to markup with
   `data-controller` / `data-action` attributes.
-- TwigComponent and LiveComponent classes live in `src/UiComponents/` (annotated with
-  `#[AsTwigComponent]` / `#[AsLiveComponent]`). The list screens render through a server-side
+- TwigComponent classes live in `src/UiComponents/`, annotated with `#[AsTwigComponent]`. The
+  back-office has no LiveComponent. The list screens render through a server-side
   `DataTable` component.
 
 There is no separate jQuery layer to learn. The same UX stack powers both the front-office Flexy
@@ -329,12 +341,12 @@ theme and the back-office bundle.
 ## Reference documentation
 
 - [Hooks Reference](./hooks.md): all back-office hooks and conventional extension points
-- [Forms](/docs/reference/forms): Thelia form handling
-- [Internationalization](/docs/reference/internationalization): translating admin strings
-- [Module Development](/docs/modules): creating modules
+- [Forms](../reference/forms.md): Thelia form handling
+- [Internationalization](../reference/internationalization.md): translating admin strings
+- [Module Development](../modules/index.md): creating modules
 
 ## Next steps
 
 - [Hooks](./hooks.md): extend the admin interface through hooks
-- [Module controllers](/docs/modules/controllers): add admin pages from a module
-- [Front-office LiveComponents](/docs/front-office/live-components): the Symfony UX patterns reused by the back-office
+- [Module controllers](../modules/controllers.md): add admin pages from a module
+- [Front-office LiveComponents](../front-office/live-components.md): the Symfony UX patterns reused by the back-office
