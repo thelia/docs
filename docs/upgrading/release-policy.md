@@ -33,6 +33,11 @@ Any feature that touches a customer path or the database schema arrives disabled
 A shop that updates keeps the behaviour it had, and turns the feature on when it wants it,
 from a setting or an environment variable.
 
+There are two exceptions, and the upgrade page of the version names each of them. A default that
+protects accounts or personal data applies to every shop, as the password rules of 3.5 do. A
+screen or a log that changes nothing for the customer can also start on, provided a setting or a
+right turns it off.
+
 This is what keeps `main` publishable at all times, and it is what makes an update to a
 minor release a low-risk operation: the new code is in place, the shop still behaves as
 before until somebody decides otherwise.
