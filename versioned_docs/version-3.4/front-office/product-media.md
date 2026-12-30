@@ -69,6 +69,16 @@ Deleting an image or a document removes its row, the stored file of every langua
 
 A copy published in `copy` delivery mode is removed only when it holds the content of the deleted file. A category image and a product image can both be stored as `logo-8.png`, and deleting one keeps the copy of the other.
 
+## Hidden images and documents
+
+An image or a document that is hidden in the back office is not public. The front API does not return it, whatever `visible` filter the request carries, and the admin API still does. A page of the theme that reads it with `resources()` receives it as before, because the store is reading its own data.
+
+The file of a hidden document is never copied to `public/cache/documents/`. The back office opens it at `/admin/document/<type>/<id>/file`, which needs a session and the right to view the item. The file of a downloadable product is a hidden document, and the customer who bought it still downloads it from their account.
+
+Hide a document by saving it, in the back office, over the API or with its Propel model, because this is what removes its public copy. An SQL query or a bulk `->update()` leaves the copy in place.
+
+Thelia works this way from 3.4.9 on.
+
 ## Image formats
 
 Added in Thelia 3.2, with TheliaLibrary 2.0.10.
