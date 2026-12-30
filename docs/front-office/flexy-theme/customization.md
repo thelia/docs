@@ -34,7 +34,7 @@ A child theme is a directory of `templates/frontOffice/` whose `template.xml` na
 
 ### Step 2: Activate it
 
-Check `config/packages/twig_component.yaml` first. The file written when the project was created sets `anonymous_template_directory` to the `components/` directory of the active theme alone. Set it to `'@Flexy'`, otherwise a child theme loses the anonymous components of Flexy, form fields included:
+Check `config/packages/twig_component.yaml` first. In many projects, the file written at creation sets `anonymous_template_directory` to the `components/` directory of the active theme alone. A child theme then loses the anonymous components of Flexy, form fields included, and its pages answer with a 500 error. If the key is there, set it to `'@Flexy'`. If it is not, Flexy sets it and there is nothing to change:
 
 ```yaml
 # config/packages/twig_component.yaml
