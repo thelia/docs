@@ -80,7 +80,7 @@ one-to-one to the public properties:
 The `columns` prop is a list of `Column` value objects. You rarely build them by
 hand: the bundle registers Twig helper functions (`column()`, `column_text()`,
 `column_html()`, `column_toggle()`, `column_badge()`, `column_actions()`,
-`column_radio()`, `row_action()` in `src/Twig/DataTableExtension.php`) that return
+`column_radio()`, `column_select()`, `column_position()`, `row_action()` in `src/Twig/DataTableExtension.php`) that return
 the right `Column`/`RowAction`. Each `Column` carries a `ColumnKind` (an enum)
 telling the template how to render its cell:
 
@@ -97,6 +97,8 @@ final readonly class Column
         public string $cellAlign = 'start',
         public array $options = [],
         public ?string $sortKey = null,
+        public ?string $hideBelow = null,
+        public string $visibleFrom = 'always',
     ) {
     }
 }
@@ -112,12 +114,14 @@ enum ColumnKind: string
     case BADGE = 'badge';
     case ACTIONS = 'actions';
     case RADIO = 'radio';
+    case SELECT = 'select';
+    case POSITION = 'position';
 }
 ```
 
 Each kind has its own cell template under `components/DataTable/cells/`
 (`text.html.twig`, `html.html.twig`, `toggle.html.twig`, `badge.html.twig`,
-`actions.html.twig`, `radio.html.twig`). The `ACTIONS` kind renders a list of
+`actions.html.twig`, `radio.html.twig`, `select.html.twig`, `position.html.twig`). The `ACTIONS` kind renders a list of
 `RowAction` value objects (edit / delete / view / custom), each optionally gated
 by a Symfony voter attribute.
 
@@ -145,6 +149,7 @@ tagged `#[AsTwigComponent(name: 'Bo…', template: '@BackOfficeDefaultTwig/…')
 | `BoDashboard` | `UiComponents\Dashboard\Dashboard` | Home dashboard: KPI cards + charts, period-aware |
 | `BoLanguageSwitcher` | `UiComponents\LanguageSwitcher\LanguageSwitcher` | "Edit in &lt;language&gt;" switcher on i18n edit screens |
 | `BoSaveModeToolbar` | `UiComponents\SaveModeToolbar\SaveModeToolbar` | "Save" / "Save and close" / "Close" toolbar on edit screens |
+| `BoOneStopShopNotice` | `UiComponents\OneStopShopNotice\OneStopShopNotice` | One-stop shop (OSS) threshold notice |
 
 A few notes on the more involved ones:
 
@@ -155,12 +160,114 @@ A few notes on the more involved ones:
   includes a CSRF token by default (`token: true`). It exposes `hook` /
   `hookContext` props so modules can inject content via the back-office hook
   system.
-- **`BoDashboard`** is the only component with constructor dependencies: it
-  injects `DashboardStatsProvider` and the `RequestStack`, reads the `period`
+- **`BoDashboard`** and `BoOneStopShopNotice` take constructor dependencies.
+  The dashboard injects `DashboardStatsProvider` and the `RequestStack`, reads the `period`
   query parameter, and computes the stats for the current locale. The autowiring
   is automatic (see below), and you still render it as `{{ component('BoDashboard') }}`.
   The figures, alerts and lists it shows are described in
   [Dashboard](./screens.md#dashboard).
+
+### Properties and default values
+
+A property marked "required" has no default value, so the template that renders the component must pass it. Labels and titles of the dialogs go through `|trans`, except the title of `BoFetchDialog`, which is printed as given.
+
+`BoDataTable`
+
+| Property | Default |
+|---|---|
+| `id`, `caption`, `emptyMessage`, `hook` | `''` |
+| `columns`, `rows`, `footerRows`, `tbodyAttributes`, `sortKeepParams`, `rowHookArgs`, `headerHookContext`, `rowHookContext` | `[]` |
+| `sortField`, `sortBaseUrl`, `extraColumnsHook`, `extraColumnsHeaderHook`, `rowIdentifierKey` | `null` |
+| `sortDirection` | `'asc'` |
+| `sortParam` | `'order'` |
+| `sortDirectionParam` | `'direction'` |
+
+`hook` is the prefix of the `.table-header` and `.table-row` hooks, and the table `id` is used when it is empty. `footerRows` adds total rows, one value per column key.
+
+`BoPagination`
+
+| Property | Default |
+|---|---|
+| `route`, `currentPage`, `lastPage` | required |
+| `routeParams` | `[]` |
+| `pageParam` | `'page'` |
+| `window` | `2` |
+| `align` | `'center'` |
+| `ariaLabel`, `testid`, `fragment` | `null` |
+
+`BoCreateDialog`
+
+| Property | Default |
+|---|---|
+| `id`, `title`, `form`, `formAction` | required |
+| `method` | `'post'` |
+| `submitLabel` | `'Save'` |
+| `submitIcon` | `'bi-check2'` |
+| `submitVariant` | `'primary'` |
+| `cancelLabel` | `'Cancel'` |
+| `size` | `'modal-lg'` |
+| `fieldsTemplate`, `testid`, `hook` | `null` |
+| `hookContext` | `[]` |
+
+`BoConfirmDialog`
+
+| Property | Default |
+|---|---|
+| `id`, `title`, `formAction` | required |
+| `method` | `'post'` |
+| `variant` | `'danger'` |
+| `token` | `true` |
+| `cancelLabel` | `'Cancel'` |
+| `confirmLabel` | `null`, shown as "Delete" for the `danger` variant and "Confirm" otherwise |
+| `confirmIcon` | `null`, shown as `bi-trash` for the `danger` variant and `bi-check2` otherwise |
+| `message`, `size`, `testid`, `hook`, `prefillTrigger`, `prefillInput` | `null` |
+| `hookContext` | `[]` |
+
+Without a `hook`, a `testid` ending in `-delete` gives the hook `<entity>.delete-form`. A `testid` ending in `-create` does the same for `<entity>.create-form` on `BoCreateDialog`.
+
+`BoWarningDialog`
+
+| Property | Default |
+|---|---|
+| `id`, `title` | required |
+| `okLabel` | `'OK'` |
+| `variant` | `'warning'`, or `danger`, `info`, `primary`, `success` |
+| `message`, `okButtonId`, `icon`, `testid` | `null` |
+
+`BoFetchDialog`
+
+| Property | Default |
+|---|---|
+| `id`, `title` | required |
+| `triggerAttribute` | `'data-fetch-url'` |
+| `size` | `'lg'` |
+| `testid` | `null` |
+
+`BoLanguageSwitcher`
+
+| Property | Default |
+|---|---|
+| `currentLanguageId` | required |
+| `editParam` | `'edit_language_id'` |
+| `label` | `'Edit in'` |
+| `resetParams` | `[]`, query parameters dropped when the language changes |
+
+`BoSaveModeToolbar`
+
+| Property | Default |
+|---|---|
+| `closeUrl`, `closeIcon`, `testid` | `null` |
+| `closeLabel`, `saveLabel`, `saveCloseLabel` | `'Close'`, `'Save'`, `'Save and close'` |
+| `closeVariant`, `saveVariant`, `saveCloseVariant` | `'outline-secondary'`, `'outline-primary'`, `'primary'` |
+| `saveIcon`, `saveCloseIcon` | `'bi-check2'`, `'bi-check2-all'` |
+| `closeAttributes` | `[]` |
+| `closeFirst`, `showSave`, `showSaveClose` | `true` |
+| `iconAfterLabel`, `atTop` | `false` |
+| `saveModeField` | `'save_mode'` |
+| `align` | `'end'` |
+| `wrapperClass` | `'mt-3'` |
+
+`BoDashboard` has one property, `period`, which defaults to `'30days'`. `BoOneStopShopNotice` has no property: it shows the one-stop shop threshold notice to an administrator who may see the taxes, unless that administrator is a sales representative.
 
 :::note Component classes are auto-discovered
 The bundle loads `BackOfficeDefaultTwigBundle\` from `src/` with `autowire()`
@@ -184,7 +291,7 @@ server round-trips), see the front-office reference linked at the end.
 ## Stimulus controllers
 
 Client-side behavior lives in `assets/controllers/`. Each file is one Stimulus
-controller; the filename maps to the controller identifier used in
+controller, and the filename maps to the controller identifier used in
 `data-controller`:
 
 ```
@@ -194,7 +301,7 @@ templates/backOffice/default-twig/assets/controllers/
 ├── bo-date-range_controller.js      →  data-controller="bo-date-range"
 ├── bo-chart_controller.js           →  data-controller="bo-chart"
 ├── bootstrap-bridge_controller.js   →  data-controller="bootstrap-bridge"
-└── … (50 controllers)
+└── … one file per controller
 ```
 
 Back-office controllers are prefixed `bo-` and named in kebab-case. A controller
@@ -276,6 +383,6 @@ template, clear the cache: `ddev exec php Thelia cache:clear -e dev`.
 ## Learn more
 
 - [Back-Office Development](./index.md): overview of the admin layer
-- [Hooks Reference](./hooks): how modules inject content into back-office screens
-- [Front-office LiveComponents](/docs/front-office/live-components): the reactive component pattern (used in Flexy, not in the back-office)
-- [Front-office Stimulus controllers](/docs/front-office/stimulus): the front-office counterpart of these controllers
+- [Hooks Reference](./hooks.md): how modules inject content into back-office screens
+- [Front-office LiveComponents](../front-office/live-components.md): the reactive component pattern (used in Flexy, not in the back-office)
+- [Front-office Stimulus controllers](../front-office/stimulus.md): the front-office counterpart of these controllers
