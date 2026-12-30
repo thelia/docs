@@ -20,13 +20,13 @@ The setting is the configuration variable `newsletter_enabled`:
 
 The install seeds `1`. The `3.4.0` update script adds the variable with the same value, and keeps a value that is already set, so running it again changes nothing.
 
-An administrator who may update the newsletter turns it on or off with the button at the top of **Tools > Newsletter**. The page shows the current state, and the change is written to the administration log. Anyone else sees the state without the button. You can also set the variable `newsletter_enabled` directly. In code, read it with `ConfigQuery::isNewsletterEnabled()`; any value other than `0` counts as on.
+An administrator who may update the newsletter turns it on or off with the button at the top of **Customers > Newsletter sign-ups**. The page shows the current state, and the change is written to the administration log. Anyone else sees the state without the button. You can also set the variable `newsletter_enabled` directly. In code, read it with `ConfigQuery::isNewsletterEnabled()`. Any value other than `0` counts as on.
 
 ## What stops
 
 With the newsletter off:
 
-- The `NEWSLETTER_SUBSCRIBE` event records nothing, and its propagation is stopped. The listeners that run after the core one do not act on an address the shop did not keep: the confirmation e-mail and the synchronisations of a module are skipped.
+- The `NEWSLETTER_SUBSCRIBE` event records nothing, and its propagation is stopped. The listeners that run after the core one do not act on an address the shop did not keep, so the confirmation e-mail and the synchronisations of a module are skipped.
 - `NEWSLETTER_UPDATE` saves the subscriber but no longer sets `unsubscribed` back to `0`. An address that left stays out.
 - `CustomerCreateForm` and `CustomerProfileUpdateForm` have no `newsletter` field, so the account forms show no checkbox. A theme or a module that reads `$form->get('newsletter')` must test `$form->has('newsletter')` first.
 - The Flexy theme hides the newsletter block of the footer, and the sentences that list the benefits of an account no longer promise the newsletter. The `newsletter_enabled()` Twig function of the theme tells a template whether to show a sign-up.
@@ -36,8 +36,8 @@ With the newsletter off:
 Whatever the value:
 
 - Unsubscribing.
-- The back-office actions of **Tools > Newsletter**: the list, the CSV export and **Unsubscribe**.
-- The `/api/admin/news_letters` operations. See [API endpoints](../api/endpoints#newsletter-subscribers).
+- The back-office actions of **Customers > Newsletter sign-ups**: the list, the CSV export and **Unsubscribe**.
+- The `/api/admin/news_letters` operations. See [API endpoints](../api/endpoints#newsletter-subscribers). Since 3.5 they ask for the right `admin.newsletter`, as the screen does, instead of `admin.customer`. The update grants it to no profile.
 
 ## For module authors
 

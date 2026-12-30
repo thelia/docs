@@ -23,13 +23,20 @@ what other carts hold.
 
 ## Preorder
 
-Each combination has an **At zero stock** setting, in the product's **Combinations** tab:
+Each combination has an **At zero stock** setting, in the product's **Prices & stock** tab:
 
 | Value | Back-office label | Effect |
 | --- | --- | --- |
 | `0` | Refuse the sale | The sale is refused at zero. This is the default and the behaviour of earlier versions. |
 | `1` | Keep selling | The sale goes on without limit. The stock can go below zero. |
 | `2` | Sell up to a limit (preorder) | The sale goes on until the stock is **Preorder limit** units below zero. With a limit of 10 and a stock of 0, the 11th unit is refused. |
+| `3` | Sell and order from the supplier | Added in Thelia 3.5. The sale goes on without limit, and what the stock does not cover is ordered from the supplier of the combination once the order is paid. See [Suppliers and purchasing](./suppliers-and-purchasing.md). |
+
+The fourth value is only accepted on a combination linked to an active supplier that the shop still
+orders from. The front API serves it as it is in `outOfStockPolicy`, so a theme or a module that
+tells a combination sold without limit by comparing with `1` also has to accept `3`. A client that
+does not know the value reads it as `0` and refuses the sale at zero stock. In PHP,
+`OutOfStockPolicy::sellsWithoutLimit()` covers both.
 
 **Restock date** is the date the merchant expects new stock. It is shown to customers and kept on
 the orders.
@@ -41,7 +48,7 @@ flags an order that holds one.
 
 ### Preorder follow-up
 
-**Catalog > Preorder follow-up** (`/admin/preorders`, view right on products) lists the combinations
+**Orders > Preorders** (`/admin/preorders`, view right on products) lists the combinations
 whose stock is below zero and that are sold below zero. For each one it shows:
 
 - **To order**: the stock the combination lacks. With a stock of 3 and open orders of 2, 4 and 2,
@@ -49,8 +56,8 @@ whose stock is below zero and that are sold below zero. For each one it shows:
 - **Open orders** that are concerned;
 - the **Restock date**.
 
-The list is sorted by restock date, then by shortage, 25 rows per page. The own stock of sale units
-is not counted.
+The list is sorted by restock date, then by shortage, 25 rows per page. The own stock of
+[sale units](./sale-units.md) is not counted.
 
 ## Stock reservation
 
@@ -73,9 +80,12 @@ other is refused with an explicit message (409 on the front API).
 A line stays held for at most four reservation durations from its first hold. Past that, holding
 it again does not push its date back.
 
-In the **Combinations** tab, the sellable quantity is shown under the physical stock ("Sellable:
-unlimited" when the combination sells without limit). Hover it to see the quantity held by carts,
-the number of carts and the nearest expiry. A bundle shows nothing there.
+In the **Prices & stock** tab, an icon next to the stock of a combination tells its sellable quantity.
+Hover it to see the quantity held by carts, the number of carts and the nearest expiry. A bundle
+shows nothing there.
+
+A buyer who comes back to their cart after an order they did not pay can still pay it, and can change
+it within the units that order took from the stock.
 
 ### Limits on holds
 
@@ -104,11 +114,12 @@ A theme that has its own checkout calls `CheckoutFacade::holdStock()` when the c
 
 The shop-wide **Low stock threshold** is a setting in **Configuration > Store info**
 (`low_stock_threshold`, 5 by default). A combination can override it with its own **Low stock
-threshold** in the **Combinations** tab. Empty means the shop's threshold applies.
+threshold** in the **Prices & stock** tab. Empty means the shop's threshold applies.
 
 When a stock change crosses the threshold, the shop e-mails the `low_stock_alert` message to its
-notification addresses. The **Dashboard** lists the combinations under their threshold. The threshold does
-not apply to a bundle, whose stock is the one of its components: a bundle can either be ordered or not.
+notification addresses. The **Dashboard** lists the products under their threshold. The
+`dashboard_low_stock_limit` setting gives the number of rows, from 0 to 100, 5 by default. At 0, no product is listed. The threshold does
+not apply to a bundle. Its stock is the one of its components, and it can either be ordered or not.
 
 The message is rendered from the active e-mail template. A shop that uses an e-mail template of its
 own must add `low_stock_alert.html.twig` and `low_stock_alert.txt.twig` to it. Until then the alert
@@ -116,6 +127,11 @@ is logged and not sent. The order is never affected.
 
 If the StockAlert module also mails the shop owner under its own threshold, the shop gets both
 mails. Keep one of the two.
+
+The own stock of a sale unit has its own threshold, since Thelia 3.5. Left empty, the threshold of
+the combination applies, then the one of the shop. A change of that stock raises
+`TheliaEvents::SALE_UNIT_STOCK_CHANGED`, and crossing the threshold raises the low stock event with
+`getSaleUnitId()` set.
 
 ## Developer reference
 
@@ -127,7 +143,7 @@ On the front API, a combination exposes:
 | --- | --- |
 | `availableQuantity` | The sellable quantity. Left out when it is unlimited. |
 | `isPreorder` | Whether the next unit sold is a preorder. |
-| `outOfStockPolicy` | `0`, `1` or `2`. |
+| `outOfStockPolicy` | `0`, `1`, `2` or `3`. |
 | `restockDate` | The restock date. |
 
 `preorderLimit` is also on the product read. These fields are in the listings too.
@@ -148,7 +164,7 @@ On the admin API, `/api/admin/product_sale_elements` reads and writes `outOfStoc
 | --- | --- |
 | `Thelia\Domain\Catalog\Stock\SellableStock` | The sellable quantity of a combination. |
 | `Thelia\Domain\Catalog\Stock\PreorderRule` | The one rule that tells a preorder apart. |
-| `Thelia\Domain\Catalog\Stock\OutOfStockPolicy` | The three policies. |
+| `Thelia\Domain\Catalog\Stock\OutOfStockPolicy` | The four policies, with `sellsWithoutLimit()` and `WITHOUT_LIMIT_SQL`. |
 | `Thelia\Domain\Catalog\Stock\StockSettings` | The shop-wide settings. |
 
 ### Events
@@ -156,7 +172,7 @@ On the admin API, `/api/admin/product_sale_elements` reads and writes `outOfStoc
 | Constant | Event class | When |
 | --- | --- | --- |
 | `TheliaEvents::PRODUCT_SALE_ELEMENTS_STOCK_CHANGED` (`thelia.pse.stock_changed`) | `StockLevelChangedEvent` | After a stock change is committed. |
-| `TheliaEvents::PRODUCT_SALE_ELEMENTS_LOW_STOCK_REACHED` (`thelia.pse.low_stock_reached`) | `LowStockReachedEvent` | The stock crossed the threshold. The shop mails the alert on this event. A module can plug a restocking. |
+| `TheliaEvents::PRODUCT_SALE_ELEMENTS_LOW_STOCK_REACHED` (`thelia.pse.low_stock_reached`) | `LowStockReachedEvent` | The stock crossed the threshold. The shop mails the alert on this event. A module can plug a restocking, and skips the events that carry a sale unit if it acts on the national stock. |
 | `TheliaEvents::STOCK_RESERVED` (`thelia.pse.stock_reserved`) | `StockReservedEvent` | Lines of a cart are reserved. |
 | `TheliaEvents::STOCK_RELEASED` (`thelia.pse.stock_released`) | `StockReleasedEvent` | Lines of a cart are released. |
 

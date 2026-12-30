@@ -30,12 +30,12 @@ In the third mode, a product is kept out of the guest tunnel by the
 It is what a subscription, a downloadable licence or anything whose after-sales needs an
 account should carry.
 
-In the back office, the `guest_checkout_mode` field is on the Store info screen, under
-Configuration > System.
+In the back office, this is the **Guest checkout** field of the **Store info** screen, in the
+**Your store** group of the configuration.
 
 ### Finding the order again
 
-A guest has no account to sign into, so the order confirmation carries a tracking link under
+A guest has no account to sign in to, so the order confirmation carries a tracking link under
 `/order/track/<token>`. The token is a signed three-part string, `orderId.expiresAt.signature`,
 whose HMAC-SHA256 signature covers the order id, the expiry, the customer email and whether the
 row is still a guest. It is built by
@@ -55,6 +55,8 @@ operation is:
 POST /api/front/guest-customers/{id}/convert
 ```
 
+Since 3.5 the new password follows the shop rule, which asks for `password.length` characters, 12 by default, with a lowercase letter, an uppercase letter, a digit and a special character.
+
 It answers `202 Accepted`. The conversion sets the password but leaves `is_guest` at 1 until an
 activation code is answered, through the same mechanism a normal registration uses
 (`CustomerCodeManager::activateCustomerByCode()`).
@@ -64,7 +66,7 @@ For developers, creating a guest dispatches `TheliaEvents::CUSTOMER_GUEST_CREATE
 
 ## Configurable checkout steps
 
-The checkout used to be written into the theme: three pages plus a confirmation, each page
+The checkout used to be written into the theme as three pages plus a confirmation, each page
 checking the cart by hand and redirecting on its own. It is now described by configuration, in
 the `checkout_step` table, which carries the order, the activation and the wording of each step.
 
@@ -72,11 +74,16 @@ Four steps are seeded, with the codes `cart`, `delivery`, `payment` and `confirm
 merchant can turn off a step the shop does not use, and a download-only shop drops the delivery
 step, which is why `delivery` is the only one of the four that is not mandatory.
 
+Since 3.5 the core also declares two steps that have no screen. `company.spending_limit` checks the
+limits of a [company](./company-accounts.md) buyer and `credit.on_account` the
+[credit account](./trade-terms-and-credit.md) of a buyer who pays on account. A cart that neither
+concerns leaves them out.
+
 Turning a step off removes its screen while its check still runs. When the order is placed, the
 check of every registered step provider runs, in declared-position order, whatever the `active`
 flag says. A shop cannot sell its way around a guard by hiding a screen.
 
-The tunnel keeps a shape: the cart opens it, the payment comes next to last, the confirmation
+The tunnel keeps a shape. The cart opens it, the payment comes next to last and the confirmation
 closes it. The back office refuses any other arrangement, and a configuration broken behind its
 back falls back to the steps the code declares, with a warning in the log, rather than refusing
 to render.
@@ -102,10 +109,10 @@ The back-office screen is at `/admin/configuration/checkout-step`, behind the
 | Value | Form |
 | --- | --- |
 | `steps` | The default. One page per step, with a progress trail. |
-| `one_page` | Every step stacked on a single screen, in an accordion, with no progress trail: the sections themselves say what is settled and what is left. |
+| `one_page` | Every step stacked on a single screen, in an accordion, with no progress trail. The sections themselves say what is settled and what is left. |
 
 A value the shop cannot read falls back to `steps`. In the single-page form, a locked section is
-an unrendered section, and unlocking is display only: the refusal at placement stays on the
+an unrendered section, and unlocking is display only. The refusal at placement stays on the
 server.
 
 ### Shipping a step from a module
@@ -131,7 +138,10 @@ interface CheckoutStepProviderInterface
 Ship one such service and the row appears on the back-office screen at the next visit. A row
 whose provider is gone, because the module was uninstalled, is kept but left out of the tunnel.
 
-`componentName()` is a hint and nothing more: the four core providers answer `null`, since
+A provider that also implements `CheckoutStepTitleProviderInterface` gives the step its title,
+in place of its code, on the back-office screen.
+
+`componentName()` is only a hint. The core providers answer `null`, since
 naming a component is the theme's business. It earns its place when a module ships a step no
 theme has heard of.
 
@@ -150,7 +160,7 @@ deleted.
 
 The `terms_and_conditions` consent is created on install and on update, taking over the content
 the `terms_conditions_content_id` setting points at, so a shop that already had terms keeps
-them. A fresh install creates it mandatory; a shop updating from 3.0 gets it optional, so that
+them. A fresh install creates it mandatory, while a shop updating from 3.0 gets it optional, so that
 a theme which does not render the consent box yet cannot block the checkout. Switch it to
 mandatory from the consent screen once the theme shows it.
 
@@ -158,7 +168,7 @@ A mandatory active consent left unanswered stops the order: `ConsentGuard` throw
 `MissingConsentException` naming the consent by the wording the buyer was shown, rather than by
 its code.
 
-In the back office, the consents are managed under Configuration > Order path > Checkout
+In the back office, the consents are managed under Configuration > Checkout > Checkout
 consents, at `/admin/configuration/consent`.
 
 ### What the order keeps
@@ -166,7 +176,7 @@ consents, at `/admin/configuration/consent`.
 One `order_consent` row is written per active consent, inside the order transaction. It freezes
 the wording as it was displayed, the answer, the date and the buyer's IP address, so rewording a
 consent later never rewrites what was accepted. The row stores the consent *code*, not a foreign
-key: the consent may be deleted, the proof stays.
+key, so the proof stays when the consent is deleted.
 
 Orders created from the back office or from the console record nothing, since nobody was asked.
 
@@ -176,7 +186,7 @@ date. See [Personal data](../security/personal-data.md).
 
 ## Business addresses
 
-An address that names a company shows two more fields: the SIRET (the registration number) and the VAT number. They appear as soon as a company name is typed, on the address forms of the account, on the customer information form and on the guest checkout.
+An address that names a company shows two more fields, the SIRET, which is the registration number, and the VAT number. They appear as soon as a company name is typed, on the address forms of the account, on the customer information form and on the guest checkout.
 
 The core checks what is typed, whatever the door it comes through (front forms, API, back office):
 
@@ -184,20 +194,20 @@ The core checks what is typed, whatever the door it comes through (front forms, 
 | --- | --- |
 | SIRET, address in France | 14 digits and a valid checksum. |
 | Registration number, any other country | Up to 20 letters and digits. |
-| VAT number, address in the European Union | A two letter country prefix that matches the country of the address, then 2 to 13 letters or digits. |
+| VAT number, address in the European Union | A two-letter country prefix that matches the country of the address, then 2 to 13 letters or digits. |
 | French VAT number | `FR`, a two character key, then the 9 digits of the SIREN. The key must be valid and the SIREN must match the first 9 digits of the SIRET when a valid SIRET is given. A number with a letter key is accepted as it is. |
 | VAT number, address outside the Union | Free text, up to 20 characters. |
 
-A French VAT number that stops before the 9 digits of the SIREN (`FR12`, for instance) is refused. An address that already stores such a number shows the message on its next save, and the checkout refuses it when it is the invoice address (the `invoice-address-incomplete` refusal of [the checkout API](../api/checkout.md#violation-codes)).
+A French VAT number that stops before the 9 digits of the SIREN, such as `FR12`, is refused. An address that already stores such a number shows the message on its next save, and the checkout refuses it when it is the invoice address (the `invoice-address-incomplete` refusal of [the checkout API](../api/checkout.md#violation-codes)).
 
-Neither field is mandatory in the core: an association, a VAT-exempt business or a company outside the Union has a name and no number to give. The Flexy theme makes both mandatory by default, and the `address_legal_identifiers_required` setting changes that. Added in Flexy 1.3.
+Neither field is mandatory in the core, since an association, a VAT-exempt business or a company outside the Union has a name and no number to give. The Flexy theme makes both mandatory by default, and the `address_legal_identifiers_required` setting changes that. Added in Flexy 1.3.
 
 | `address_legal_identifiers_required` | Effect on the Flexy forms |
 | --- | --- |
 | Missing, empty or any value but `0` | The SIRET and the VAT number are mandatory once a company name is typed. |
 | `0` | They stay on the form without being mandatory. A value that is typed is still checked by the rules above. |
 
-On the guest checkout the server never requires the two fields; the setting only decides whether the form marks them as required.
+On the guest checkout the server never requires the two fields, and the setting only decides whether the form marks them as required.
 
 ## Orders with nothing to pay
 
@@ -228,7 +238,7 @@ button at the payment step. It is off until the merchant sets `express_payment_z
 
 Added in Flexy 1.3.
 
-The page shown after an order is placed receives the order as `placed_order`. It is read from the session of the buyer who placed it, never from the URL: a signed-in customer only gets an order of their own, and a visitor with no order in session gets none, so a template has to handle `placed_order` being empty.
+The page shown after an order is placed receives the order as `placed_order`. It is read from the session of the buyer who placed it, never from the URL. A signed-in customer only gets an order of their own, and a visitor with no order in session gets none, so a template has to handle `placed_order` being empty.
 
 ```twig
 {% if placed_order|default(null) %}
@@ -236,9 +246,11 @@ The page shown after an order is placed receives the order as `placed_order`. It
 {% endif %}
 ```
 
-The title says "Your payment has been confirmed" when the order is paid, and "Your order has been placed" otherwise (a cheque or a bank transfer waiting for its money). The page declares the theme hook `order-placed.additional-payment-info` with the order, so that the payment module can tell the buyer what is left to do: see [Theme hooks](../front-office/theme-hooks.md#points-declared-by-the-flexy-theme) and [Payment modules](../modules/payment-modules.md#pattern-4-no-gateway).
+The title says "Your payment has been confirmed" when the order is paid, and "Your order has been placed" otherwise (a cheque or a bank transfer waiting for its money). The page declares the theme hook `order-placed.additional-payment-info` with the order, so that the payment module can tell the buyer what is left to do. See [Theme hooks](../front-office/theme-hooks.md#points-declared-by-the-flexy-theme) and [Payment modules](../modules/payment-modules.md#pattern-4-no-gateway).
 
 When the payment module of an order returns no response (a payment with no gateway), the theme redirects to the confirmation page, where the cart is emptied. The failure page cancels only the order this session has just placed. Another unpaid order of the same customer is left alone.
+
+Since 3.5, an order button clicked twice places one order.
 
 ## Error messages in the tunnel
 
@@ -291,8 +303,7 @@ Two refusals that used to end on a server error now come back to the buyer:
 
 | Moment | What the buyer sees |
 | --- | --- |
-| Adding to the cart from the product page, when a module refuses the line (an `InvalidCartException` from a cart listener) or the stock ran out since the page was rendered | The message "This product could not be added to your cart." on the product page. |
+| Adding to the cart from the product page, when a module refuses the line (an `InvalidCartException` from a cart listener) or the stock ran out since the page was rendered | The message "This product could not be added to your cart." on the product page. When a module refused the line, the message of its exception follows the sentence, so write it for the buyer. |
 | Placing the order, when a line sells out between the check and the stock decrement (`StockShortageException`) | A redirect to the cart, with a message that names the product reference when it is known, and the cart showing the shortage line by line. |
 
-Both messages are the theme's own, translated in the language of the page. The message of a
-module's exception is written for a log and never reaches the buyer.
+Both sentences are the theme's own, translated in the language of the page.

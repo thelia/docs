@@ -29,7 +29,7 @@ No address, session or customer identifier is written. The key is kept in the se
 logged search starts when the visit has none yet, so the first search of a new visitor counts too.
 A search left out of the log starts no session, and neither does a search made through the API,
 where only a session the client already holds keeps the key. A search the per-client limit turns
-away is not the last search of the visit: a cart addition that follows credits nothing.
+away is not the last search of the visit, and a cart addition that follows credits nothing.
 
 A term is left out of the log when it holds an e-mail address, a phone number (international, or
 French, ten digits starting with 0), a card number or an IBAN, when it is longer than 1,000
@@ -68,7 +68,7 @@ older search.
 | `search_log_retention_days` | `90` | Days a search stays in the log |
 
 A client address logs 30 searches a minute at most. Behind a reverse proxy or a CDN, the address
-is the shopper's only once the proxy is declared in `trusted_proxies`; otherwise every shopper
+is the shopper's only once the proxy is declared in `trusted_proxies`. Otherwise every shopper
 shares the same limit. The address is never written in the table.
 
 With sampling, the screens count the searches sampled, not all the searches of the shop.
@@ -91,25 +91,25 @@ Record this retention in the GDPR register. See
 
 Nothing is written while the page is served. The rows leave at the end of the request as
 `RecordSearch` and `MarkSearchConverted` messages on the `async` transport. When
-`MESSENGER_TRANSPORT_DSN` is empty they are handled at the end of the request; otherwise a worker
+`MESSENGER_TRANSPORT_DSN` is empty they are handled at the end of the request. Otherwise a worker
 writes them. A message the transport refuses is written at once instead, and the search is served
 as usual.
 
 The search and its conversion may be handled in either order, with several workers or a message
-retried: a conversion handled first waits in a row with an empty term, which the search fills when
-it is written. Such a row is left out of every figure; when its search never comes, the purge
+retried. A conversion handled first waits in a row with an empty term, which the search fills when
+it is written. Such a row is left out of every figure. When its search never comes, the purge
 removes it with the rest.
 
 ## Back-office screens
 
-The default-twig back office shows the log under **Reports**:
+The default-twig back office shows the log under **Statistics**, in **Customer searches** and **Searches without results**:
 
 - **Searched terms** (`/admin/reports/search/terms`): each term of the period with its searches,
   average results, conversions, conversion rate and the searches of the previous period of the
   same length, sortable by trend.
 - **Searches without results** (`/admin/reports/search/without-results`): the terms whose searches
-  found nothing, from the most frequent. A term whose last search of the period found products
-  leaves the list.
+  found nothing, from the most frequent. A term leaves the list when its last search of the period
+  found products, or when a redirection answers it since.
 
 Both screens export to CSV and filter by language and by part of the term. From a term, a shortcut
 opens the synonym or redirection form of the search dictionary, prefilled. The dashboard shows the

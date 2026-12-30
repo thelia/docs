@@ -7,15 +7,17 @@ sidebar_position: 36
 
 Added in Thelia 3.5.
 
-For a shop of the European Union that sells to consumers of other member states, `vat_regime` in Configuration > Store says how it taxes them.
+For a shop of the European Union that sells to consumers of other member states, `vat_regime` at **Configuration > Your store > Store info** says how it taxes them.
 
 | Regime | Effect |
 | --- | --- |
 | `per_country_rules` (default) | the rules of the delivery country, as before |
-| `national` | the VAT of the shop's country, below the distance sales threshold |
+| `national` | the VAT of the shop's country, for a shop below the yearly threshold of distance sales |
 | `one_stop_shop` | the VAT of the consumer's country |
 
-Before you choose `one_stop_shop`, give each tax rule a rate for every member state you sell to: a state without a row is not taxed. The screen Configuration > One-stop shop follows the yearly threshold (`oss_threshold`, 10,000 by default, in the shop currency) and gives the VAT of a period by country.
+The back office refuses `national` and `one_stop_shop` for a shop whose country is not in the European Union.
+
+Before you choose `one_stop_shop`, give each tax rule a rate for every member state you sell to, because a state without a row is not taxed. The screen Configuration > One-stop shop follows the yearly threshold (`oss_threshold`, 10,000 by default in the shop currency) and gives the VAT of a period by country. Crossing the threshold does not change the regime by itself, so the merchant switches it. The same rows are the export `thelia.export.vat_by_country`, in the Orders category.
 
 ## Known limits
 
