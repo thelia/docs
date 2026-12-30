@@ -15,7 +15,7 @@ It is not part of the skeleton. You install it on top of a Thelia 3.2 project, a
 
 | Requirement | Why |
 | --- | --- |
-| Thelia 3.2 or later | The module answers the [content slots](/docs/front-office/content-slots) and the [back-office navigation](/docs/back-office/navigation) of that version. |
+| Thelia 3.2 or later | The module answers the [content slots](../front-office/content-slots.md) and the [back-office navigation](../back-office/navigation.md) of that version. |
 | PHP 8.3 or later | The module's own requirement. |
 | MySQL 5.6+ or MariaDB 10.0.5+ | The front-office search uses a native `FULLTEXT` index. Activation fails on an older server. |
 | URL rewriting on | Every page is served on a rewritten address. Activation fails while `rewriting_enable` is off. |
@@ -42,7 +42,7 @@ Deactivating the module removes the rewritten addresses it owns, so the site ans
 
 ## Next to Page, TheliaBlocks and the contents of the shop
 
-A fresh Flexy install already has two modules that edit content: Page and TheliaBlocks (see [what a fresh install contains](/docs/getting-started/what-a-fresh-install-contains)). TheliaCMS runs next to them with its own tables, screens and addresses. It does not read what they store, and they ignore it.
+A fresh Flexy install already has two modules that edit content: Page and TheliaBlocks (see [what a fresh install contains](../getting-started/what-a-fresh-install-contains.md)). TheliaCMS runs next to them with its own tables, screens and addresses. It does not read what they store, and they ignore it.
 
 The contents and folders of the shop are not CMS pages. They stay in Folders, which the CMS section of the back-office menu links to. Nothing is converted, whether contents, Page pages or TheliaBlocks groups.
 
@@ -105,7 +105,7 @@ Deleting a page moves it to **CMS > Pages > Bin**. The bin lists each page with 
 
 The bin empties itself after 30 days. The `trash_retention_days` setting changes that, and `0` keeps everything until someone deletes it by hand. Purging a page deletes its content in every language, its revisions, its search entry and its addresses.
 
-The clean-up runs with [`maintenance:purge`](/docs/reference/cli/maintenance_purge), and on demand with `thelia_cms:pages:purge-trash`, which accepts `--dry-run`.
+The clean-up runs with [`maintenance:purge`](../reference/cli/maintenance_purge.md), and on demand with `thelia_cms:pages:purge-trash`, which accepts `--dry-run`.
 
 ## Menus
 
@@ -180,8 +180,8 @@ Every route under `/admin/cms` is guarded by the resource of its section.
 
 The module uses two extension points of the core, so a theme needs no change to show it:
 
-- [Content slots](/docs/front-office/content-slots). The module registers a resolver at priority `100`. The `main` menu answers the `header_links` slot and the `footer` menu answers `footer_links`. A menu takes its slot over as soon as it holds one entry. While it is empty, the slot keeps the folders and contents of the shop, so activating the module changes nothing on the front until someone builds a menu. The consent slots, such as the terms of sale linked from the checkout, stay with the contents of the shop. A theme that calls `content_slot('header_links')`, Flexy included, shows the CMS menu without any change.
-- [Back-office navigation](/docs/back-office/navigation). The module registers a voter that hides the Folders section of the back-office menu. The CMS section links to the folders instead, so the content of the site has one place in the menu. The routes and the `admin.folder` permission of the folders do not change.
+- [Content slots](../front-office/content-slots.md). The module registers a resolver at priority `100`. The `main` menu answers the `header_links` slot and the `footer` menu answers `footer_links`. A menu takes its slot over as soon as it holds one entry. While it is empty, the slot keeps the folders and contents of the shop, so activating the module changes nothing on the front until someone builds a menu. The consent slots, such as the terms of sale linked from the checkout, stay with the contents of the shop. A theme that calls `content_slot('header_links')`, Flexy included, shows the CMS menu without any change.
+- [Back-office navigation](../back-office/navigation.md). The module registers a voter that hides the Folders section of the back-office menu. The CMS section links to the folders instead, so the content of the site has one place in the menu. The routes and the `admin.folder` permission of the folders do not change.
 
 ## More
 

@@ -132,10 +132,10 @@ final class ProductController
     #[Route('/seo/save', name: 'seo.save', methods: ['POST'])]
     public function processSeo(Request $request): Response { /* ... */ }
 
-    #[Route('/update-position', name: 'update-position', methods: ['GET', 'POST'])]
+    #[Route('/update-position', name: 'update-position', methods: ['POST'])]
     public function updatePosition(Request $request): Response { /* ... */ }
 
-    #[Route('/delete', name: 'delete', methods: ['POST', 'GET'])]
+    #[Route('/delete', name: 'delete', methods: ['POST'])]
     public function delete(Request $request): Response { /* ... */ }
 }
 ```
@@ -249,7 +249,7 @@ final class BrandController
   logs and redirects; on any `\Throwable` it re-renders the form with the error.
 - `tokenAction(...)` handles single-shot CSRF-protected actions (delete, toggle visibility,
   reorder). You hand it a ready-made event and the request; it checks the `_token` (read from the
-  request body *or* the query string), dispatches, and redirects.
+  request body only), dispatches, and redirects.
 
 This keeps the controller thin and matches the core event-driven flow: a controller never calls
 `->save()`. It dispatches an event; a core `Action` listener persists the model.

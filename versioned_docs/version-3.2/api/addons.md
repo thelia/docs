@@ -348,4 +348,4 @@ A resource can have multiple addons. Each addon's properties are merged into the
 
 - [Resources](./resources) - Creating standalone resources
 - [Serialization Groups](./serialization-groups) - Controlling field visibility
-- [Module Development](/docs/modules) - Creating modules with API resources
+- [Module Development](../modules/index.md) - Creating modules with API resources

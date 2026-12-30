@@ -514,5 +514,5 @@ if ($product === null) {
 ## Next steps
 
 - [LiveComponents](./live-components) - Build reactive components with data access
-- [API Endpoints](/docs/api/endpoints/) - Complete endpoint reference
+- [API Endpoints](../api/endpoints/index.md) - Complete endpoint reference
 - [Flexy Theme](./flexy-theme/) - See real-world examples

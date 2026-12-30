@@ -449,4 +449,4 @@ new GetCollection(
 - [Rate Limiting](./rate-limiting) - The caps on API use
 - [Endpoints Reference](./endpoints) - Complete API endpoints
 - [Resources](./resources) - Creating API resources
-- [DataAccess Service](/docs/front-office/data-access) - Using filters in templates
+- [DataAccess Service](../front-office/data-access.md) - Using filters in templates

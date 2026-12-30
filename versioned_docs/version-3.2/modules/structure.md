@@ -232,10 +232,16 @@ Define routes with the `#[Route]` PHP 8 attribute directly on your controller me
 // local/modules/MyProject/Controller/Admin/MyAdminController.php
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\HttpFoundation\Response;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
 
 #[Route('/admin/module/MyProject', name: 'myproject.admin.config')]
 public function indexAction(): Response
 {
+    if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyProject', AccessManager::VIEW)) {
+        return $response;
+    }
+
     return $this->render('module-config');
 }
 

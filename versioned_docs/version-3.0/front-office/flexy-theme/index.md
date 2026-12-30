@@ -587,7 +587,7 @@ in the layout, `SEOnePageH1()` on the product and category pages, `SEOneWebSite(
 :::note
 `theme_hook()` is a core Thelia function, and a module answers it by implementing
 `Thelia\Core\Hook\Theme\ThemeHookInterface`. The `SEOne*` functions are provided by the SEOne module,
-not by the core. See [Theme hooks](/docs/front-office/theme-hooks) for writing your own handler.
+not by the core. See [Theme hooks](../theme-hooks.md) for writing your own handler.
 :::
 
 ## Installation

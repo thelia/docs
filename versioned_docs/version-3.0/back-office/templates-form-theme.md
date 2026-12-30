@@ -279,5 +279,5 @@ database values.
 ## Learn more
 
 - [Hooks](./hooks) - inject content into back-office screens
-- [Forms](/docs/reference/forms) - Thelia form handling reference
-- [Modules and bundles](/docs/architecture/modules-vs-bundles) - why themes are bundles
+- [Forms](../reference/forms.md) - Thelia form handling reference
+- [Modules and bundles](../architecture/modules-vs-bundles.md) - why themes are bundles

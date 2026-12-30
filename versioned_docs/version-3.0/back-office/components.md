@@ -275,5 +275,5 @@ template, clear the cache: `ddev exec php Thelia cache:clear -e dev`.
 
 - [Back-Office Development](./index.md): overview of the admin layer
 - [Hooks Reference](./hooks): how modules inject content into back-office screens
-- [Front-office LiveComponents](/docs/front-office/live-components): the reactive component pattern (used in Flexy, not in the back-office)
-- [Front-office Stimulus controllers](/docs/front-office/stimulus): the front-office counterpart of these controllers
+- [Front-office LiveComponents](../front-office/live-components.md): the reactive component pattern (used in Flexy, not in the back-office)
+- [Front-office Stimulus controllers](../front-office/stimulus.md): the front-office counterpart of these controllers

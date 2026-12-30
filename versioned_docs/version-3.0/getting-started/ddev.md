@@ -204,4 +204,4 @@ ddev exec php bin/install --frontoffice_theme=flexy
 
 - [Configuration](./configuration): environment variables and settings
 - [First Steps](./first-steps): create your first product
-- [Architecture](/docs/architecture): understand Thelia 3
+- [Architecture](../architecture/index.md): understand Thelia 3

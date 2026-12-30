@@ -159,4 +159,4 @@ A stripped-down variant for CI and test environments. It creates the database, a
 APP_ENV=test php bin/test-prepare
 ```
 
-See [Testing](/docs/testing) for details.
+See [Testing](../testing/index.md) for details.

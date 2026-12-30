@@ -261,4 +261,4 @@ FLUSH PRIVILEGES;
 
 - [Configuration](./configuration): configure your store
 - [First steps](./first-steps): create products and customize
-- [Architecture](/docs/architecture): understand Thelia 3 internals
+- [Architecture](../architecture/index.md): understand Thelia 3 internals

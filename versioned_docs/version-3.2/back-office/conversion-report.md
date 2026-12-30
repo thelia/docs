@@ -55,7 +55,7 @@ The report therefore never starts before the purge horizon: now minus the retent
 
 When the period starts earlier, the screen computes it from the horizon, prints the effective dates next to the period presets and says so in a notice. A negative value is read as 0: the purge then deletes every cart without an order, and the report starts at the current time.
 
-Nothing runs [`maintenance:purge`](/docs/reference/cli/maintenance_purge) by itself. A shop that never schedules it keeps all its carts, but the report still starts at the horizon, because it reads the configured retention and not whether the command ever ran.
+Nothing runs [`maintenance:purge`](../reference/cli/maintenance_purge.md) by itself. A shop that never schedules it keeps all its carts, but the report still starts at the horizon, because it reads the configured retention and not whether the command ever ran.
 
 ## Export
 

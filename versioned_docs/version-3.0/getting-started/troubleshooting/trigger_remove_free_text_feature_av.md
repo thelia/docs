@@ -10,7 +10,7 @@ When installing Thelia on a shared hosting environment, the creation of the trig
 The following error message may appear:
 
 ```sql
-Error: #1142 - The 'TRIGGER' command is denied to user 'sun_temp_1'@'od-8308ad.infomaniak.ch' on table 'feature_product'
+Error: #1142 - The 'TRIGGER' command is denied to user 'db_user'@'db_host' on table 'feature_product'
 ```
 ### Cause
 

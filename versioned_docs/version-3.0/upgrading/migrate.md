@@ -363,7 +363,7 @@ You do **not** rewrite these. They carry over unchanged:
 
 ## See also
 
-- [Architecture](/docs/architecture): understand the new system design
-- [Front-Office](/docs/front-office): Twig and Symfony UX guide
-- [Modules](/docs/modules): modern module development
-- [Testing](/docs/testing): new test framework
+- [Architecture](../architecture/index.md): understand the new system design
+- [Front-Office](../front-office/index.md): Twig and Symfony UX guide
+- [Modules](../modules/index.md): modern module development
+- [Testing](../testing/index.md): new test framework

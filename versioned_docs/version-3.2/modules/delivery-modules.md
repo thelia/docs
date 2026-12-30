@@ -549,9 +549,16 @@ Add a configuration page:
 
 **Controller/Admin/ConfigController.php**:
 ```php
-#[Route('/admin/module/MyCarrier', name: 'mycarrier.admin.config')]
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
+
+#[Route('/admin/module/MyCarrier', name: 'mycarrier.admin.config', methods: ['GET'])]
 public function indexAction(): Response
 {
+    if (null !== $response = $this->checkAuth(AdminResources::MODULE, 'MyCarrier', AccessManager::VIEW)) {
+        return $response;
+    }
+
     return $this->render('module-config', [
         'prices' => MyCarrierPriceQuery::create()
             ->orderByCountryId()

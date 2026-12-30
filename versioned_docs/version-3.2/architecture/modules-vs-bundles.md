@@ -364,8 +364,8 @@ A service from another module only exists when that module is active. Declare th
 
 ## Learn more
 
-- [Module structure](/docs/modules/structure): full breakdown of a module's files
-- [Module lifecycle](/docs/modules/lifecycle): install, activate, update, destroy
-- [API resources](/docs/api/resources): exposing API endpoints from a module
-- [Live components](/docs/front-office/live-components): building reactive UI inside a theme bundle
+- [Module structure](../modules/structure.md): full breakdown of a module's files
+- [Module lifecycle](../modules/lifecycle.md): install, activate, update, destroy
+- [API resources](../api/resources.md): exposing API endpoints from a module
+- [Live components](../front-office/live-components.md): building reactive UI inside a theme bundle
 - [Propel](./propel.md): the ORM and `schema.xml` format
