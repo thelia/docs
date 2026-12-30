@@ -38,7 +38,8 @@ a module stands, look at its rows in `module_config_i18n`, where an encrypted va
 A new customer password needs at least 12 characters, with a lowercase letter, an uppercase
 letter, a digit and a special character. The setting `password.length` changes the minimum length
 only. The rule applies when a password is set and never at sign-in, so the passwords accepted
-before 3.5 still work. It does not cover the passwords of administrators.
+before 3.5 still work. It does not cover the passwords of administrators, whose minimum length is
+set by `minimum_admin_password_length`, 4 characters by default.
 
 For a customer as for an administrator, a new password ends the remember-me cookies, the API refresh
 tokens and the browser sessions opened under the old one, except the session that makes the change.
