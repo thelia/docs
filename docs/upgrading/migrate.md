@@ -5,11 +5,11 @@ sidebar_position: 1
 
 # Migrating from Thelia 2
 
-In Thelia 2, a module controller routes with `@Route` annotations, declares its services in `config.xml`, and serves Smarty templates. In Thelia 3, the same controller uses `#[Route]` PHP attributes, registers its services from a static `configureServices()` method, and serves Twig. Most of the `config.xml` is gone. This guide maps every change so you can plan a migration.
+In Thelia 2, a module declares its routes with `@Route` annotations and its services in `config.xml`, and serves Smarty templates. In Thelia 3, it declares its routes with `#[Route]` PHP attributes and its services in a static `configureServices()` method, and serves Twig. Most of the `config.xml` is gone. This guide lists the changes in the code of a module or a theme. The database of the shop has its own page, [Moving the data of a Thelia 2 shop](./migrate-data.md).
 
 ## What changed at the platform level
 
-Thelia 3 keeps the Thelia model (Propel ORM, event-driven flow, modules) but rebases the framework underneath it:
+Thelia 3 keeps Propel, the events and the modules, and changes the framework they run on:
 
 | Layer | Thelia 2 | Thelia 3 |
 |-------|----------|----------|
@@ -24,13 +24,13 @@ Thelia 3 keeps the Thelia model (Propel ORM, event-driven flow, modules) but reb
 | Install | `php Thelia thelia:install` | `php bin/install` (standalone) + `thelia:install` |
 
 :::note
-The Thelia version numbers here come from the root `composer.json` (`php: ">= 8.3"`, `symfony/*: 7.4.*`). The `thelia/core` library itself still declares a `>= 8.2` floor, but the project you install requires PHP 8.3.
+These versions come from `composer.json`. The root package and `thelia/core` both require PHP 8.3 or later.
 :::
 
-The two changes that surprise people coming from Thelia 2:
+Two changes surprise people coming from Thelia 2:
 
-- **The back-office is now Twig, not Smarty.** Thelia 2's `default` Smarty back-office is not installed or maintained in Thelia 3; `default-twig` is the only back-office (see below).
-- **The API is the same API Platform, upgraded.** Thelia 2 already shipped API Platform 3.4 with the Propel bridge. Thelia 3 does *not* introduce API Platform; it moves it from 3.4 to 4.3 standalone. The work is upgrading existing resources, not rewriting a custom API.
+- **The back-office is now Twig, not Smarty.** Thelia 2's `default` Smarty back-office is not installed or maintained in Thelia 3, where `default-twig` is the only back-office.
+- **The API is still API Platform.** Thelia 2 already shipped version 3.4 with the Propel bridge, and Thelia 3 moves it to 4.4 standalone. You upgrade your existing resources and do not rewrite them.
 
 ## Front-office: Smarty → Twig (FlexyBundle)
 
@@ -50,20 +50,20 @@ Data access in a Twig template uses the `resources()` function, which calls the 
 
 ```twig
 {# templates/frontOffice/flexy/category.html.twig #}
-{% for product in resources('/api/front/products', { category: category.id }) %}
+{% for product in resources('/api/front/products', { 'productCategories.category.id': category.id }) %}
     <article>{{ product.title }}</article>
 {% endfor %}
 ```
 
 :::caution Legacy loops are deprecated
-`DataAccessService::loop()` and `DataAccessService::loopCount()` are marked `@deprecated`. They exist only to ease the transition: migrate front-office templates to `resources()`. The Twig `loop()` and `loopCount()` functions that the TwigEngine module registers are not deprecated, and the default e-mail and PDF themes still call them.
+`DataAccessService::loop()` and `DataAccessService::loopCount()` are marked `@deprecated`. They exist only to ease the transition, so migrate front-office templates to `resources()`. The Twig `loop()` and `loopCount()` functions that the TwigEngine module registers are not deprecated, and the default e-mail and PDF themes still call them.
 :::
 
 ## Back-office: the `default-twig` bundle
 
-The back-office reference in Thelia 3 is the **`default-twig` bundle** (`templates/backOffice/default-twig/`, class `BackOfficeDefaultTwigBundle`). Its README opens with: *"Modern Bootstrap 5 / Twig / Stimulus port of the legacy Smarty back-office."*
+The back-office reference in Thelia 3 is the **`default-twig` bundle** (`templates/backOffice/default-twig/`, class `BackOfficeDefaultTwigBundle`). Its README opens with: *"A Bootstrap 5 / Twig / Stimulus port of the legacy Smarty back-office."*
 
-It is a full Symfony bundle, autonomous from the core:
+It is a Symfony bundle of its own, separate from the core:
 
 - `src/Controller/`: `#[Route]` controllers, grouped by domain (`Catalog/`, `Customer/`, `Order/`, …)
 - `src/Repository/` and `src/Service/`: Propel queries and presenters, kept out of the controllers
@@ -88,7 +88,7 @@ php bin/install \
 
 ## Emails and PDF: Smarty → Twig
 
-The email and PDF themes moved from Smarty to Twig, and the PDF engine changed. If you ship a custom email or PDF theme, or a module that hooks into one, these apply:
+The email and PDF themes moved from Smarty to Twig, and the PDF engine changed. This table applies to a custom email or PDF theme, and to a module that hooks into one:
 
 | Thelia 2 | Thelia 3 |
 |----------|----------|
@@ -102,17 +102,17 @@ The email and PDF themes moved from Smarty to Twig, and the PDF engine changed. 
 | html2pdf `<page>` / `<page_header>` / `<page_footer>` / `[[page_cu]]` | `@page` / `div { position: fixed }` / `counter(page)` in CSS |
 | catalogs in `I18n/{locale}.php` (Thelia translator) | catalogs in `translations/{domain}.{locale}.php` (Symfony translator) |
 
-The layout mechanism changes too: Smarty `{extends}` becomes Twig `{% extends %}` with `{% block %}`. See [Emails and PDF](../reference/emails-and-pdf.md) for the full theme reference.
+The layouts change too. Smarty `{extends}` becomes Twig `{% extends %}` with `{% block %}`. See [Emails and PDF](../reference/emails-and-pdf.md) for the full theme reference.
 
-Fresh installs seed the message subjects in the database in Twig syntax too (`{{ order_ref }}` instead of `{$order_ref}`). The subject goes through the same engine as the message body, so a Smarty email theme cannot render the default subjects: port the theme to Twig, or rewrite the subjects in Smarty syntax from the back office.
+Fresh installs seed the message subjects in the database in Twig syntax too (`{{ order_ref }}` instead of `{$order_ref}`). The subject goes through the same engine as the message body, so a Smarty email theme cannot render the default subjects. Port the theme to Twig, or rewrite the subjects in Smarty syntax from the back office.
 
 :::note dompdf, not mPDF
-dompdf is LGPL-2.1, compatible with Thelia's GPL-3.0. It lays out from CSS 2.1, so a template ported from html2pdf must produce valid table and CSS markup. One known limit: dompdf 3.1 does not resolve `counter(pages)` (the page total), so the footer shows the current page without a total.
+dompdf is LGPL-2.1, compatible with Thelia's GPL-3.0. It lays out from CSS 2.1, so a template ported from html2pdf must produce valid table and CSS markup. dompdf 3.1 does not resolve `counter(pages)`, the page total, so the footer shows the current page without a total.
 :::
 
 ## API Platform 3.4 → 4.4 standalone
 
-Thelia 2 ships API Platform 3.4 with the Propel bridge (`PropelResourceInterface` and `ResourceAddonInterface` already exist there). The migration is the API Platform 4.4 upgrade, pulled in through the `api-platform/symfony` package (`^4.4.11`) instead of the legacy `api-platform/core` metapackage.
+Thelia 2 ships API Platform 3.4 with the Propel bridge, so `PropelResourceInterface` and `ResourceAddonInterface` already exist there. What you migrate is the version, to API Platform 4.4. It comes with the `api-platform/symfony` package (`^4.4.13`) instead of the `api-platform/core` metapackage.
 
 If your module exposes or extends API resources, these breaking changes apply:
 
@@ -142,7 +142,7 @@ new GetCollection(
 ```
 
 :::note
-`openapiContext` is still supported on `#[ApiProperty]` (only the *operation* form changed). The `ApiPlatform\Metadata\*`, `ApiPlatform\State\*` and `ApiPlatform\OpenApi\*` namespaces are unchanged.
+`openapiContext` is still supported on `#[ApiProperty]`, because only the *operation* form changed. The `ApiPlatform\Metadata\*`, `ApiPlatform\State\*` and `ApiPlatform\OpenApi\*` namespaces are unchanged.
 :::
 
 ## Routing: `@Route` annotations → `#[Route]` attributes
@@ -165,12 +165,12 @@ use Symfony\Component\Routing\Attribute\Route;
 public function myAction(): Response { ... }
 ```
 
-Watch the syntax shifts: `methods="GET"` (string) becomes `methods: ['GET']` (array), and `requirements={"id"="\d+"}` becomes `requirements: ['id' => '\d+']` (PHP array).
+The syntax of the arguments changes too. The string `methods="GET"` becomes the array `methods: ['GET']`, and `requirements={"id"="\d+"}` becomes the PHP array `requirements: ['id' => '\d+']`.
 
-`Config/routing.xml` files are deprecated as well. Thelia 3 still loads them and logs a deprecation for each one, but support will go away in a later release: move the routes to `#[Route]` attributes on the controllers, keep the same route names and paths, and delete the file. The modules shipped with Thelia already made the switch.
+`Config/routing.xml` files are deprecated as well. Thelia 3 still loads them and logs a deprecation for each one, but support will go away in a later release. Move the routes to `#[Route]` attributes on the controllers, keep the same route names and paths, and delete the file. The modules shipped with Thelia already made the switch.
 
 :::caution
-`BaseModule::getAnnotationRoutePrefix()` is `@deprecated`. Override `BaseModule::getRoutePrefix()` instead: same signature, same behavior. `ModuleAttributeLoader` calls `getRoutePrefix()`.
+`BaseModule::getAnnotationRoutePrefix()` is `@deprecated`. Override `BaseModule::getRoutePrefix()` instead, which has the same signature and the same behavior. `ModuleAttributeLoader` calls `getRoutePrefix()`.
 :::
 
 ## Modules: `config.xml` → `configureServices()` + autoconfiguration
@@ -207,7 +207,7 @@ public static function configureServices(ServicesConfigurator $servicesConfigura
 }
 ```
 
-Hooks, loops and forms are picked up by their base class. The core registers them for autoconfiguration in `TheliaKernel` (`registerForAutoconfiguration(BaseHookInterface::class)`, `LoopInterface::class`, `FormInterface::class`):
+Hooks, loops and forms are recognized by their base class, because `TheliaKernel` registers `BaseHookInterface`, `LoopInterface` and `FormInterface` for autoconfiguration:
 
 ```php
 // local/modules/MyModule/Hook/FrontHook.php
@@ -229,17 +229,19 @@ class FrontHook extends BaseHook
 ```
 
 :::caution Remove the `<hooks>`, `<loops>` and `<forms>` blocks
-A frequent migration mistake is keeping these in `config.xml` *and* extending the base class, which registers the service twice. Delete the XML declarations: the base class is enough.
+The base class is enough. If you also keep the declaration in `config.xml`, the service is registered twice.
 :::
 
-What `config.xml` is still used for, and only this:
+`config.xml` is still used for these only:
 
 - `<exports>` / `<imports>`: import/export profiles
 - `<parameters>`: module parameters
 - a `<loop>` alias when you want a loop name **different** from the auto-generated snake_case one
 
+Symfony 7.1 deprecated the `#[TaggedIterator]` and `#[TaggedLocator]` attributes. Replace them with `#[AutowireIterator]` and `#[AutowireLocator]`:
+
 ```php
-// Before - #[TaggedIterator] / #[TaggedLocator] (deprecated since Symfony 7.1)
+// Before
 use Symfony\Component\DependencyInjection\Attribute\TaggedIterator;
 public function __construct(#[TaggedIterator('my.tag')] iterable $handlers) {}
 
@@ -248,11 +250,11 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 public function __construct(#[AutowireIterator('my.tag')] iterable $handlers) {}
 ```
 
-`module.xml` (validated against `module-2_2.xsd`) and `schema.xml` (Propel) remain **required**.
+`module.xml` (validated against `module-2_2.xsd`) remains **required**, and so does `schema.xml` (Propel) for a module that has tables of its own.
 
 ## Installation: `bin/install`
 
-Thelia 2 installs with `php Thelia thelia:install`, which boots the kernel. Thelia 3 adds **`bin/install`**, a standalone script: the database and module phases run on PDO and the filesystem only (no kernel), and it boots `App\Kernel` in-process just for `template:set`, the demo import, `module:post-activate-all` and admin creation. It takes CLI options and environment variables instead of interactive prompts.
+Thelia 2 installs with `php Thelia thelia:install`, which boots the kernel. Thelia 3 adds **`bin/install`**, a standalone script. The database and module phases run on PDO and the filesystem without the kernel, and the script then boots `App\Kernel` only for `template:set`, the demo import, `module:post-activate-all` and admin creation. It reads its settings from CLI options and environment variables, and asks no question.
 
 ```bash
 # Recommended in Thelia 3
@@ -268,8 +270,8 @@ php bin/install \
 
 Thelia 3 ships a test framework in `Thelia\Test\` (`core/lib/Thelia/Test/`):
 
-- Extend `IntegrationTestCase` for functional tests (boots the kernel, rolls back the transaction per test).
-- Extend `ApiTestCase` for API tests (JWT login + JSON-LD assertions).
+- Extend `IntegrationTestCase` for functional tests. It boots the kernel and rolls back the transaction of each test.
+- Extend `ApiTestCase` for API tests. It adds the JWT login and the JSON-LD assertions.
 - Use `FixtureFactory` to build entities, carts and orders.
 
 ```php
@@ -288,11 +290,11 @@ final class MyModuleTest extends IntegrationTestCase
 }
 ```
 
-Bootstrap the isolated test database with `bin/test-prepare`. It creates the test DB, applies the schema, runs `module:post-activate-all`, and generates the JWT keypair (`lexik:jwt:generate-keypair --skip-if-exists --env=test`).
+Prepare the test database, separate from the one of the shop, with `bin/test-prepare`. It creates the database, applies the schema, runs `module:post-activate-all`, and generates the JWT keypair (`lexik:jwt:generate-keypair --skip-if-exists --env=test`).
 
 ## Data that comes from Thelia 2
 
-A database migrated from Thelia 2 keeps traces of the Thelia 2 install: column definitions, class names and message wording. The Thelia 3 update scripts and the core align them, so a migrated shop behaves like a fresh install on these points. The scripts can be replayed.
+A database migrated from Thelia 2 keeps traces of the Thelia 2 install: column definitions, class names and message wording. The Thelia 3 update scripts and the core align them, so a migrated shop behaves like a fresh install on the points below, except the last one. The scripts can be replayed.
 
 | What Thelia 2 left | What Thelia 3 does |
 |--------------------|--------------------|
@@ -300,24 +302,24 @@ A database migrated from Thelia 2 keeps traces of the Thelia 2 install: column d
 | Filter rows (`choice_filter`) without a display type | `3.2.0.sql` gives them `checkbox`, the type a filter with no type is already shown with. |
 | `admin.password_renew_token` declared `NOT NULL` without a default | `3.2.0.sql` makes it nullable, as on a fresh install, so `admin:create`, a password change and the creation of an administrator from the back office work. |
 | Other columns declared `NOT NULL` without a default | `3.2.0.sql` gives them their fresh install definition: `folder.parent` (`DEFAULT 0`), `coupon.expiration_date`, `currency.format`, `state.isocode`, `order_status.color` and `order_status.position`, and the same columns of `folder_version` and `coupon_version`. |
-| Tax types stored under their Thelia 2 class (`Thelia\TaxEngine\TaxType\...`) | The update moves the percentage, fixed amount and feature amount (eco-tax) types to `Thelia\Domain\Taxation\TaxEngine\TaxType\...`: `3.0.0-alpha1.sql` while migrating, `3.2.1.sql` on a shop migrated before 3.2.1. |
-| Tables in `utf8` (`utf8mb3`) | Nothing automatic: the conversion locks each table, so you run it once. See [Converting a database migrated from Thelia 2 to utf8mb4](./from-3.1-to-3.2.md#converting-a-database-migrated-from-thelia-2-to-utf8mb4). |
+| Tax types stored under their Thelia 2 class (`Thelia\TaxEngine\TaxType\...`) | The update moves the percentage, fixed amount and feature amount (eco-tax) types to `Thelia\Domain\Taxation\TaxEngine\TaxType\...`: `3.0.0-alpha1.sql` while migrating, `3.2.1.sql` or `3.3.0.sql` on a shop migrated earlier. |
+| Tables in `utf8` (`utf8mb3`) | Nothing automatic, because the conversion locks each table. You run it once yourself. See [Converting a database migrated from Thelia 2 to utf8mb4](./from-3.1-to-3.2.md#converting-a-database-migrated-from-thelia-2-to-utf8mb4). |
 
 ### Messages seeded by Thelia 2 modules
 
-A module written for Thelia 2 often seeds its email messages with Smarty placeholders, such as `Payment of order {$order_ref}`. Thelia 3 renders the subject and the body of a message with Twig, and rewrites each plain Smarty variable `{$name}` into `{{ name }}` before rendering, so the customer reads the order reference.
+A module written for Thelia 2 often seeds its email messages with Smarty placeholders, such as `Payment of order {$order_ref}`. Thelia 3 renders the subject and the body of a message with Twig, and rewrites each plain Smarty variable `{$name}` into `{{ name }}` and each `{config key="store_name"}` into `{{ config('store_name') }}` before rendering, so the customer reads the order reference and the name of the shop.
 
-Only a bare variable is rewritten. A Smarty modifier (`{$ref|upper}`), a property access (`{$order.ref}`) or a Smarty tag (`{config key="..."}`) is left as it is: rewrite these in Twig from the back office. A message that already contains `{{` is not touched. The rewrite applies to the subject and to the text stored in the database; a message rendered from a template file of the email theme is not concerned.
+Nothing else is rewritten. A Smarty modifier (`{$ref|upper}`), a property access (`{$order.ref}`) or another Smarty tag is left as it is, so rewrite these in Twig from the back office. A message that already contains `{{` is not touched. The rewrite applies to the subject and to the text stored in the database. It does not apply to a message rendered from a template file of the email theme.
 
 ## What stayed the same
 
-You do **not** rewrite these. They carry over unchanged:
+You do not rewrite these:
 
-- **Propel ORM**: same query API, same models. No `EntityManager`, no `flush()`: every `->save()` persists immediately. Respect the strict native types (`string` for `DECIMAL`, `int` for `tinyint`, so pass `1`/`0`, not `true`/`false`).
+- **Propel ORM**: same query API, same models. There is no `EntityManager` and no `flush()`, because every `->save()` writes at once. The setters are now strictly typed, so pass a `string` for a `DECIMAL`, and `1` or `0` instead of `true` or `false` for a `tinyint`.
 - **Event-driven flow**: `Controller → dispatch(Event) → Action listener → Model::save()`. A controller never persists.
 - **`TheliaEvents` constants**: event names are unchanged.
 - **Module lifecycle methods**: `install()`, `update()`, `preActivation()`, `postActivation()`, etc. on `BaseModule`.
-- **`module.xml` + `schema.xml`**: still required, same format.
+- **`module.xml` + `schema.xml`**: same format. `schema.xml` is only needed by a module that has tables.
 
 ## Migration checklist
 
@@ -382,7 +384,7 @@ You do **not** rewrite these. They carry over unchanged:
 
 ## See also
 
-- [Architecture](/docs/architecture): understand the new system design
-- [Front-Office](/docs/front-office): Twig and Symfony UX guide
-- [Modules](/docs/modules): modern module development
-- [Testing](/docs/testing): new test framework
+- [Architecture](../architecture/index.md): how Thelia 3 is built
+- [Front-Office](../front-office/index.md): Twig and Symfony UX
+- [Modules](../modules/index.md): writing a module for Thelia 3
+- [Testing](../testing/index.md): the test framework

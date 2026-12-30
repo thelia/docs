@@ -11,19 +11,44 @@ For the update procedure itself, see [Update](./update.md).
 
 ## Thelia 3.5
 
-These changes ship in a minor release. The exact signatures are in [`UPGRADE-3.5.md`](https://github.com/thelia/thelia/blob/3.5.0/UPGRADE-3.5.md), and the update gestures in [Updating from 3.4 to 3.5](./from-3.4-to-3.5.md).
+These changes ship in a minor release, which departs from the [compatibility promise](./release-policy.md#compatibility-promise). The exact signatures are in [`UPGRADE-3.5.md`](https://github.com/thelia/thelia/blob/3.5.0/UPGRADE-3.5.md), and the update gestures in [Updating from 3.4 to 3.5](./from-3.4-to-3.5.md), API clients and rights included.
 
-- The CSRF token is refused in the URL. Send it in the `_token` field or the `X-CSRF-Token` header. `thelia.token.accept_query_string: true` accepts it again while you update.
-- The web installation wizard and `THELIA_SETUP_WIZARD_DIRECTORY` are removed.
-- The back-office theme translates in the `backoffice` domain, and its search log classes are gone.
-- `Customer::verifyPasswordLength()` and `CustomerRegistrationInput::validatePasswordLength()` are removed.
-- Several services take new constructor arguments, and several methods new optional arguments that a subclass declares too.
-- Flexy account actions take new required arguments.
-- `ReferenceQuantity::$quantity` and `QuickOrderLine::$quantity` are decimals.
-- `OrderEditRefusal` has a new case, `BelowInstantPayments`.
+### Removed
+
+- The CSRF token is refused in the URL. Send it in the `_token` field or the `X-CSRF-Token` header. `thelia.token.accept_query_string: true` under `parameters` in `config/services.yaml` accepts it again while you update.
+- `Customer::verifyPasswordLength()` and `CustomerRegistrationInput::validatePasswordLength()` are removed. A form that takes a customer password uses the constraint `Thelia\Domain\Customer\Validator\CustomerPassword`.
+- The web installation wizard and `THELIA_SETUP_WIZARD_DIRECTORY` are removed. Install with `bin/install`, which now refuses a database that holds real data without `--erase-existing-data`.
+- The search log classes of the back-office theme are gone.
+
+### Constructors and signatures
+
+- Several services take new constructor arguments. A class read from the container needs nothing, while a subclass or a class built by hand passes them.
+- Several methods take new optional arguments that a subclass declares too, `ExportHandler::export()` and `ImportHandler::import()` among them.
+- Flexy account actions and several components take new required arguments. A child theme that overrides one follows its new signature.
+- A class that extends an import of the core and returns the result of its parent widens the return type of `importData()` to `string|TranslatableMessage|null`.
+- Code that calls `RefreshTokenService::issue()` passes `CredentialMark::of($user)` as fourth argument, otherwise its tokens are refused.
+- `OrderEditRefusal` has a new case, `BelowInstantPayments`. An exhaustive `match` adds it.
+
+### Behaviors a module may rely on
+
+- `ReferenceQuantity::$quantity`, `QuickOrderLine::$quantity` and the column `customer_list_item.quantity` are decimals. Compare them with `QuantityScale::isTheSameQuantity()`.
+- `remember_me_token` and `password_renew_token` hold a fingerprint. Code that writes them writes `TokenFingerprint::of($token)`.
+- A coupon code may name the promotions of several sale units. Look one up with `CouponQuery::findOneByCodeForSaleUnit()` or `FacadeInterface::findOneCouponByCode()`.
+- `ORDER_GET_STOCK_UPDATE_OPERATION_ON_ORDER_STATUS_CHANGE` also runs for the simulations of the back office. A listener checks `isSimulation()` and writes nothing then.
+- `PRODUCT_SALE_ELEMENTS_LOW_STOCK_REACHED` also reports the own stock of a sale unit. A listener that acts on the national stock skips an event whose `getSaleUnitId()` is not null.
+- `Order::setCancelled()` leaves the order alone when its status changed in the database since it was read. Reload the order and check `isCancelled()`.
 - `getAllDeliveryData()` and `clearDeliveryData()` now read the session, so the data a delivery module stores there is erased once the order is placed.
-- `bin/install` refuses a database that holds real data without `--erase-existing-data`.
-- `expectedQuantity` no longer counts drafts, and another customer's order or address answers 404 instead of 403.
+- A payment module that does not support payment retries writes its provider reference in `order.transaction_ref`. Otherwise it can be asked to charge twice for an unpaid order the shop edited.
+- The front API can answer `3` in `outOfStockPolicy`, for an article ordered from the supplier at each sale. A theme that tells an article sold without limit by comparing the value with `1` accepts `3` too.
+
+### Translations and PDF themes
+
+- The back-office theme translates in the `backoffice` domain. Move an override of a back-office text from `translations/messages.<locale>.*` to `translations/backoffice.<locale>.*`.
+- A PDF theme that overrides the invoice or the credit note prints the fixed taxes and the amounts with `order_fixed_taxes_in_base()`, `order_line_totals()` and `credit_note_amounts()`. `UPGRADE-3.5.md` describes what each one returns.
+
+### Deprecated
+
+`Thelia\Core\Template\Loop\Cart::getDispatcher()` is removed in 4.0. Read the protected `$dispatcher` property.
 
 ## Thelia 3.4.2
 
@@ -33,7 +58,7 @@ These changes ship in a minor release. The exact signatures are in [`UPGRADE-3.5
 
 - Run `composer update "api-platform/*"` in your project. A project that pinned API Platform to 4.3 (for instance `^4.3` in `composer.json`, as the 3.2 upgrade asked) lifts that pin.
 - A module that requires API Platform 4.4 can now be installed next to Thelia.
-- API Platform 4.4 deprecates `#[ApiFilter]` and `Operation::$filters` in favor of `#[QueryParameter]` and `parameters` (removal planned in API Platform 6.0). A module that still declares `#[ApiFilter]` keeps working; the deprecation shows in the logs when the metadata is built. Move to `#[QueryParameter]` when convenient. The core filters stay on `#[ApiFilter]` for now.
+- API Platform 4.4 deprecates `#[ApiFilter]` and `Operation::$filters` in favor of `#[QueryParameter]` and `parameters`, and plans to remove them in 6.0. A module that still declares `#[ApiFilter]` keeps working, and the deprecation shows in the logs when the metadata is built. Move to `#[QueryParameter]` when convenient. The core filters move to it in Thelia 3.5.
 
 ## Thelia 3.4
 
@@ -41,15 +66,15 @@ These changes ship in a minor release, which departs from the [compatibility pro
 
 ### Constructors and signatures
 
-Many services take new constructor arguments, with no default (price lists, customer groups, stock reservation, product bundles, express payment). A module that builds one by hand passes them; a module that reads the service from the container has nothing to do. A subclass that overrides a method which gained an optional argument declares it too: `Action\Cart::refreshCartItemPrices()` (`bool $bundleLinesOnly = false`), `ReservedSaleProductRule::visibleProductClause()` (`bool $defaultVisitor = false`), `StockDecrementer::decrement()`, `FilterService` and `Category::countAllProducts()`. `CouponInterface` declares `getPriority()` and `isStopProcessing()`: a promotion type that extends `CouponAbstract` inherits them.
+Many services of the price lists, customer groups, stock reservation, product bundles and express payment take new constructor arguments with no default. A module that builds one by hand passes them, and a module that reads the service from the container has nothing to do. A subclass that overrides a method which gained an optional argument declares it too: `Action\Cart::refreshCartItemPrices()` (`bool $bundleLinesOnly = false`), `ReservedSaleProductRule::visibleProductClause()` (`bool $defaultVisitor = false`), `StockDecrementer::decrement()`, `FilterService` and `Category::countAllProducts()`. `CouponInterface` declares `getPriority()` and `isStopProcessing()`: a promotion type that extends `CouponAbstract` inherits them.
 
 ### Classes and events
 
-- `ModelConfigListener` is no longer `readonly`: a subclass declared `readonly class` drops the modifier.
-- `RecordOrderHistoryListener::rememberStatusBeforeChange()` is removed: read the previous status from `OrderEvent::getPreviousStatusId()`.
+- `ModelConfigListener` is no longer `readonly`, so a subclass declared `readonly class` drops the modifier.
+- `RecordOrderHistoryListener::rememberStatusBeforeChange()` is removed. Read the previous status from `OrderEvent::getPreviousStatusId()`.
 - The first result extension of the Propel collection provider that answers something other than `null` is served, in the order of `getDefaultPriority()`, where all ran and the last answer won.
-- `CART_ADDITEM`, `CUSTOMER_CREATEACCOUNT`, `CUSTOMER_UPDATEACCOUNT` and `CUSTOMER_UPDATEPROFILE` may throw `ProductNotAvailableException` or `InvalidCustomerDiscountException`: a module that dispatches them catches the exception. `CustomerGroup::preDelete()` throws `DefaultCustomerGroupProtectedException` for the default group.
-- Every customer row needs a group: a module or an import that inserts into `customer` with SQL sets `customer_group_id`.
+- `CART_ADDITEM`, `CUSTOMER_CREATEACCOUNT`, `CUSTOMER_UPDATEACCOUNT` and `CUSTOMER_UPDATEPROFILE` may throw `ProductNotAvailableException` or `InvalidCustomerDiscountException`, so a module that dispatches them catches the exception. `CustomerGroup::preDelete()` throws `DefaultCustomerGroupProtectedException` for the default group.
+- Every customer row needs a group, so a module or an import that inserts into `customer` with SQL sets `customer_group_id`.
 
 ### Quantities, prices and totals
 
@@ -57,16 +82,16 @@ Many services take new constructor arguments, with no default (price lists, cust
 - Prices of a sale element can be `null` in the API when the shop does not show the price to the caller (`ProductPrice::getPrice()` returns `?float`).
 - Totals and line amounts round half up to the cent, so an order total may differ by a cent. Code that adds up cart lines reads `CartItem::getSummedTotalRealPrice()`.
 - Prices change for customers with a discount or a group that prices anything.
-- Paying a cart whose prices moved is refused once with a 409 Conflict; the next attempt goes through.
+- Paying a cart whose prices moved is refused once with a 409 Conflict, and the next attempt goes through.
 
 ### API
 
-- `GET /api/front/coupons` and its two siblings answer 404; `Thelia\Api\Resource\Coupon` is no longer an API resource.
+- `GET /api/front/coupons` and its two siblings answer 404, because `Thelia\Api\Resource\Coupon` is no longer an API resource.
 - `confirmationToken` is removed from the customer read representation, and `POST /api/front/customers` no longer reads `customerTitle` nor a `lang` IRI.
 
 ### Themes
 
-- Update Flexy (1.4.0), back-office (1.4.0), e-mail (1.4.0) and PDF (1.5.0) together with the core: all require `thelia/core ^3.4`.
+- Update the themes together with the core, Flexy, back-office and e-mail to 1.4.0 at least and PDF to 1.5.0 at least, because these are the first releases that require `thelia/core ^3.4`.
 - A child theme that overrides a Flexy component listed in `UPGRADE-3.4.md` (`Summary\Checkout`, `NextButton\Base`, `Cart\Base`, `ProductDetails\Base`) follows its new signature. The back-office search of `default-twig` changes the public methods of `SearchRepository` and `SearchResultsPresenter`.
 - An AI connection that reads `THELIA_AI_<X>_KEY` and calls a base URL of its own needs `THELIA_AI_<X>_BASE_URL`.
 
@@ -94,23 +119,23 @@ The `default-twig` back-office theme requires `thelia/core ^3.3` in its `compose
 
 `processExport()` and `processImport()` keep their signature. `ImportHandler::import()` now extracts an archive through a private method, so an override of `extractArchive()` is no longer called by it.
 
-`ImportHandler` takes a fourth constructor argument, `Thelia\Domain\DataTransfer\ArchiveInspector`: a module that builds or extends it passes it. `AbstractArchiver` implements the new `Thelia\Core\Archiver\ClosableArchiverInterface` (`close(): bool`, `discard(): void`): an archiver of a module that declares either method with another signature must align it.
+`ImportHandler` takes a fourth constructor argument, `Thelia\Domain\DataTransfer\ArchiveInspector`. A module that builds or extends it passes it. `AbstractArchiver` implements the new `Thelia\Core\Archiver\ClosableArchiverInterface` (`close(): bool`, `discard(): void`): an archiver of a module that declares either method with another signature must align it.
 
 ### Mails
 
 - The order history line `email_sent` is written once the mail server has taken the mail, by `Thelia\Mailer\EventListener\OrderEmailHistoryListener` on the Symfony Mailer `SentMessageEvent`, and no longer by `MailerFactory` right after handing the mail over. Without a queue this happens in the same request; with one, it is the worker that writes it, later, and the author of the line is `system`.
-- `MailerFactory` names the order in two headers of the mail, `X-Thelia-Order-Id` and `X-Thelia-Message-Code`, and gives every mail an identifier in `X-Thelia-Mail-Id`. They travel through the queue and are removed right before the mail is handed to the mail server. A worker keeps the identifiers of the mails the server accepted for a week, and does not send a mail whose identifier it kept: the queue may hand a job out twice when a worker stopped before acknowledging it.
+- `MailerFactory` names the order in two headers of the mail, `X-Thelia-Order-Id` and `X-Thelia-Message-Code`, and gives every mail an identifier in `X-Thelia-Mail-Id`. They travel through the queue and are removed right before the mail is handed to the mail server. A worker keeps the identifiers of the mails the server accepted for a week, and does not send a mail whose identifier it kept, because the queue may hand a job out twice when a worker stopped before acknowledging it.
 - `MailerFactory` no longer takes an `OrderHistoryRecorder`. Its fourth constructor argument is now the required `Symfony\Component\Mailer\Transport\TransportInterface` (the `mailer.transports` service), used by `sendNow()`. A module that builds it with `new` and still passes the recorder gets a `TypeError`.
-- With a queue, `sendEmailMessageOrFail()` and the methods built on it only throw when the mail could not be built or queued. A delivery failure no longer reaches the caller: the mail goes to the failure transport, `failed`.
-- A `TemplatedEmail` that is not rendered yet is refused when it is queued, with a `LogicException`: the worker renders nothing. Render it before sending it (`BodyRenderer`), or send it without a queue.
+- With a queue, `sendEmailMessageOrFail()` and the methods built on it only throw when the mail could not be built or queued. A delivery failure no longer reaches the caller, and the mail goes to the failure transport, `failed`.
+- A `TemplatedEmail` that is not rendered yet is refused when it is queued, with a `LogicException`, because the worker renders nothing. Render it before sending it (`BodyRenderer`), or send it without a queue.
 
 ### Messenger configuration
 
-The core configures Messenger for the whole application: its serializer, its bus, its `failure_transport` and the routing of its messages come before the configuration of the project. An application or a module that already queued messages of its own (`App\Message\…`) gets a `LogicException` on dispatch until their classes are listed in the `thelia.messenger.allowed_message_classes` parameter, or live in the namespace of an active module and have a handler. See [Which classes a queue accepts](../architecture/background-jobs.md#which-classes-a-queue-accepts).
+The core configures Messenger for the whole application. Its serializer, its bus, its `failure_transport` and the routing of its messages come before the configuration of the project. An application or a module that already queued messages of its own (`App\Message\…`) gets a `LogicException` on dispatch until their classes are listed in the `thelia.messenger.allowed_message_classes` parameter, or live in the namespace of an active module and have a handler. See [Which classes a queue accepts](../architecture/background-jobs.md#which-classes-a-queue-accepts).
 
 ### Import right
 
-Launching an import from the back office takes the `UPDATE` right on `admin.import`. The `VIEW` right used to be enough; it now only shows the imports and their jobs. Review the profiles of the administrators who import.
+Launching an import from the back office takes the `UPDATE` right on `admin.import`. The `VIEW` right used to be enough, but it now only shows the imports and their jobs. Review the profiles of the administrators who import.
 
 ## Thelia 3.2
 
@@ -138,7 +163,7 @@ A shop that still runs the Smarty back office has to:
 Classes that moved with it:
 
 - `Thelia\Form\Lang\LangUrlEvent` ships with the core, under the same name.
-- `CouponAbstract::COUPON_FORM_NAME` names the coupon form the coupon fields are posted under. It replaces `Thelia\Form\CouponCreationForm::COUPON_CREATION_FORM_NAME`; the value is the same, `thelia_coupon_creation`.
+- `CouponAbstract::COUPON_FORM_NAME` names the coupon form the coupon fields are posted under. It replaces `Thelia\Form\CouponCreationForm::COUPON_CREATION_FORM_NAME`, with the same value, `thelia_coupon_creation`.
 - Every other class of `Thelia\Controller\Admin` and `Thelia\Form` that came with the Smarty back office goes away. A module that extends one of them stops loading. This includes the versions of EasyProductManager and EasyCustomerManager written before their Thelia 3 port (they extend `Thelia\Controller\Admin\ProductController`) and Dealer up to 4.0.0 (`Thelia\Controller\Admin\FileController`). EasyProductManager 4.0.0, EasyCustomerManager 3.0.0 and Dealer 4.0.7 onwards no longer use them.
 - CustomerFamily reads the form name `thelia_product_creation` only, which `default-twig` builds too.
 
@@ -197,18 +222,18 @@ A module that instantiates one of these classes with `new` has to pass the new a
 
   A caller that cancelled an order by hand has to pass the dispatcher. It gets the restocking and the status listeners it did not have before.
 - A stock shortage while an order is being written is raised as `Thelia\Domain\Order\Exception\StockShortageException`, which names the product, rather than as a plain `TheliaProcessException`. The class extends `TheliaProcessException`, so existing `catch` blocks still match. Code that matched the wording of the message to tell a shortage from another failure can match the class instead.
-- A cart is turned into an order once, and the database is what says so: the order transaction locks the cart and refuses a second order for it. The guard covers every path that writes an order, `ORDER_CREATE_MANUAL` included. A cancelled order does not count. A shop running on more than one node should point `LOCK_DSN` at a store its nodes share; the shipped default, `flock`, is a file on the local disk.
+- A cart is turned into an order once. The order transaction locks the cart and refuses a second order for it. The guard covers every path that writes an order, `ORDER_CREATE_MANUAL` included. A cancelled order does not count. A shop running on more than one node should point `LOCK_DSN` at a store its nodes share; the shipped default, `flock`, is a file on the local disk.
 - An order that carries a currency or a language when `ORDER_PAY` is raised is frozen with them, and the session is only read for what the order leaves unsaid. A module that set a currency on the order and relied on the session overriding it now gets the one it set.
 
 ### Pricing
 
-- `Thelia\Api\EventListener\ReservedSalePriceListener` is now `EffectivePriceListener`: it serves the rule price as well as the reserved one.
+- `Thelia\Api\EventListener\ReservedSalePriceListener` is now `EffectivePriceListener`, which serves the rule price as well as the reserved one.
 - `Thelia\Api\Service\API\ResourceCache` reads `thelia.api.data_access.cache.visitor_dependent_price_prefixes` and asks `PricingActivityChecker`. The former `reserved_sale_sensitive_prefixes` parameter is kept as an alias of the new one.
 - The front `ProductSaleElements` resource carries `displayInitialPrice`, null unless a rule or a reserved operation priced the sale element on that read.
 
 ### API persist and remove processors
 
-The API persist and remove processors dispatch `Thelia\Api\Bridge\Propel\Event\ResourcePersistedEvent` after a write, and the collection provider dispatches `CollectionModelsLoadedEvent` before transforming a page. Nothing listens to them but the core; a module may.
+The API persist and remove processors dispatch `Thelia\Api\Bridge\Propel\Event\ResourcePersistedEvent` after a write, and the collection provider dispatches `CollectionModelsLoadedEvent` before transforming a page. Only the core listens to them for now, and a module may too.
 
 ### Image files are stored per language
 
@@ -223,9 +248,9 @@ The model classes use `Thelia\Model\Tools\LocalizedFileTrait`, which also offers
 
 What to do:
 
-- Read the file through the model (`getFile()`), not through SQL or a query on the image table: `ProductImageQuery` no longer has `filterByFile()`. Query the `*_image_i18n` table (or join it with `joinWithI18n()`) when you need to filter on the file. `setFile()` on an image model writes the file of its current locale.
+- Read the file through the model (`getFile()`), not through SQL or a query on the image table. `ProductImageQuery` no longer has `filterByFile()`. Query the `*_image_i18n` table (or join it with `joinWithI18n()`) when you need to filter on the file. `setFile()` on an image model writes the file of its current locale.
 - A module that creates image rows with its own SQL must write the file into the translation.
-- The update script `setup/update/sql/3.2.0.sql` copies the file into every translation of each image, gives the default language a translation when it had none, then drops the column. A shop that came from Thelia 2.6 already holds the files in the translations: they are kept as they are. An empty file name is stored as `NULL`.
+- The update script `setup/update/sql/3.2.0.sql` copies the file into every translation of each image, gives the default language a translation when it had none, then drops the column. A shop that came from Thelia 2.6 already holds the files in the translations, and they are kept as they are. An empty file name is stored as `NULL`.
 
 ### Back-office list actions and CSRF token
 
@@ -238,10 +263,10 @@ What to do:
   | `X-CSRF-Token` header | Accepted |
   | Query string | Still accepted, with a deprecation. The same applies to a value a caller read from the URL itself and handed to `checkToken()` |
 
-  A token in the URL leaks through access logs, browser history and Referer headers. Move the action to a POST request that carries the token in the body. Setting the `thelia.token.accept_query_string` parameter to `false` refuses a token in the URL; a later version will make that the default (3.3).
+  A token in the URL leaks through access logs, browser history and Referer headers. Move the action to a POST request that carries the token in the body. Setting the `thelia.token.accept_query_string` parameter to `false` refuses a token in the URL; Thelia 3.5 makes that the default.
 
   ```yaml
-  # config/services.yaml of the project, to test your module before the default changes
+  # config/services.yaml of the project, to test your module on 3.2 to 3.4
   parameters:
       thelia.token.accept_query_string: false
   ```
@@ -256,4 +281,4 @@ The images and the videos of a product share one sequence of positions. Moving a
 
 ### API Platform pinned to 4.3
 
-`thelia/core` declares a Composer `conflict` with `api-platform/symfony` and the split packages `documentation`, `http-cache`, `hydra`, `json-schema`, `jsonld`, `metadata`, `openapi`, `serializer`, `state` and `validator` from 4.4.0 (`>=4.4.0 <5.0`). The line stays on API Platform 4.3.x: the upgrade command of 4.4 breaks the console in a project that does not use Doctrine. A project or a module that requires API Platform 4.4 or later cannot be installed next to Thelia 3.2. This conflict is lifted in [Thelia 3.4.2](#api-platform-44).
+`thelia/core` declares a Composer `conflict` with `api-platform/symfony` and the split packages `documentation`, `http-cache`, `hydra`, `json-schema`, `jsonld`, `metadata`, `openapi`, `serializer`, `state` and `validator` from 4.4.0 (`>=4.4.0 <5.0`). The line stays on API Platform 4.3.x, because the upgrade command of 4.4 breaks the console in a project that does not use Doctrine. A project or a module that requires API Platform 4.4 or later cannot be installed next to Thelia 3.2. This conflict is lifted in [Thelia 3.4.2](#api-platform-44).

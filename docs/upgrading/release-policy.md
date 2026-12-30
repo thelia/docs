@@ -10,9 +10,9 @@ module can expect from one release to the next. It applies from 3.1.0 onwards.
 
 ## One trunk
 
-Every change lands on `main`, and `main` is always taggable. There is no long-lived
-development branch waiting for a release, and no branch per upcoming version: what is on
-`main` is what the next tag will carry.
+Every change lands on `main`, and `main` is always taggable. There is no long-lived development
+branch waiting for a release, and no branch per upcoming version. What is on `main` is what the next
+tag will carry.
 
 ## The number is read from the content, at tag time
 
@@ -38,9 +38,8 @@ protects accounts or personal data applies to every shop, as the password rules 
 screen or a log that changes nothing for the customer can also start on, provided a setting or a
 right turns it off.
 
-This is what keeps `main` publishable at all times, and it is what makes an update to a
-minor release a low-risk operation: the new code is in place, the shop still behaves as
-before until somebody decides otherwise.
+This keeps `main` publishable at all times. It also limits the risk of an update to a minor release,
+because the shop behaves as before until somebody turns a feature on.
 
 ## Maintenance branches
 
@@ -50,8 +49,8 @@ later as on the day of the release, because a tag is a fixed point.
 
 Until then, a fix ships from the trunk, in the next patch or minor release.
 
-The `3.1` and `3.2` branches exist for this reason: 3.1.2 and 3.2.1 shipped from them, without
-what `main` held at the time. Which series still receive fixes is listed in the
+The `3.1`, `3.2`, `3.3` and `3.4` branches exist for this reason. 3.1.2 and 3.2.1, for instance,
+shipped from the first two without what `main` held at the time. Which series still receive fixes is listed in the
 [security policy](../security/security-policy.md#supported-versions).
 
 ## Compatibility promise
@@ -76,6 +75,13 @@ that, and their release notes list these removals under breaking changes:
   [The Smarty back-office is gone](./from-3.1-to-3.2.md#the-smarty-back-office-is-gone) and the
   [3.2.0 release notes](https://github.com/thelia/thelia/releases/tag/3.2.0).
 
+The 3.4 and 3.5 releases also depart from the promise. [Breaking changes](./breaking-changes.md) says
+what to do for each entry.
+
+The promise leaves out the PHP classes of the `Purchasing`, `OrderApproval`, `Quote`, `Credit` and
+`Company` domains, under `Thelia\Domain`. They are new in 3.5 and their signatures can still change
+in 3.6. The tables, events, routes and API resources of these features are covered.
+
 The version a module requires in its `Config/module.xml` is a minimum, compared with `>=`
 against the running core:
 
@@ -85,6 +91,11 @@ against the running core:
 
 A module that declares `3.0.0` keeps activating on a 3.1 or a 3.2 shop. Raise the constraint
 only when the module starts using something a later release added.
+
+## PHP versions
+
+Thelia 3.5 runs on PHP 8.3, 8.4 and 8.5. It is the last minor version that supports PHP 8.3, and the
+next one will require PHP 8.4 or later.
 
 ## Reading the release notes
 
