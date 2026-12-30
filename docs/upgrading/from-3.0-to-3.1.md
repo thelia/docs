@@ -5,8 +5,8 @@ sidebar_position: 2.1
 
 # Updating from 3.0 to 3.1
 
-This page lists what is specific to the move from Thelia 3.0 to 3.1, patch releases 3.1.1,
-3.1.2, 3.1.3 and 3.1.4 included. The procedure itself (backup, Composer, database script, cache, assets,
+This page lists what is specific to the move from Thelia 3.0 to 3.1, patch releases 3.1.1
+to 3.1.6 included. The procedure itself (backup, Composer, database script, cache, assets,
 modules) is on [Update](./update.md). Moving on to 3.2 is covered in
 [Updating from 3.1 to 3.2](./from-3.1-to-3.2.md).
 
@@ -27,12 +27,12 @@ api_platform:
         pagination_maximum_items_per_page: 500
 ```
 
-The API also limits its rate: two hundred requests a minute for an anonymous caller, eight
-hundred for an authenticated customer, two thousand for the administration, ten failed login
-attempts and twenty token refreshes. Each ceiling is set by a `THELIA_API_RATE_LIMIT_*`
-environment variable, and a list of addresses and CIDR ranges exempts trusted callers, which
-is what a payment gateway or a data feed needs. See
-[Rate limiting](https://doc.thelia.net/docs/api/rate-limiting).
+The API also limits its rate. An anonymous caller gets two hundred requests a minute, an
+authenticated customer eight hundred and the administration two thousand. Failed login attempts are
+capped at ten and token refreshes at twenty. Each ceiling is set by a `THELIA_API_RATE_LIMIT_*`
+environment variable, and a list of addresses and CIDR ranges exempts trusted callers, which is what
+a payment gateway or a data feed needs. See [Rate
+limiting](https://doc.thelia.net/docs/api/rate-limiting).
 
 Three more points to check before you update:
 
@@ -51,14 +51,14 @@ Three more points to check before you update:
 
 ## Packages and themes
 
-`thelia/setup` and `thelia/config` ship as 3.1.1 with this core: their 3.1.0 tags were
-published early and lack the last tables of the release. Updating through
-`thelia/thelia-skeleton` picks the right ones on its own.
+`thelia/setup` and `thelia/config` ship as 3.1.1 with this core, because their 3.1.0 tags were
+published early and lack the last tables of the release. Updating through `thelia/thelia-skeleton`
+picks the right ones on its own.
 
-The themes follow the core. Flexy 1.1.0, default-twig 1.1.0, email 1.1.0 and pdf 1.1.0 need a
-3.1 core: they render the checkout steps, the consent boxes, the offered cart lines, the
-reserved sales and the order returns this release adds. Rebuild the cache and the theme
-assets as described in [Update](./update.md).
+The themes follow the core. Flexy 1.1.0, default-twig 1.1.0, email 1.1.0 and pdf 1.1.0 need a 3.1
+core, because they render the checkout steps, the consent boxes, the offered cart lines, the
+reserved sales and the order returns this release adds. Rebuild the cache and the theme assets as
+described in [Update](./update.md).
 
 ## Patch release 3.1.1
 
@@ -77,22 +77,21 @@ assets as described in [Update](./update.md).
 - Update the back-office theme `thelia/backoffice-default-twig-template` to 1.1.1 at the same
   time. It runs the store logo and banner through the same checks, and the combinations and
   default price forms of a product only save through a POST that carries the form token.
-- A fresh install no longer dies at boot on `thelia/thelia-library-module` 2.0.10, which
-  relies on a class of the 3.2 core: the core now declares a conflict with that release, so
-  Composer keeps 2.0.9.
+- A fresh install no longer dies at boot on `thelia/thelia-library-module` 2.0.10, which relies on a
+  class of the 3.2 core. The core now declares a conflict with that release, so Composer keeps
+  2.0.9.
 
 ## Patch release 3.1.2
 
 3.1.2 is a security release of the 3.1 line, without any breaking change. It ships
 `setup/update/sql/3.1.2.sql`, which changes no schema and records the new version, so that the
-update runs and protects the documents already published. `thelia/setup` ships as 3.1.3 with
-this core, its 3.1.2 tag being already taken; `thelia/config` does not change and stays at
-3.1.1. The full notes are on the
-[GitHub release](https://github.com/thelia/thelia/releases/tag/3.1.2).
+update runs and protects the documents already published. `thelia/setup` ships as 3.1.3 with this
+core, its 3.1.2 tag being already taken, and `thelia/config` does not change and stays at 3.1.1. The
+full notes are on the [GitHub release](https://github.com/thelia/thelia/releases/tag/3.1.2).
 
-The 3.1 series now gets critical security fixes only (see
-[Security policy](../security/security-policy.md#supported-versions)): plan the move to 3.2,
-described in [Updating from 3.1 to 3.2](./from-3.1-to-3.2.md).
+The 3.1 series has received no fix since 29 October 2026 (see
+[Security policy](../security/security-policy.md#supported-versions)): move on to a supported
+series, starting with [Updating from 3.1 to 3.2](./from-3.1-to-3.2.md).
 
 To stay on 3.1, update the core and the setup package rather than the skeleton. The project
 keeps the 3.1 line of the skeleton, so Composer keeps the core on 3.1:
@@ -104,8 +103,8 @@ php Thelia cache:warmup --env=prod
 ```
 
 The core refuses a back-office theme `thelia/backoffice-default-twig-template` older than 1.1.2,
-which carries the same CSV export fix for the newsletter subscribers: update it to 1.1.2 at the
-same time. The front theme does not change.
+which carries the same CSV export fix for the newsletter subscribers. Update it to 1.1.2 at the same
+time. The front theme does not change.
 
 3.1.2 fixes the three advisories 3.2.1 fixes on the 3.2 line:
 [GHSA-5524-qfxp-33v9](https://github.com/thelia/thelia/security/advisories/GHSA-5524-qfxp-33v9),
@@ -127,13 +126,12 @@ this line. The steps that follow the update are the same as on 3.2.1:
 
 ## Patch release 3.1.3
 
-3.1.3 is a maintenance release of the 3.1 line with the fixes 3.2.2 brings to the 3.2 line:
-coupons and automatic promotions, the refund of a return that carries the postage, and a
-reserved operation that showed to every visitor while it was not running. It ships
-`setup/update/sql/3.1.3.sql`, which changes no schema and records the new version.
-`thelia/setup` ships as 3.1.4 with this core, its 3.1.3 tag being already taken; `thelia/config`
-stays at 3.1.1 and the themes do not change. The full notes are on the
-[GitHub release](https://github.com/thelia/thelia/releases/tag/3.1.3).
+3.1.3 is a maintenance release of the 3.1 line with the fixes 3.2.2 brings to the 3.2 line: coupons
+and automatic promotions, the refund of a return that carries the postage, and a reserved operation
+that showed to every visitor while it was not running. It ships `setup/update/sql/3.1.3.sql`, which
+changes no schema and records the new version. `thelia/setup` ships as 3.1.4 with this core, because
+its 3.1.3 tag was already taken. `thelia/config` stays at 3.1.1 and the themes do not change. The full
+notes are on the [GitHub release](https://github.com/thelia/thelia/releases/tag/3.1.3).
 
 To stay on 3.1, update the core and the setup package rather than the skeleton:
 
@@ -144,18 +142,17 @@ php Thelia cache:warmup --env=prod
 ```
 
 The coupons saved from the back-office need the same step as on 3.2.2, and modules see the same
-changes: see [Patch release 3.2.2](./from-3.1-to-3.2.md#patch-release-322).
+changes. See [Patch release 3.2.2](./from-3.1-to-3.2.md#patch-release-322).
 
 ## Patch release 3.1.4
 
 3.1.4 is a security release of the 3.1 line with the fix 3.2.3 brings to the 3.2 line for
-[GHSA-q679-2j8v-rh79](https://github.com/thelia/thelia/security/advisories/GHSA-q679-2j8v-rh79):
-a signed-in customer updating their account through the front API could write account fields
-reserved to the administration, and empty their own e-mail. It ships
-`setup/update/sql/3.1.4.sql`, which changes no schema and records the new version.
-`thelia/setup` ships as 3.1.5 with this core, its 3.1.4 tag being already taken; `thelia/config`
-stays at 3.1.1 and the themes do not change. The full notes are on the
-[GitHub release](https://github.com/thelia/thelia/releases/tag/3.1.4).
+[GHSA-q679-2j8v-rh79](https://github.com/thelia/thelia/security/advisories/GHSA-q679-2j8v-rh79): a
+signed-in customer updating their account through the front API could write account fields reserved
+to the administration, and empty their own e-mail. It ships `setup/update/sql/3.1.4.sql`, which
+changes no schema and records the new version. `thelia/setup` ships as 3.1.5 with this core, because
+its 3.1.4 tag was already taken. `thelia/config` stays at 3.1.1 and the themes do not change. The full
+notes are on the [GitHub release](https://github.com/thelia/thelia/releases/tag/3.1.4).
 
 To stay on 3.1, update the core and the setup package rather than the skeleton:
 
@@ -167,3 +164,14 @@ php Thelia cache:warmup --env=prod
 
 Modules see the same change as on 3.2.3: see
 [Patch release 3.2.3](./from-3.1-to-3.2.md#patch-release-323).
+
+## Patch releases 3.1.5 and 3.1.6
+
+These two security releases are the last ones of the 3.1 line. They bring it the fixes of 3.2.4
+and 3.2.5 and are installed with the same commands as 3.1.4. `thelia/setup` ships as 3.1.6 with
+the 3.1.5 core and as 3.1.7 with the 3.1.6 core.
+
+3.1.5 enforces the usage limits of the coupons on paid and pending orders. It adds the setting
+`coupon_unpaid_order_hold_days`, described in
+[Patch release 3.2.4](./from-3.1-to-3.2.md#patch-release-324). 3.1.6 refuses with 422 a return
+request that names a return line which already exists.
