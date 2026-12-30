@@ -14,74 +14,195 @@ The order return resources answer 404, rather than 403, while `order_return_enab
 
 ## Endpoint overview
 
+Each table gives the paths and the operations of the core resources. "CRUD" stands for `POST`, `GET` (collection and item), `PUT`, `PATCH` and `DELETE`, and "read" for `GET` on the collection and the item. The exact parameters and bodies are in the [OpenAPI documentation](#openapi-documentation).
+
 ### Admin endpoints (`/api/admin/`)
 
-Full CRUD operations requiring authentication.
+Every request needs an administrator token. An administrator who is not a super administrator also needs the right in the last column, with the view access for `GET`, the create access for `POST`, the update access for `PUT` and `PATCH`, the delete access for `DELETE`. An operation that acts on an existing row, such as `transition`, `send`, `secret` or the upload of a new image file, asks for the update access even though it is a `POST`. Paths below are under `/api/admin/`.
 
-| Resource | Endpoint | Operations |
-|----------|----------|------------|
-| Products | `/api/admin/products` | GET, POST, PUT, PATCH, DELETE |
-| Categories | `/api/admin/categories` | GET, POST, PUT, PATCH, DELETE |
-| Customers | `/api/admin/customers` | GET, POST, PUT, PATCH, DELETE |
-| Orders | `/api/admin/orders` | GET, POST, PUT, PATCH, DELETE |
-| Brands | `/api/admin/brands` | GET, POST, PUT, PATCH, DELETE |
-| Tax Rules | `/api/admin/tax_rules` | GET, POST, PUT, PATCH, DELETE |
-| Features | `/api/admin/features` | GET, POST, PUT, PATCH, DELETE |
-| Attributes | `/api/admin/attributes` | GET, POST, PUT, PATCH, DELETE |
-| Contents | `/api/admin/contents` | GET, POST, PUT, PATCH, DELETE |
-| Folders | `/api/admin/folders` | GET, POST, PUT, PATCH, DELETE |
-| Currencies | `/api/admin/currencies` | GET, POST, PUT, PATCH, DELETE |
-| Countries | `/api/admin/countries` | GET, POST, PUT, PATCH, DELETE |
-| Modules | `/api/admin/modules` | GET, POST, PUT, DELETE |
-| Sales | `/api/admin/sales` | GET (collection, item) |
-| Order returns | `/api/admin/order_returns` | GET, POST, PUT, PATCH, DELETE |
-| Order return lines | `/api/admin/order_return_lines` | GET, POST, PATCH |
-| Order return reasons | `/api/admin/order_return_reasons` | GET, POST, PUT, PATCH, DELETE |
-| Order return statuses | `/api/admin/order_return_statutes` | GET (collection, item) |
-| Product relation types | `/api/admin/product_association_types` | GET, POST, PUT, PATCH, DELETE |
-| Product relations | `/api/admin/product_associations` | GET, POST, DELETE |
-| Subscriptions | `/api/admin/subscriptions` | GET (collection, item) |
-| Subscription plans | `/api/admin/subscription_plans` | GET, POST, PUT, PATCH, DELETE |
-| Customer tags | `/api/admin/tags` | GET, POST, PUT, PATCH, DELETE |
-| Customer tag attachments | `/api/admin/tag-elements` | GET, POST, DELETE |
-| Newsletter subscribers | `/api/admin/news_letters` | GET, POST, PUT, PATCH, DELETE |
-| Payment journal of an order | `/api/admin/orders/{orderId}/payment_transactions` | GET (collection) |
-| Payment summary of an order | `/api/admin/orders/{orderId}/payment` | GET |
-| Capture of an order | `/api/admin/orders/{orderId}/capture` | POST |
+#### Catalogue
+
+| Path | Operations | Right |
+|------|------------|-------|
+| `products` | CRUD | `admin.product` |
+| `categories` | CRUD | `admin.category` |
+| `brands` | CRUD | `admin.brand` |
+| `product_sale_elements` | CRUD | `admin.product` |
+| `product_categories/{product}/categories/{category}`, `product_prices/{productSaleElements}/currencies/{currency}` | `GET` | `admin.product` |
+| `product_images`, `product_documents` | CRUD, plus their `file` operations | `admin.product` |
+| `product_videos` | CRUD, plus `upload` and `{id}/file` | `admin.product` |
+| `product_sale_elements_product_image`, `product_sale_elements_product_video` | CRUD | `admin.product` |
+| `product_associations` | `POST`, `GET`, `DELETE` | `admin.product` |
+| `product_associated_contents/{id}`, `attribute_combinations/{productSaleElements}/attribute_av/{attributeAv}` | `GET` | `admin.product` |
+| `product_bundle_items` | CRUD | `admin.product` |
+| `product_destination_restrictions`, `product_excluded_delivery_modules` | `POST`, `GET`, `DELETE` | `admin.product` |
+| `feature_products` | `POST`, `GET`, `PATCH`, `DELETE` | `admin.product` |
+| `product_association_types` | CRUD | `admin.configuration` |
+| `category_images`, `category_documents` | CRUD, plus their `file` operations | `admin.category` |
+| `brand_images`, `brand_documents` | CRUD, plus their `file` operations | `admin.brand` |
+| `attributes`, `attribute_avs` | CRUD | `admin.configuration.attribute` |
+| `features`, `feature_avs` | CRUD | `admin.configuration.feature` |
+| `templates` | `POST`, `GET`, `DELETE` | `admin.configuration.template` |
+| `attribute-templates`, `feature-templates` | `GET` | `admin.configuration.template` |
+
+#### Content
+
+| Path | Operations | Right |
+|------|------------|-------|
+| `contents` | CRUD | `admin.content` |
+| `content_images`, `content_documents` | CRUD, plus their `file` operations | `admin.content` |
+| `content_folders/{content}/folders/{folder}` | `GET` | `admin.content` |
+| `folders` | CRUD | `admin.folder` |
+| `folder_images`, `folder_documents` | CRUD, plus their `file` operations | `admin.folder` |
+
+#### Prices and promotions
+
+| Path | Operations | Right |
+|------|------------|-------|
+| `price_lists`, `price_list_items`, `price_list_assignments`, `catalog_restrictions` | CRUD | `admin.pricing` |
+| `catalog_price_rules` | read | `admin.catalog-price-rule` |
+| `sales` | read | `admin.sales` |
+| `sale_units`, `sale_unit_product_prices`, `sale_unit_product_sale_elements` | CRUD | `admin.sale-unit` |
+| `sale_unit_configs` | CRUD | `admin.configuration` |
+| `sale_unit_module_configs` | CRUD | `admin.module` |
+
+#### Customers and companies
+
+| Path | Operations | Right |
+|------|------------|-------|
+| `customers` | CRUD | `admin.customer` |
+| `addresses` | CRUD | `admin.address` |
+| `customer_titles` | CRUD | `admin.customer.title` |
+| `customer_groups`, `customer_group_product_prices` | CRUD, plus `registration_link` operations on a group | `admin.customer.group` |
+| `customer_payment_methods` | read | `admin.customer.payment-method` |
+| `companies` | CRUD | `admin.company` |
+| `company_customers`, `company_roles` | `POST`, `GET`, `PATCH`, `DELETE` | `admin.company` |
+| `tags` | CRUD | `admin.configuration.tag` |
+| `tag-elements` | `POST`, `GET`, `DELETE` | `admin.customer` |
+| `news_letters` | CRUD | `admin.newsletter` |
+
+#### Orders, payments and returns
+
+| Path | Operations | Right |
+|------|------------|-------|
+| `orders` | CRUD | `admin.order` |
+| `orders/{orderId}/history`, `orders/{orderId}/payment`, `orders/{orderId}/payment_transactions` | `GET` | `admin.order` |
+| `orders/{orderId}/capture` | `POST` | `admin.order.payment-capture` |
+| `order_addresses` | CRUD | `admin.order` |
+| `order_coupons`, `order_products`, `order_product_taxes` | CRUD | `admin.order` to read, `admin.order.edit` (update) to write |
+| `order_payment_parts`, `order_shipment_items`, `cart_addresses` | `GET` | `admin.order` |
+| `order_shipments` | `GET`, `POST`, `{id}/transition` | `admin.order`, update access to write |
+| `carts`, `cart_items` | CRUD | `admin.order` |
+| `order_statutes` | CRUD, plus `code/{code}` | `admin.configuration.order-status` |
+| `order_returns` | `GET`, `POST`, `PATCH`, `DELETE`, `{id}/transition` | `admin.order-return` |
+| `order_return_lines` | `GET`, `PATCH` | `admin.order-return` |
+| `order_return_statutes` | read, plus `code/{code}` | `admin.order-return` |
+| `order_return_reasons` | `POST`, `GET`, `PATCH`, `DELETE` | `admin.configuration.order-return-reason` |
+
+#### Quotes, subscriptions and purchasing
+
+| Path | Operations | Right |
+|------|------------|-------|
+| `quotes` | `GET`, `POST`, `DELETE`, `PUT {id}/draft`, `send`, `extend`, `remind` | `admin.quote` |
+| `quotes/{id}/revisions`, `quotes/{id}/revisions/{number}/items` | `GET` | `admin.quote` |
+| `subscriptions` | read | `admin.subscription` |
+| `subscription_plans` | CRUD | `admin.subscription` |
+| `suppliers`, `supplier_contacts`, `product_sale_elements_suppliers` | `POST`, `GET`, `PATCH`, `DELETE` | `admin.supplier` |
+| `supplier_closures` | `POST`, `GET`, `DELETE` | `admin.supplier` |
+| `supplier_orders` | `GET`, `POST`, `PATCH`, plus `send`, `mark-sent`, `confirm`, `receive`, `cancel-last-reception`, `close`, `cancel` | `admin.supplier-order` |
+| `supplier_order_lines` | `GET {id}`, `POST`, `PATCH`, `DELETE` | `admin.supplier-order` |
+| `replenishment_lines` | `GET`, `POST create-orders` | `admin.supplier-order` |
+
+Purchase prices need `admin.purchase-price` on top of the right of the resource.
+
+#### Configuration
+
+| Path | Operations | Right |
+|------|------------|-------|
+| `modules` | `POST`, `GET`, `PUT`, `DELETE` | `admin.module` |
+| `module_configs` | CRUD | `admin.module` |
+| `module_images` | CRUD, plus its `file` operations | `admin.module` |
+| `configs` | CRUD | `admin.configuration` |
+| `languages` | CRUD | `admin.configuration.language` |
+| `currencies` | CRUD | `admin.configuration.currency` |
+| `countries` | CRUD, plus `iso/{isoalpha3}` | `admin.configuration.country` |
+| `states` | CRUD, plus `iso/{countryIso3}/{stateIso}` | `admin.configuration.state` |
+| `taxes`, `tax_rules` | CRUD | `admin.configuration.tax` |
+| `tax_rules_country/{id}` | `GET` | `admin.configuration.tax` |
+| `destination_restrictions` | CRUD | `admin.configuration.destination-restriction` |
+| `destination_restriction_countries` | `POST`, `GET`, `DELETE` | `admin.configuration.destination-restriction` |
+| `ai/connections` | `POST`, `GET`, `PATCH`, `DELETE`, `{id}/test` | `admin.configuration.ai` |
+| `ai/models`, `ai/tiers`, `ai/usage-settings` | `POST`, `GET`, `PATCH`, `DELETE` | `admin.configuration.ai` |
+| `ai/usages` | read | `admin.configuration.ai` |
+| `ai/consumption` | `GET` | `admin.configuration.ai` |
+| `webhook-subscriptions` | `GET`, `POST`, `PATCH`, `DELETE`, `{id}/secret` | `admin.configuration.webhook` |
+| `webhook-deliveries` | read | `admin.configuration.webhook` |
+
+Writing the lines, coupons, discount, postage or currency of an order through `/api/admin/orders` also needs `admin.order.edit`, and is otherwise refused with "You are not allowed to change the lines, the coupons or the amounts of an order.". The resources of a module answer to the right named in [`thelia.api.admin_resources`](../resources.md#4-declare-the-admin-permission). Changing a module, its images or its settings also needs access to that module. A sales representative only reaches the customers of their portfolio, with their orders, carts and quotes, and the others answer 404.
 
 ### Front endpoints (`/api/front/`)
 
-Mostly read-only public access. A few operations write data (cart management, account creation, account updates) and several require a customer JWT.
+Paths below are under `/api/front/`.
 
-| Resource | Endpoint | Operations |
-|----------|----------|------------|
-| Products | `/api/front/products` | GET (collection, item) |
-| Categories | `/api/front/categories` | GET (collection, item) |
-| Brands | `/api/front/brands` | GET (collection, item) |
-| Contents | `/api/front/contents` | GET (collection, item) |
-| Feature products | `/api/front/feature_products` | GET (collection, item) |
-| Cart | `/api/front/carts` | POST, GET (item), PUT, DELETE |
-| Current cart | `/api/front/cart` | GET |
-| Customers | `/api/front/customers` | POST |
-| Customer account | `/api/front/account/customers/{id}` | GET, PUT |
-| Orders | `/api/front/account/orders` | GET (collection) |
-| Order detail | `/api/front/account/orders/{id}` | GET |
-| Countries | `/api/front/countries` | GET (collection, item) |
-| Sales | `/api/front/sales` | GET (collection, item) |
-| Product relation types | `/api/front/product_association_types` | GET (collection, item) |
-| Product relations | `/api/front/product_associations` | GET (collection, item) |
-| Account order returns | `/api/front/account/order_returns` | GET (collection, item), POST |
-| Account subscriptions | `/api/front/account/subscriptions` | GET (collection, item), POST (`cancel`, `pause`, `resume`, `payment_method`) |
-| Subscription plans | `/api/front/subscription_plans` | GET (collection, item) |
-| Guest account conversion | `/api/front/guest-customers/{id}/convert` | POST |
-| Checkout | `/api/front/account/checkout/{cartId}` | POST (`delivery_address`, `invoice_address`, `delivery_module`, `payment_module`, `place`), GET (`validation`) |
+#### Public catalogue and shop data
+
+| Path | Operations |
+|------|------------|
+| `products`, `categories`, `brands`, `contents`, `folders` | read |
+| `product_sale_elements`, `product_sale_elements_product_image`, `product_sale_elements_product_video` | read |
+| `product_images`, `product_documents`, `product_videos` | read, plus `{id}/file` |
+| `category_images`, `category_documents`, `content_images`, `content_documents`, `module_images` | read, plus `{id}/file` |
+| `product_categories/{product}/categories/{category}`, `product_prices/{productSaleElements}/currencies/{currency}`, `product_associated_contents/{id}`, `content_folders/{content}/folders/{folder}`, `attribute_combinations/{productSaleElements}/attribute_av/{attributeAv}` | `GET` |
+| `product_association_types`, `product_associations`, `product_bundle_items` | read |
+| `attributes`, `attribute_avs`, `features`, `feature_avs`, `feature_products` | read |
+| `taxes`, `tax_rules`, `tax_rules_country/{id}` | `GET` |
+| `countries` (and `iso/{isoalpha3}`), `currencies`, `languages`, `customer_titles`, `order_statutes` (and `code/{code}`), `visitor_country` | `GET` |
+| `delivery_modules`, `delivery_modules/{moduleId}/delivery_dates`, `delivery_pickup_locations/{city}/{zipcode}`, `payment/modules`, `payment/express-buttons` | `GET` |
+| `sales`, `sale_units`, `subscription_plans` | read |
+| `tfilters/{resource}` | `GET` |
+
+#### Cart and visitors
+
+| Path | Operations |
+|------|------------|
+| `carts` | `POST` |
+| `carts/{id}` | `GET`, `PUT`, `DELETE`, with the token of the owner |
+| `cart` | `GET` |
+| `cart_items` | `POST`, `GET`, `PUT`, `DELETE`, owner only |
+| `customers` | `POST` |
+| `guest-customers`, `guest-customers/{id}/convert` | `POST` |
+| `guest/addresses` | `POST`, with a guest token |
+| `guest-orders/{token}`, `company-invitations/{token}` | `GET` |
+
+#### Customer account
+
+These need a customer JWT and only reach the data of that customer.
+
+| Path | Operations |
+|------|------------|
+| `account/customers/{id}` | `GET`, `PUT` |
+| `account/addresses` | `POST`, `GET`, `PUT`, `DELETE` |
+| `account/orders`, `account/order_products`, `account/order_shipments` | `GET` |
+| `account/order_returns` | `GET`, `POST` |
+| `account/order_return_reasons`, `account/order_return_statutes` | `GET` |
+| `account/payment_methods` | `GET`, `PATCH`, `DELETE` |
+| `account/subscriptions` | `GET`, `POST` (`cancel`, `pause`, `resume`, `payment_method`) |
+| `account/quotes` | `GET`, `POST`, `counter-offer`, `accept`, `reject`, `revisions` |
+| `account/company` | `GET`, `PATCH` |
+| `account/company/customers` | `GET`, `PATCH`, `DELETE` |
+| `account/company/roles` | `GET` |
+| `account/company/invitations`, `account/company/invitations/accept` | `POST` |
+| `account/purchase-lists` | `GET`, `POST`, `PATCH`, `DELETE`, with their items, `duplicate` and creation from a cart or an order |
+| `account/quick-order/resolve`, `account/quick-order/{cartId}/add` | `POST` |
+| `account/checkout/{cartId}` | `POST` (`delivery_address`, `invoice_address`, `delivery_module`, `delivery_date`, `payment_module`, `place`), `GET` (`validation`) |
+| `customer_groups/{id}` | `GET`, the group of the customer |
 
 :::note
-The current-cart shortcut `/api/front/cart` returns the cart bound to the current session through a dedicated controller, so you do not need to know its `id`. The collection-style `/api/front/carts/{id}` operations require customer authentication.
+`/api/front/cart` returns the cart of the current session through a dedicated controller, so its `id` is not needed. The `/api/front/carts/{id}` operations need the token of the cart's owner, a customer or a guest.
 :::
 
 :::caution
-Customer and order personal-data routes (`/api/front/account/customers/{id}`, `/api/front/account/orders`, `/api/front/account/orders/{id}`) require a customer JWT and only expose the authenticated customer's own data. The `POST /api/front/customers` operation is the public account-creation endpoint.
+`POST /api/front/customers` is the public account-creation endpoint. The `account/` paths require a customer JWT and only expose the authenticated customer's own data.
 :::
 
 The checkout operations are documented on their own page: [Checkout over the front API](../checkout.md).
@@ -105,7 +226,7 @@ Since 3.4 the front API no longer serves promotions. `GET /api/front/coupons`, `
 }
 ```
 
-`firstname`, `lastname`, `email` and `password` are required. `langId` is optional and must be an existing language. `registrationToken` is optional: left out, the account joins the default customer group, and a token that opens no group is refused with nothing created. The fields `customerTitle` and `lang` (an IRI) are not read. The e-mail address must not belong to an account yet, and the password must reach the length set by `password.length` (12 by default since 3.5) and hold a lowercase letter, an uppercase letter, a digit and a special character. Before 3.5, only the length was checked.
+`firstname`, `lastname`, `email` and `password` are required. `langId` is optional and must be an existing language. `registrationToken` is optional, and without it the account joins the default customer group. A token that opens no group is refused, and nothing is created. The field `customerTitle` and the IRI field `lang` are not read. The e-mail address must not belong to an account yet, and the password must reach the length set by `password.length` (12 by default since 3.5) and hold a lowercase letter, an uppercase letter, a digit and a special character. Before 3.5, only the length was checked.
 
 An account read from `/api/front/account/customers/{id}` no longer carries `confirmationToken`. A client that read it must use the link sent by e-mail.
 
@@ -233,7 +354,7 @@ every price when it is sent, and a price in the default currency is required:
 
 ## Newsletter subscribers
 
-`/api/admin/news_letters` lists and edits the subscribers. It needs the rights on customers. It filters on `id`, `email` and `unsubscribed`. It keeps working when the shop has turned its newsletter off. See [Newsletter](../../features/newsletter.md).
+`/api/admin/news_letters` lists and edits the subscribers. It needs the `admin.newsletter` right, which no profile holds until an administrator grants it. It filters on `id`, `email` and `unsubscribed`. It keeps working when the shop has turned its newsletter off. See [Newsletter](../../features/newsletter.md).
 
 ## Payment journal and capture
 
@@ -266,7 +387,7 @@ Content-Type: application/json
 | `403` | The administrator lacks the `admin.order.payment-capture` right. |
 | `404` | No such order. |
 | `409` | The same amount was captured on the order within the last minute, or another worker is writing its journal. A repeated call is not taken twice. |
-| `422` | The module takes the price at once, nothing is left to capture (a capture waiting for its answer counts as taken), the amount is not positive, has more decimals than the currency or exceeds the authorization, or the provider refused. |
+| `422` | The module takes the price at once, nothing is left to capture, the amount is not positive, has more decimals than the currency or exceeds the authorization, or the provider refused. A capture waiting for its answer counts as taken. |
 | `429` | The administrator account asked more captures than `THELIA_API_RATE_LIMIT_ORDER_CAPTURE` allows in a minute, 10 by default. The answer carries `Retry-After` and the module is not called. See [Rate limiting](../rate-limiting.md). |
 | `502` | The module could not reach its provider. The capture stays pending in the journal. |
 | `500` | Any other failure. It is a fault of the shop, not the silence of the provider. |
@@ -310,14 +431,14 @@ The product collection, both on `/api/admin/products` and on `/api/front/product
 | `updatedAt` | The date the product was last written |
 | `title` | The product title in the requested language |
 
-The two `productCategories` sorts need the `productCategories.category.id` filter in the same request (see [OrderFilter](../filters.md#orderfilter)). The newest arrivals of a category come with:
+The two `productCategories` sorts need the `productCategories.category.id` filter in the same request, as [OrderFilter](../filters.md#orderfilter) describes. The newest arrivals of a category come with:
 
 ```http
 GET /api/front/products?productCategories.category.id=10&order[productCategories.createdAt]=desc
 ```
 
 `order[title]` is a filter of its own rather than the generic one, because a title lives in the
-translation rows of the product: sorting through the plain relation path would multiply the rows
+translation rows of the product, and sorting through the plain relation path would multiply the rows
 of the collection. It takes the same `asc` and `desc` values as the others.
 
 Several keys can be combined, and they apply in the order they are written:
@@ -342,8 +463,10 @@ GET /api/front/products?order[position]=asc&order[title]=asc
             "ref": "PROD-001",
             "visible": true,
             "i18ns": {
-                "title": "Product Title",
-                "description": "..."
+                "en_US": {
+                    "title": "Product Title",
+                    "description": "..."
+                }
             }
         }
     ],
@@ -376,10 +499,12 @@ Accept: application/ld+json
     "position": 1,
     "createdAt": "2024-01-15T10:30:00+00:00",
     "i18ns": {
-        "title": "Product Title",
-        "description": "Full product description...",
-        "chapo": "Short description",
-        "postscriptum": "Additional notes"
+        "en_US": {
+            "title": "Product Title",
+            "description": "Full product description...",
+            "chapo": "Short description",
+            "postscriptum": "Additional notes"
+        }
     },
     "productCategories": [...],
     "productSaleElements": [...],
@@ -488,25 +613,12 @@ Authorization: Bearer {token}
 ## Error responses
 
 :::note
-Error responses use the Hydra format regardless of the `Accept` header you send.
+An error is sent as `application/problem+json`. With `Accept: application/ld+json` it also carries the Hydra keys shown below. With `Accept: application/json` it holds only `title`, `detail`, `status` and `type`.
 :::
 
 ### 400 Bad Request
 
-```json
-{
-    "@context": "/api/contexts/ConstraintViolationList",
-    "@type": "ConstraintViolationList",
-    "hydra:title": "An error occurred",
-    "hydra:description": "ref: This value should not be blank.",
-    "violations": [
-        {
-            "propertyPath": "ref",
-            "message": "This value should not be blank."
-        }
-    ]
-}
-```
+A request the API cannot read, such as a body that is not valid JSON, answers `400` with the same keys as the `404` below.
 
 ### 422 Unprocessable Entity
 
@@ -554,7 +666,7 @@ An email address another customer already uses is refused.
 
 Since 3.5, a price created without a promo price, or with a promo price of 0, takes its price as promo price. A `PATCH` that sends `promoPrice: 0` on an existing price still writes 0, and an article on sale is then sold at 0.
 
-Property names are the ones the resource declares: a payload sending
+Property names are the ones the resource declares, so a payload sending
 `firstName` where the customer resource reads `firstname` is refused as a
 customer without a first name. A `quantity` of `0` is accepted.
 
@@ -580,7 +692,11 @@ payload:
 ```json
 {
     "@context": "/api/contexts/Error",
+    "@id": "/api/errors/404",
     "@type": "hydra:Error",
+    "detail": "Not Found",
+    "status": 404,
+    "type": "/errors/404",
     "hydra:title": "An error occurred",
     "hydra:description": "Not Found"
 }
@@ -588,12 +704,12 @@ payload:
 
 ### 401 Unauthorized
 
+A missing or refused token is answered before the request reaches the API, so the body is the same whatever the `Accept` header:
+
 ```json
 {
-    "@context": "/api/contexts/Error",
-    "@type": "hydra:Error",
-    "hydra:title": "An error occurred",
-    "hydra:description": "Full authentication is required to access this resource."
+    "code": 401,
+    "message": "JWT Token not found"
 }
 ```
 
@@ -606,7 +722,7 @@ payload:
 | HTML | `text/html` | Serves the interactive OpenAPI documentation |
 
 :::note
-JSON-LD (`application/ld+json`) is the canonical format Thelia configures for its API and the one used throughout the examples below.
+JSON-LD (`application/ld+json`) is the canonical format Thelia configures for its API and the one used in the examples of this page.
 :::
 
 ## OpenAPI documentation

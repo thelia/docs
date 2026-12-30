@@ -5,7 +5,7 @@ sidebar_position: 4
 
 # Translatable Resources
 
-Many e-commerce entities (products, categories, content) require multilingual support. Thelia provides `AbstractTranslatableResource` for resources with i18n data.
+Many e-commerce entities, such as products, categories and content, require multilingual support. Thelia provides `AbstractTranslatableResource` for resources with i18n data.
 
 ## AbstractTranslatableResource
 
@@ -67,7 +67,7 @@ public I18nCollection $i18ns;
 
 ## Creating the I18n resource
 
-Each translatable resource needs a corresponding I18n resource:
+Each translatable resource needs a corresponding I18n resource. As for any resource, each field needs a getter and a setter:
 
 ```php
 <?php
@@ -89,7 +89,7 @@ class ProductReviewI18n extends I18n
         ProductReview::GROUP_FRONT_WRITE,
     ])]
     #[NotBlank(groups: [ProductReview::GROUP_ADMIN_WRITE])]
-    public ?string $title = null;
+    protected ?string $title = null;
 
     #[Groups([
         ProductReview::GROUP_ADMIN_READ,
@@ -97,7 +97,31 @@ class ProductReviewI18n extends I18n
         ProductReview::GROUP_FRONT_READ,
         ProductReview::GROUP_FRONT_WRITE,
     ])]
-    public ?string $content = null;
+    protected ?string $content = null;
+
+    public function getTitle(): ?string
+    {
+        return $this->title;
+    }
+
+    public function setTitle(?string $title): self
+    {
+        $this->title = $title;
+
+        return $this;
+    }
+
+    public function getContent(): ?string
+    {
+        return $this->content;
+    }
+
+    public function setContent(?string $content): self
+    {
+        $this->content = $content;
+
+        return $this;
+    }
 }
 ```
 
@@ -151,13 +175,13 @@ class FaqItem extends AbstractTranslatableResource
     public const GROUP_FRONT_READ = 'front:faq_item:read';
 
     #[Groups([self::GROUP_ADMIN_READ, self::GROUP_FRONT_READ])]
-    public ?int $id = null;
+    protected ?int $id = null;
 
     #[Groups([self::GROUP_ADMIN_READ, self::GROUP_ADMIN_WRITE])]
-    public ?int $position = null;
+    protected ?int $position = null;
 
     #[Groups([self::GROUP_ADMIN_READ, self::GROUP_ADMIN_WRITE])]
-    public bool $visible = true;
+    protected bool $visible = true;
 
     #[I18nConstraint(groups: [self::GROUP_ADMIN_WRITE])]
     #[Groups([
@@ -166,6 +190,42 @@ class FaqItem extends AbstractTranslatableResource
         self::GROUP_FRONT_READ,
     ])]
     public I18nCollection $i18ns;
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function setId(?int $id): self
+    {
+        $this->id = $id;
+
+        return $this;
+    }
+
+    public function getPosition(): ?int
+    {
+        return $this->position;
+    }
+
+    public function setPosition(?int $position): self
+    {
+        $this->position = $position;
+
+        return $this;
+    }
+
+    public function isVisible(): bool
+    {
+        return $this->visible;
+    }
+
+    public function setVisible(bool $visible): self
+    {
+        $this->visible = $visible;
+
+        return $this;
+    }
 
     public static function getI18nResourceClass(): string
     {
@@ -200,7 +260,7 @@ class FaqItemI18n extends I18n
         FaqItem::GROUP_FRONT_READ,
     ])]
     #[NotBlank(groups: [FaqItem::GROUP_ADMIN_WRITE])]
-    public ?string $question = null;
+    protected ?string $title = null;
 
     #[Groups([
         FaqItem::GROUP_ADMIN_READ,
@@ -208,13 +268,37 @@ class FaqItemI18n extends I18n
         FaqItem::GROUP_FRONT_READ,
     ])]
     #[NotBlank(groups: [FaqItem::GROUP_ADMIN_WRITE])]
-    public ?string $answer = null;
+    protected ?string $answer = null;
+
+    public function getTitle(): ?string
+    {
+        return $this->title;
+    }
+
+    public function setTitle(?string $title): self
+    {
+        $this->title = $title;
+
+        return $this;
+    }
+
+    public function getAnswer(): ?string
+    {
+        return $this->answer;
+    }
+
+    public function setAnswer(?string $answer): self
+    {
+        $this->answer = $answer;
+
+        return $this;
+    }
 }
 ```
 
 ## I18nConstraint
 
-Validate required locales:
+Validate that a translation is there:
 
 ```php
 use Thelia\Api\Bridge\Propel\Validator\I18nConstraint;
@@ -223,14 +307,14 @@ use Thelia\Api\Bridge\Propel\Validator\I18nConstraint;
 public I18nCollection $i18ns;
 ```
 
-This ensures at least one locale has the required fields filled.
+The constraint requires at least one locale with a non-empty `title`, so the I18n resource needs a `title` field. It is not checked on `PATCH`.
 
 ## Accessing translations via DataAccessService
 
-When using `DataAccessService::resources()` (in PHP or via the `resources()` Twig function), the `i18ns` property is **automatically flattened** to the current locale.
+When using `DataAccessService::resources()`, in PHP or through the `resources()` Twig function, the `i18ns` property is **automatically flattened** to the current locale. On a front route, a record that has no translation in that locale takes the one of the default language, if the shop is set to replace missing translations. A record with neither keeps its `i18ns` keyed by locale.
 
 :::important
-The DataAccessService always returns translations for the **current locale only**. You cannot access other locales via this method.
+The DataAccessService returns one translation per record. You cannot ask it for another locale.
 :::
 
 ### In Twig
@@ -299,48 +383,44 @@ Response includes all locales:
 ```
 
 :::important
-This multi-locale shape is what **both** the `/api/admin` and `/api/front` HTTP endpoints return. The front endpoints are **not** flattened either: `i18ns` is always keyed by locale over HTTP.
+This multi-locale shape is what **both** the `/api/admin` and `/api/front` HTTP endpoints return. The front endpoints are **not** flattened either, so `i18ns` is always keyed by locale over HTTP.
 
-Flattening to the current locale happens **only** through the `DataAccessService` (the `resources()` Twig function and the PHP service), not on the HTTP API. Source: `ResourceService::formatI18ns()` in `core/lib/Thelia/Api/Service/API/ResourceService.php`.
+Flattening to the current locale happens **only** through the `DataAccessService`, with the `resources()` Twig function or the PHP service, not on the HTTP API. The source is `ResourceService::formatI18ns()` in `core/lib/Thelia/Api/Service/API/ResourceService.php`.
 :::
 
 ## Propel I18n Table
 
-Your Propel schema should include an i18n table:
+Declare the translated columns with the `i18n` behavior of Propel. It generates the `faq_item_i18n` table and the `setLocale()` method that the API calls to write each translation:
 
 ```xml
-<table name="faq_item">
-    <column name="id" type="INTEGER" primaryKey="true" autoIncrement="true"/>
+<table name="faq_item" namespace="MyModule\Model">
+    <column name="id" type="INTEGER" primaryKey="true" required="true" autoIncrement="true"/>
     <column name="position" type="INTEGER"/>
     <column name="visible" type="BOOLEAN" default="true"/>
-</table>
-
-<table name="faq_item_i18n">
-    <column name="id" type="INTEGER" primaryKey="true"/>
-    <column name="locale" type="VARCHAR" size="5" primaryKey="true"/>
-    <column name="question" type="CLOB"/>
+    <column name="title" type="VARCHAR" size="255"/>
     <column name="answer" type="CLOB"/>
-    <foreign-key foreignTable="faq_item" onDelete="CASCADE">
-        <reference local="id" foreign="id"/>
-    </foreign-key>
+
+    <behavior name="i18n">
+        <parameter name="i18n_columns" value="title, answer"/>
+    </behavior>
 </table>
 ```
 
 ## Core translatable resources
 
-Thelia provides these translatable resources:
+Among the translatable resources of the core:
 
 | Resource | I18n Fields |
 |----------|-------------|
 | `Product` | title, description, chapo, postscriptum |
-| `Category` | title, description, chapo, postscriptum |
-| `Content` | title, description, chapo, postscriptum |
-| `Folder` | title, description, chapo, postscriptum |
-| `Brand` | title, description, chapo |
-| `Feature` | title |
-| `FeatureAv` | title |
-| `Attribute` | title |
-| `AttributeAv` | title |
+| `Category` | title, description, chapo, postscriptum, metaTitle, metaDescription, metaKeywords |
+| `Content` | title, description, chapo, postscriptum, metaTitle, metaDescription, metaKeywords |
+| `Folder` | title, description, chapo, postscriptum, metaTitle, metaDescription, metaKeywords |
+| `Brand` | title, description, chapo, postscriptum |
+| `Feature` | title, description, chapo, postscriptum |
+| `FeatureAv` | title, description, chapo, postscriptum |
+| `Attribute` | title, description, chapo, postscriptum |
+| `AttributeAv` | title, description, chapo, postscriptum |
 
 ## Best practices
 

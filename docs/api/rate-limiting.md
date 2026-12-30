@@ -7,15 +7,15 @@ sidebar_position: 8
 
 Thelia caps how fast a single caller can use the API, and how many login attempts it gets. The caps are on by default, and every figure is an environment variable so the person who runs the shop can move it without touching code.
 
-Four things are capped: login attempts on both API login endpoints, token refreshes on both refresh endpoints, captures of an authorized payment, and every other call under `/api` on a wider budget that depends on who is calling.
+Every call under `/api` draws on a budget that depends on who is calling. Login attempts, token refreshes, captures of an authorized payment, quote requests and counter-offers have variables of their own, and a few [operations](#caps-on-single-operations) have fixed caps.
 
 The capture cap is on top of the administration budget, which is sized for screens that fan out into reads. A capture takes money and calls the payment provider, so each administrator account gets its own budget of captures. The same amount asked twice within a minute is refused on its own with a `409`. A shop whose reconciliation tool captures in batches raises the figure.
 
-One more cap is not a rate limit but belongs with them: a collection page never returns more than 100 items, whatever `itemsPerPage` asks for. See [Filters & Pagination](./filters).
+One more cap is not a rate limit but belongs with them. A collection page never returns more than 100 items, whatever `itemsPerPage` asks for. See [Filters & Pagination](./filters).
 
 ## What a capped caller gets
 
-A caller over its budget gets `429 Too Many Requests`, a `Retry-After` header in seconds, and the same body every time:
+A caller over its login, refresh, capture or general budget gets `429 Too Many Requests`, a `Retry-After` header in seconds, and the same body every time:
 
 ```json
 {
@@ -24,15 +24,29 @@ A caller over its budget gets `429 Too Many Requests`, a `Retry-After` header in
 }
 ```
 
-The body says nothing about which cap was reached, how much budget is left, or whether the identifier that was tried names an account. That is deliberate: a refusal that varied would answer "does this account exist" for anyone working through a list.
+The body says nothing about which cap was reached, how much budget is left, or whether the identifier that was tried names an account. That is deliberate, because a refusal that varied would answer "does this account exist" for anyone working through a list.
 
 A client should read `Retry-After` and wait. A client that retries immediately makes the shop pay for the refusal twice.
 
-An ordinary authentication failure is unchanged: a wrong password still gets its usual `401` with `{"code": 401, "message": "Invalid credentials."}`, and no `Retry-After`.
+An ordinary authentication failure is unchanged. A wrong password still gets its usual `401` with `{"code": 401, "message": "Invalid credentials."}`, and no `Retry-After`.
+
+## Caps on single operations
+
+Some operations have a budget of their own, on top of the general one. These figures are fixed in `framework.php`, and only the stock holds have environment variables.
+
+| Operation | Budget |
+|-----------|--------|
+| `POST /api/front/customers`, `POST /api/front/guest-customers` | 5 per hour per e-mail address, 20 per hour per caller |
+| Holding stock for a cart, on a shop that reserves stock | `THELIA_STOCK_RESERVATION_RATE_LIMIT_PER_CART` (`60`) per hour per cart, `THELIA_STOCK_RESERVATION_RATE_LIMIT_PER_CLIENT` (`300`) per hour per caller |
+| Quick order and purchase lists | 30 per minute per customer account |
+| `POST /api/front/account/order_returns` | 20 per hour per customer account |
+| Company invitations | 20 per hour per company, 10 per hour per caller |
+
+These also answer `429`, with the error body of the operation rather than the one above. The allowlist does not cover them.
 
 ## Settings
 
-All figures are per minute. Set them in `.env.local`, in the web server's environment, or wherever your host passes environment variables.
+Figures are per minute, except the two quote budgets, which are per hour. Set them in `.env.local`, in the web server's environment, or wherever your host passes environment variables.
 
 | Variable | Default | Counted per | Applies to |
 |----------|---------|-------------|------------|
@@ -43,6 +57,8 @@ All figures are per minute. Set them in `.env.local`, in the web server's enviro
 | `THELIA_API_RATE_LIMIT_FRONT_AUTHENTICATED` | `800` | customer account | `/api/**` for a logged-in customer |
 | `THELIA_API_RATE_LIMIT_ADMIN` | `2000` | administrator account | `/api/**` for a logged-in administrator |
 | `THELIA_API_RATE_LIMIT_ORDER_CAPTURE` | `10` | administrator account | `POST /api/admin/orders/{orderId}/capture` |
+| `THELIA_API_RATE_LIMIT_QUOTE_REQUEST` | `10` | customer account, per hour | `POST /api/front/account/quotes` |
+| `THELIA_API_RATE_LIMIT_QUOTE_COUNTER_OFFER` | `30` | customer account, per hour | counter-offers on a quote |
 | `THELIA_API_RATE_LIMIT_ALLOWLIST` | *(empty)* | n/a | see [Exempting a caller](#exempting-a-caller) |
 
 ```bash
@@ -51,7 +67,7 @@ THELIA_API_RATE_LIMIT_ANONYMOUS=400
 THELIA_API_RATE_LIMIT_LOGIN_ATTEMPTS=5
 ```
 
-All windows are sliding: a caller cannot spend a whole budget twice by straddling the moment a fixed window would roll over.
+All windows are sliding, so a caller cannot spend a whole budget twice by straddling the moment a fixed window would roll over.
 
 ### Why login has two figures
 
@@ -79,16 +95,16 @@ THELIA_API_RATE_LIMIT_ALLOWLIST=203.0.113.7,198.51.100.0/24,2001:db8::/32
 
 What it costs, and what it does not cover:
 
-- It exempts the general budget and the token refresh budget. It never exempts login attempts: an integration holds a token, it does not log in over and over, so there is no legitimate reason to uncap that.
+- It exempts the general budget and the token refresh budget. It never exempts login attempts. An integration holds a token and does not log in over and over, so there is no legitimate reason to uncap that.
 - It is read from the caller's address only, never from anything the caller sends. A header or a query parameter would let any caller exempt itself.
 - There is no exemption by token. A token is a secret that rotates, and pinning one in configuration on every server is a worse problem than the one it solves.
-- An exempt address is uncapped, and so is anything that can reach the API from it: another container on the same host, a compromised job, a proxy that forwards on its behalf. Keep the list to addresses you control, and as narrow as your network allows.
+- An exempt address is uncapped, and so is anything that can reach the API from it, such as another container on the same host, a compromised job or a proxy that forwards on its behalf. Keep the list to addresses you control, and as narrow as your network allows.
 
-Prefer giving the integration its own account and raising `THELIA_API_RATE_LIMIT_FRONT_AUTHENTICATED` over exempting an address: the budget still exists, and the integration is still visible in the logs.
+Prefer giving the integration its own account and raising `THELIA_API_RATE_LIMIT_FRONT_AUTHENTICATED` over exempting an address. The budget still exists, and the integration is still visible in the logs.
 
 ### A headless storefront rendered on the server
 
-A storefront that renders on the server, a Next.js or Nuxt front in front of Thelia, calls `/api/front` anonymously on behalf of every visitor it serves, and it does so from its own address. Thelia sees one caller, so the whole storefront shares the anonymous budget of 200 a minute. A handful of simultaneous visitors is enough to reach it, and Thelia then answers `429` to the storefront, which turns into an error page for people who never called the API themselves.
+A storefront that renders on the server, such as a Next.js or Nuxt application in front of Thelia, calls `/api/front` anonymously on behalf of every visitor it serves, and it does so from its own address. Thelia sees one caller, so the whole storefront shares the anonymous budget of 200 a minute. A handful of simultaneous visitors is enough to reach it, and Thelia then answers `429` to the storefront, which turns into an error page for people who never called the API themselves.
 
 Put the storefront's address in `THELIA_API_RATE_LIMIT_ALLOWLIST`. If you would rather keep a ceiling on it, raise `THELIA_API_RATE_LIMIT_ANONYMOUS` to something the storefront cannot reach at its expected traffic instead, and measure it under load rather than guessing.
 
@@ -98,7 +114,7 @@ Either way, the storefront still has to cap its own visitors, because Thelia can
 
 Read this before deploying. Without it, everything above counts wrongly.
 
-An application behind a reverse proxy, a load balancer or a CDN sees the proxy's address on every request, not the visitor's. All three caps are counted per caller, so every visitor in the world shares one budget: the shop starts refusing its own customers, and one caller trying passwords spends everybody's login attempts.
+An application behind a reverse proxy, a load balancer or a CDN sees the proxy's address on every request, not the visitor's. The login, token refresh and anonymous caps are counted per caller, so every visitor in the world shares one budget. The shop starts refusing its own customers, and one caller trying passwords spends everybody's login attempts.
 
 Symfony reads the real address from the forwarded headers only when it is told which proxies to trust:
 
@@ -114,15 +130,15 @@ framework:
     trusted_headers: ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-port', 'x-forwarded-prefix']
 ```
 
-Two rules that matter more than the syntax. List your own proxies rather than a wildcard: a caller whose address is trusted can claim to be any address it likes, which turns the cap off for whoever knows the trick and pins it on whoever they name. Then check what the shop actually sees, because a refused login is written to the log with the caller's address (see below). If every line shows one address and it is your proxy's, the configuration is not in effect yet.
+Two rules matter more than the syntax. List your own proxies rather than a wildcard, because a caller whose address is trusted can claim to be any address it likes, which turns the cap off for whoever knows the trick and pins it on whoever they name. Then check what the shop actually sees, because a refused login is written to the log with the caller's address (see below). If every line shows one address and it is your proxy's, the configuration is not in effect yet.
 
-Limiting further upstream, at the proxy or in a web application firewall, still works and still helps. It is not a replacement: a proxy counts requests, and cannot tell a login attempt from a page of catalogue.
+Limiting further upstream, at the proxy or in a web application firewall, still works and still helps. It is not a replacement, because a proxy counts requests and cannot tell a login attempt from a page of catalogue.
 
 ## Running on more than one server
 
 The counters live in the application cache pool (`cache.rate_limiter`, backed by `cache.app`). On a single server the default filesystem cache is enough.
 
-On more than one server, a filesystem cache is local to each: the effective cap becomes the configured figure multiplied by the number of servers, and it drifts as callers land on different ones. Point `cache.app` at a store all the servers share, Redis or Memcached, and the caps hold across the fleet:
+On more than one server, a filesystem cache is local to each, so the effective cap becomes the configured figure multiplied by the number of servers, and it drifts as callers land on different ones. Point `cache.app` at a store all the servers share, Redis or Memcached, and the caps hold across the fleet:
 
 ```yaml
 # config/packages/cache.yaml
@@ -134,7 +150,7 @@ framework:
 
 Two more things follow from the counters living in a cache:
 
-- A cache flush resets them. Deliberate, and harmless: the caps rebuild on the next call.
+- A cache flush resets them. It is deliberate and harmless, since the caps rebuild on the next call.
 - The store is on the hot path of every API call, one read and one write per request. A store that is slow or unreachable makes the API slow.
 
 ## The log of refused authentications
@@ -153,7 +169,7 @@ Each line names the caller, the identifier that was aimed at, the endpoint, and 
 
 It is a separate file on purpose. The main handler only writes its buffer out when something errors, and a run of failed logins produces warnings and nothing else, so it would never reach the disk. The file is also the thing to point a log watcher or a ban tool at, and it is kept for thirty rotations rather than seven, because an attempt spread over weeks is only visible if the weeks are still there.
 
-A refused token refresh names no identifier: a refresh token is opaque, and a caller trying one has not said who it claims to be.
+A refused token refresh names no identifier, because a refresh token is opaque, and a caller trying one has not said who it claims to be.
 
 ## In the test environment
 
@@ -169,13 +185,14 @@ THELIA_API_RATE_LIMIT_TOKEN_REFRESH=100000
 THELIA_API_RATE_LIMIT_ANONYMOUS=100000
 THELIA_API_RATE_LIMIT_FRONT_AUTHENTICATED=100000
 THELIA_API_RATE_LIMIT_ADMIN=100000
+THELIA_API_RATE_LIMIT_ORDER_CAPTURE=100000
 ```
 
 The counters outlive a single test, so a test that reaches a cap should clear the `cache.rate_limiter` pool in its `setUp()` and use a caller address of its own. Otherwise it passes alone and fails when the suite replays it inside the same minute.
 
 ## Calls refused before they are counted
 
-The general budget is spent by calls that reach the API after the firewall has said who is calling. A call the firewall turns down first is not counted: a request without a valid token on a route that needs one gets its `401` and spends nothing, and a request for a path that does not exist gets its `404` the same way. Neither reads the database or serializes anything, which is what the budget protects. A caller that only ever collects `401` and `404` answers is a matter for the web server or a proxy in front of it, which see every request, not for the application.
+The general budget is spent by calls that reach the API after the firewall has said who is calling. A call the firewall turns down first is not counted. A request without a valid token on a route that needs one gets its `401` and spends nothing, and a request for a path that does not exist gets its `404` the same way. Neither reads the database or serializes anything, which is what the budget protects. A caller that only ever collects `401` and `404` answers is a matter for the web server or a proxy in front of it, which see every request, not for the application.
 
 ## The shop does not cap itself
 

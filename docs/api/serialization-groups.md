@@ -170,7 +170,7 @@ class Product extends AbstractTranslatableResource
 ### Admin vs front
 
 ```php
-class Customer extends AbstractTranslatableResource
+class Customer implements PropelResourceInterface
 {
     // Visible everywhere
     #[Groups([
@@ -205,9 +205,8 @@ class Product extends AbstractTranslatableResource
     #[Groups([self::GROUP_ADMIN_WRITE])]
     public string $ref;
 
-    // Only settable on create (not updateable)
+    // Also applied on update: refuse a change with validation
     #[Groups([self::GROUP_ADMIN_WRITE])]
-    // Note: Use validation to prevent updates
     public int $creatorId;
 
     // Only on updates
