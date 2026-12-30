@@ -9,7 +9,7 @@ The address loop lists customer addresses.
 
 | Argument | Description                                                                                              | Default | Example                           |
 |----------|:---------------------------------------------------------------------------------------------------------|:-------:|:----------------------------------|
-| customer | A customer id, or the keyword `current` for the addresses of the logged-in customer.                     | current | customer="current", customer="11" |
+| customer | A customer id, or the keyword `current` for the addresses of the logged-in customer. With `current`, the loop returns nothing when nobody is signed in. | current | customer="current", customer="11" |
 | default  | A boolean value, or `*`. `true` returns the default address of the customer, `false` returns the others. |         | default="true"                    |
 | exclude  | A single or a list of address ids to exclude, or `none`.                                                 |         | exclude="456,123"                 |
 | id       | A single or a list of address ids. `*` or `any` keeps all of them.                                       |         | id="2", id="1,4,7"                |

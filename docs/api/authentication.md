@@ -208,7 +208,11 @@ GET /api/front/categories
 GET /api/front/brands
 ```
 
-These routes leave out what is closed to the visitor, such as a product of a private sale or a category reserved to a customer group. Add `visible=true` to the request to list only what is online.
+These routes serve what is online and open to the visitor. An offline product, category or brand answers 404 and is left out of the lists, like a product of a private sale or a category reserved to a customer group. The images, documents, prices and combinations of a product follow it.
+
+An online category under an offline parent stays available, because its page does too.
+
+A template that reads the same addresses with `resources()` also gets the offline rows, since an order history shows products the shop no longer sells. Pass `visible: true` when a template lists products.
 
 ### Customer-authenticated routes
 
