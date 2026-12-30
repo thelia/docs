@@ -5,7 +5,7 @@ sidebar_position: 7
 
 # What the Back Office Offers
 
-This page describes what the `default-twig` back office does for the people who use it, screen by screen. For how the bundle is built, see [Back-Office Development](./index.md). The rights named below are the ones an administration profile grants: view, create, update and delete, per resource.
+This page describes, screen by screen, what the `default-twig` back office lets its users do. For how the bundle is built, see [Back-Office Development](./index.md). The rights named below are the ones an administration profile grants: view, create, update and delete, per resource.
 
 ## Dashboard
 
@@ -20,12 +20,14 @@ The page holds:
 
 Some rules decide what a figure means:
 
-- **Revenue** adds up the orders in the paid, processing and sent statuses. **Orders** counts every order created in the period, whatever its status. **Average order** is the revenue divided by that count.
+- **Revenue** adds up the orders in the paid, processing and sent statuses. **Orders** counts every order created in the period, whatever its status. **Average order** is the revenue divided by the number of paid, processing and sent orders.
 - The alert **unpaid orders over 48h** counts the orders still in the not paid status that were created at least 48 hours ago. The alert **orders awaiting shipment** counts the orders in the paid or processing status. Neither follows the period.
 - A third alert appears when [order returns](../features/order-returns.md) are enabled: return requests that have waited for an answer for more than 48 hours.
 - **Recent orders** shows the 8 latest orders, and the **Order status** chart counts every order, both whatever the period.
+- On a shop with [subscriptions](../features/subscriptions.md), a **Monthly recurring revenue** card shows to the administrators allowed to see them.
+- A content or a folder whose scheduled publication or withdrawal date passed more than 24 hours ago raises an alert, because the `content:publish-scheduled` task has not handled it.
 - **Top selling products** ranks the products of the period by units sold and shows the first 5, with the units and the amount sold. The ranking counts the order lines of every status, unpaid and cancelled orders included.
-- **Low stock** lists the 5 combinations with the lowest stock, among those at 5 units or fewer.
+- **Low stock** lists the 5 combinations with the lowest stock, among those at or under their alert threshold. A combination without its own threshold uses `low_stock_threshold`, 5 by default. A line counts the [bundles](../features/product-bundles.md) that cannot be ordered.
 
 Each block checks its own right, and a block a profile may not see is not computed. The order figures, the charts, the alerts on orders, recent orders and top selling products need the view right on orders. **New customers** needs it on customers, and **Low stock** on products. The return alert needs the view right on order returns.
 
@@ -59,7 +61,7 @@ For the online status and the template, products that already have the requested
 
 **Tree view**, at the top of **Catalog > Categories**, opens the whole category tree on one page (`/admin/categories/tree`). Each line shows the title, whether the category is online, and its position. The titles are those of the default language of the shop.
 
-Dragging a category onto another one makes it a child of that category. Dropping it on the root drop zone moves it to the top level. The page reloads when the move succeeds. A category cannot become its own child, nor go under one of its own descendants: the server refuses the move and nothing changes.
+Dragging a category onto another one makes it a child of that category. Dropping it on the root drop zone moves it to the top level. The page reloads when the move succeeds. A category cannot become its own child, nor go under one of its own descendants. The server refuses the move and nothing changes.
 
 Viewing the tree needs the view right on categories, and moving a category needs the update right.
 
@@ -67,7 +69,7 @@ Viewing the tree needs the view right on categories, and moving a category needs
 
 The order list changes the status of several orders at once. With the update right on orders, a tick box appears on each row. Once orders are ticked, a toolbar offers **Move the selected orders to** a status.
 
-The [status graph](../features/order-status-transitions.md) decides order by order. The menu only offers the statuses that every ticked order can reach. When there is none, the page says so and asks to narrow the selection. When the form is sent, the server checks again: the orders that may take the new status are moved, and the references of the others are listed in a warning as skipped. A failure on one order is reported by its reference and does not stop the others.
+The [status graph](../features/order-status-transitions.md) decides order by order. The menu only offers the statuses that every ticked order can reach. When there is none, the page says so and asks to narrow the selection. When the form is sent, the server checks again. The orders that may take the new status are moved, and the references of the others are listed in a warning as skipped. A failure on one order is reported by its reference and does not stop the others.
 
 A batch is written to the [administration log](#administration-logs) as one line with the code of the target status and the number of orders moved.
 
@@ -100,7 +102,7 @@ The **Unsubscribe** action of a row marks the subscriber as unsubscribed. The ro
 
 Viewing and exporting need the view right on the newsletter, and **Unsubscribe** needs the delete right.
 
-The header of the page shows whether the sign-up is on and, to an administrator who may update the newsletter, a button that turns it on or off. See [Newsletter](../features/newsletter).
+The header of the page shows whether the sign-up is on and, to an administrator who may update the newsletter, a button that turns it on or off. See [Newsletter](../features/newsletter.md).
 
 ## Configuration
 
@@ -173,7 +175,7 @@ Some rules decide what comes first and what is shown:
 - Titles are shown in the language of the administrator, then in the default language of the shop when the title is missing there, then in any language that has one. A title in any language is searched.
 - A group holds 25 rows. When more match, its header reads "25 of N". Products, customers and orders link to their list filtered on the term. The other groups link to the search narrowed to that group, 25 rows per page.
 
-A group the profile may not view is not searched at all, so a profile restricted to the catalogue sees no customer, order, coupon or administrator. Orders stay limited to the sale units of the administrator. The page needs the view right on `admin.search`; without it the page answers 403. An administrator who searches more than 120 times in a minute is asked to wait. When the TntSearch module is active, `/admin/search` shows the module's search page instead.
+A group the profile may not view is not searched at all, so a profile restricted to the catalogue sees no customer, order, coupon or administrator. Orders stay limited to the sale units of the administrator. The page needs the view right on `admin.search`, and answers 403 without it. An administrator who searches more than 120 times in a minute is asked to wait. When the TntSearch module is active, `/admin/search` shows the module's search page instead.
 
 ## Small screens
 

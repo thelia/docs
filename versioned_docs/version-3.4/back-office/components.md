@@ -80,7 +80,7 @@ one-to-one to the public properties:
 The `columns` prop is a list of `Column` value objects. You rarely build them by
 hand: the bundle registers Twig helper functions (`column()`, `column_text()`,
 `column_html()`, `column_toggle()`, `column_badge()`, `column_actions()`,
-`column_radio()`, `row_action()` in `src/Twig/DataTableExtension.php`) that return
+`column_radio()`, `column_select()`, `column_position()`, `row_action()` in `src/Twig/DataTableExtension.php`) that return
 the right `Column`/`RowAction`. Each `Column` carries a `ColumnKind` (an enum)
 telling the template how to render its cell:
 
@@ -97,6 +97,8 @@ final readonly class Column
         public string $cellAlign = 'start',
         public array $options = [],
         public ?string $sortKey = null,
+        public ?string $hideBelow = null,
+        public string $visibleFrom = 'always',
     ) {
     }
 }
@@ -112,12 +114,14 @@ enum ColumnKind: string
     case BADGE = 'badge';
     case ACTIONS = 'actions';
     case RADIO = 'radio';
+    case SELECT = 'select';
+    case POSITION = 'position';
 }
 ```
 
 Each kind has its own cell template under `components/DataTable/cells/`
 (`text.html.twig`, `html.html.twig`, `toggle.html.twig`, `badge.html.twig`,
-`actions.html.twig`, `radio.html.twig`). The `ACTIONS` kind renders a list of
+`actions.html.twig`, `radio.html.twig`, `select.html.twig`, `position.html.twig`). The `ACTIONS` kind renders a list of
 `RowAction` value objects (edit / delete / view / custom), each optionally gated
 by a Symfony voter attribute.
 
@@ -184,7 +188,7 @@ server round-trips), see the front-office reference linked at the end.
 ## Stimulus controllers
 
 Client-side behavior lives in `assets/controllers/`. Each file is one Stimulus
-controller; the filename maps to the controller identifier used in
+controller, and the filename maps to the controller identifier used in
 `data-controller`:
 
 ```
@@ -194,7 +198,7 @@ templates/backOffice/default-twig/assets/controllers/
 ├── bo-date-range_controller.js      →  data-controller="bo-date-range"
 ├── bo-chart_controller.js           →  data-controller="bo-chart"
 ├── bootstrap-bridge_controller.js   →  data-controller="bootstrap-bridge"
-└── … (50 controllers)
+└── … one file per controller
 ```
 
 Back-office controllers are prefixed `bo-` and named in kebab-case. A controller
@@ -276,6 +280,6 @@ template, clear the cache: `ddev exec php Thelia cache:clear -e dev`.
 ## Learn more
 
 - [Back-Office Development](./index.md): overview of the admin layer
-- [Hooks Reference](./hooks): how modules inject content into back-office screens
-- [Front-office LiveComponents](/docs/front-office/live-components): the reactive component pattern (used in Flexy, not in the back-office)
-- [Front-office Stimulus controllers](/docs/front-office/stimulus): the front-office counterpart of these controllers
+- [Hooks Reference](./hooks.md): how modules inject content into back-office screens
+- [Front-office LiveComponents](../front-office/live-components.md): the reactive component pattern (used in Flexy, not in the back-office)
+- [Front-office Stimulus controllers](../front-office/stimulus.md): the front-office counterpart of these controllers

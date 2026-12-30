@@ -49,7 +49,7 @@ The reason is for the merchant and the logs. It is never a token and never a car
 
 The reference implementation used by the tests of the core is
 `tests/Support/Payment/RecurringTestPaymentModule.php`. This one talks to a provider through a client of
-its own (`MyProviderClient` is a placeholder for the SDK of the provider):
+its own, where `MyProviderClient` stands for the SDK of the provider:
 
 ```php
 <?php
@@ -126,8 +126,8 @@ The shop passes the same key for every attempt of the same installment. It has t
 `subscription-<subscription id>-<installment number>`.
 
 Pass it to the provider when it accepts one, as the idempotency header of its charge request. A charge
-that timed out and is tried again an hour later is then recognised by the provider and taken once. Do not
-build a key of your own from the time or from a random value: it would change at each attempt and defeat
+that timed out and is tried again an hour later is then recognized by the provider and taken once. Do not
+build a key of your own from the time or from a random value, because it would change at each attempt and defeat
 the purpose.
 
 A provider keeps an idempotency key for a limited time. The shop can try a declined installment again
@@ -141,8 +141,8 @@ must still leave a stored method behind, or the first real charge fails.
 
 So the module does, in `pay()`, for an order whose total is zero:
 
-1. collects the method from the customer at the provider, without an amount;
-2. registers it with `CustomerPaymentMethodService::register()` at an amount of zero;
+1. collects the method from the customer at the provider, without an amount,
+2. registers it with `CustomerPaymentMethodService::register()`, without charging anything,
 3. turns the order paid itself, through `ORDER_UPDATE_STATUS`, as `FreeOrder` does. No notification
    from the provider will follow, so nobody else will.
 
@@ -154,18 +154,18 @@ that, there is none and the first charge is declined until the customer gives on
 
 - Change the status of the order of an installment. The shop moves the order and the subscription from
   your answer.
-- Send anything to a browser. There is no browser: no redirect, no 3-D Secure page, no cookie. When the
+- Send anything to a browser. There is no browser, so no redirect, no 3-D Secure page and no cookie. When the
   bank wants the customer, answer `actionRequired()`.
 - Throw. A module that cannot reach its provider answers `retryable()`. An exception that escapes is
   logged without its message and handled as `retryable()`, so you lose the reason.
 - Put a token, a card number or a provider message that may quote one in the reason of a result.
 - Charge another amount than the total of the order.
-- Charge twice for one installment: pass the idempotency key.
+- Charge twice for one installment. Pass the idempotency key.
 - Open a database transaction around the call, or depend on one. The call is made outside any.
 
 ## Testing
 
 `tests/Support/Payment/RecurringTestPaymentModule.php` answers the outcome a test chooses and records
-every charge with its idempotency key. A module tests its own answers the same way: one test per outcome,
+every charge with its idempotency key. A module tests its own answers the same way, with one test per outcome,
 and one that calls `chargeOffSession()` twice with the same key and asserts the provider saw the same key
 both times.

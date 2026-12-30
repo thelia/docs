@@ -7,7 +7,7 @@ sidebar_position: 7
 
 Theme hooks are the extension points a Twig theme exposes so that modules can inject HTML at fixed places, without the theme knowing anything about the modules.
 
-The theme declares a point with the `theme_hook()` Twig function. A module answers it by implementing `Thelia\Core\Hook\Theme\ThemeHookInterface`. Nothing else is wired: the interface is autoconfigured through the `thelia.theme_hook` tag, so implementing it in an autowired module is enough.
+The theme declares a point with the `theme_hook()` Twig function. A module answers it by implementing `Thelia\Core\Hook\Theme\ThemeHookInterface`. Nothing else is wired. The interface is autoconfigured through the `thelia.theme_hook` tag, so implementing it in an autowired module is enough.
 
 ## How it works
 
@@ -24,7 +24,7 @@ At render time the `theme_hook()` function collects every service tagged `thelia
 
 Thelia also ships an older hook system based on `BaseHook`, `HookRenderEvent` and the `hook()` Twig function. That system stores hook points and module positions in the database, and the ordering is managed from the back office.
 
-Theme hooks are pure code: no database rows, no administration screen. A module simply implements an interface, and ordering is controlled by the tag priority. The two systems are independent, use them side by side as needed.
+Theme hooks are pure code, with no database rows and no administration screen. A module simply implements an interface, and ordering is controlled by the tag priority. The two systems are independent, so use them side by side as needed.
 
 ## Declaring a point in a theme
 
@@ -117,7 +117,7 @@ The default Flexy theme declares the following points. Names use the `page.zone.
 
 | Point | Location |
 |-------|----------|
-| `layout.head.top` | Start of `<head>`, before anything the theme emits |
+| `layout.head.top` | Start of `<head>`, after the charset, the viewport and the fonts |
 | `layout.head.bottom` | End of `<head>` |
 | `layout.body.top` | Start of `<body>` |
 | `layout.header.bottom` | Below the header |
@@ -147,11 +147,11 @@ Flexy 1.2 adds these points:
 
 | Point | Location | Parameters |
 |-------|----------|------------|
-| `layout.head.<view>` | End of `<head>`, on one view only: `layout.head.index`, `layout.head.product`, `layout.head.checkout-cart`... | `breadcrumb` |
+| `layout.head.<view>` | End of `<head>`, on one view only, such as `layout.head.index`, `layout.head.product` or `layout.head.checkout-cart` | `breadcrumb` |
 | `login.form.top` | Above the login form, below its heading (a social login button, for instance) | none |
 | `login.form.bottom` | Below the login form | none |
 | `product.pse.alerts` | Below the add-to-cart form of the product page, for an alert a shopper leaves on the selected variant (back in stock, price drop) | `pseId`, `outOfStock`, `taxedPrice` |
-| `sitemap.urls` | Inside the `<urlset>` of each sitemap section; the answer is `<url>` entries | `context` (`categories`, `products` or `content`), `lang` (empty) |
+| `sitemap.urls` | Inside the `<urlset>` of each sitemap section. The answer is `<url>` entries | `context` (`categories`, `products` or `content`), `lang` (empty) |
 
 `layout.head.<view>` is named after the `_view` attribute of the request: the view the core routes to, or the template name for the pages Flexy renders itself. Use it for an asset that only one page needs. `product.pse.alerts` is not rendered when the product has no available variant.
 
@@ -161,7 +161,30 @@ Flexy 1.3 adds this point:
 |-------|----------|------------|
 | `order-placed.additional-payment-info` | On the order confirmation page, for what the buyer still has to do to pay (the payee and address of a cheque, the bank account of a transfer) | `order` (the placed `Thelia\Model\Order`) |
 
-The page-level points pass their main entity as a parameter (`product`, `category`, `customer`), available in `render()` through the `$parameters` argument.
+The theme also declares these points:
+
+| Point | Location | Parameters |
+|-------|----------|------------|
+| `layout.header.actions` | In the header navigation | none |
+| `layout.footer.links` | End of the footer link list, of the shop and of the checkout. The answer is `<li>` items | none |
+| `product.content` | In the body of the product page | `product` |
+| `product-card.bottom` | At the bottom of a product card | `productId` |
+| `brand.top`, `brand.bottom` | Top and bottom of a brand page | `brand` |
+| `register.form.top`, `register.form.bottom` | Above and below the registration form | none |
+| `cart.item.bottom` | Under a cart line | `cartItem` |
+| `checkout-identify.form.bottom` | Below the identification form of the checkout | `next_step_url` |
+| `checkout.express-payment` | Express payment buttons, on the payment step and the one-page checkout | none |
+| `checkout.payment.extra` | Under the chosen payment method | `module`, `code`, `optionChoices` |
+| `checkout.payment.parts` | On the payment step, in the line of each means that pays a part of the order (gift card, credit note) | `module`, `amount` |
+| `checkout.summary.bottom` | Bottom of the checkout summary | `summary` |
+| `account-order.shipment.top`, `account-order.shipment.bottom` | Around a shipment of an order | `order`, `shipment` |
+| `account-order-return.top`, `account-order-return.bottom` | Return request page of an order | `order` |
+| `account-returns.top`, `account-returns.bottom` | List of returns in the account | `orderReturns` |
+| `account-return.top`, `account-return.bottom` | A return in the account | `orderReturn` |
+
+`checkout.payment.extra` is rendered inside a LiveComponent, where a `<script>` does not run again on a re-render. Load the script from `layout.head.<view>` instead.
+
+Most page-level points pass what the page shows, such as `product`, `category`, `customer` or `order`, available in `render()` through the `$parameters` argument.
 
 ## SEO and analytics
 
@@ -192,8 +215,8 @@ final readonly class TagManagerThemeHook implements ThemeHookInterface
 }
 ```
 
-The head points are how Flexy renders its own SEO tags: it emits none of them itself. It passes
-`breadcrumb`, and the `title`, `description` and `og_type` blocks the current page defined, so a
+Flexy renders its SEO tags through the head points and emits none of them itself. It passes
+`breadcrumb`, and the `title`, `description`, `og_type`, `og_title` and `og_description` blocks the current page defined, so a
 handler can honour a page-level value and compute the rest. The SEOne module does exactly that. The
-remaining layout points pass no parameters; a handler that needs to know which page is being
+remaining layout points pass no parameters. A handler that needs to know which page is being
 rendered injects Symfony's `RequestStack` and reads the current request itself.

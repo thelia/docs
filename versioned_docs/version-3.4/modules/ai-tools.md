@@ -9,7 +9,7 @@ Added in Thelia 3.3.
 
 A tool is a function of your module that an AI can use to read the shop or to propose a change to it. You declare it once, with an attribute. The core then offers it to two kinds of caller:
 
-- an agent of your own module, which talks to a model through the [gateway](./ai.md) and asks the core which tools it may use;
+- an agent of your own module, which talks to a model through the [gateway](./ai.md) and asks the core which tools it may use,
 - an external client such as an AI assistant on a desktop, which connects to the shop through the MCP server of the core. The merchant side of this, tokens included, is in [AI settings and MCP](../features/ai-settings.md).
 
 The rules are the same for both:
@@ -69,9 +69,9 @@ final readonly class SearchProductsTool implements AiReadToolInterface
 
 What the registry does around `execute()`:
 
-- It checks the arguments against `inputSchema()` before your code runs. A call that does not match is answered with the list of the faulty paths (`/limit: must be at most 20`), never the value. Validate nothing twice, but do not trust what the schema cannot say (an identifier that exists, a right on one object).
+- It checks the arguments against `inputSchema()` before your code runs. A call that does not match is answered with the list of the faulty paths (`/limit: must be at most 20`), never the value. Validate nothing twice, but check yourself what the schema cannot say, such as whether an identifier exists or the caller has a right on one object.
 - `execute()` returns an associative array. A list at the root is a failure, so wrap it (`['products' => [...]]`). An empty array is sent as `{}`.
-- The result is limited in size: `maxResultBytes` (16 384 bytes by default, 262 144 at most). A larger result is refused with a message asking to narrow the query or to ask for fewer items. Design the tool to paginate or to cap its output.
+- The result is limited in size by `maxResultBytes`, 16 384 bytes by default and 262 144 at most. A larger result is refused with a message asking to narrow the query or to ask for fewer items. Design the tool to paginate or to cap its output.
 - To report a failure the model can understand, throw `AiToolFailedException` with a message that is safe to show to it. The message goes back as it is. Never put a secret, personal data or a stack trace in it. Any other exception is logged by the application and the caller only sees "The tool failed."
 
 ## The attribute
@@ -93,14 +93,14 @@ The core checks the declaration when the container is built. A declaration that 
 - A tool reads (`AiReadToolInterface`) or writes (`AiWriteToolInterface`), never both and never neither.
 - A tool for administrators names exactly one right. An empty right is refused, because the access check would let every administrator through. The `resource` must be a constant of `AdminResources`, and the `module` must be the module that declares the tool.
 - A tool that reads asks for `VIEW`. A tool that writes asks for `CREATE`, `UPDATE` or `DELETE` and is offered to `Admin` only.
-- A tool for `Customer` or `Public` reads public data: it declares no right and no `private_data` risk. A tool cannot mix `Admin` with these audiences: declare two tools.
+- A tool for `Customer` or `Public` reads public data, so it declares no right and no `private_data` risk. A tool cannot mix `Admin` with these audiences, so declare two tools.
 - `inputSchema()` has `"type": "object"` and `"additionalProperties": false`. An empty `properties` is sent to the providers as an object.
 
 ## A tool that changes the shop
 
 A write tool implements `AiWriteToolInterface`. It has two steps, and the model only ever triggers the first.
 
-1. `propose()` describes the change. It has no effect: apply nothing and send nothing from it.
+1. `propose()` describes the change. It has no effect, so apply nothing and send nothing from it.
 2. `apply()` makes the change. It is called only when an administrator approves the proposal in the back office.
 
 ```php
@@ -169,8 +169,8 @@ final readonly class UpdatePriceTool implements AiWriteToolInterface
 - `AiChangeProposal`: `target` says what the change touches (128 bytes at most), `summary` is plain text for the administrator (512 characters at most), `before` and `after` are JSON arrays (32 768 bytes at most each). `before` is what `apply()` checks again.
 - The administrator reads more than the summary. The approval screen shows the summary, the full arguments and the state after the change, always escaped. The summary is written from a request of the model, so it is not enough to decide on. Put in `after` what the change will really do.
 - `propose()` can run again. It runs once when the model calls the tool. The approval service can run it again, in the context of the administrator, when the arguments are amended before the approval. Keep it free of side effects.
-- `apply()` runs in a transaction of its own. Throw `AiStaleChangeException` when the shop no longer matches `$change->before`: the transaction is rolled back, the approval is marked failed and its message is shown to the administrator. `AiToolFailedException` does the same. Any other exception also marks it failed, with a generic reason; the detail goes to the application log.
-- Do not send anything out of the database from `apply()`: an e-mail, a message to a channel, a webhook. Wait for the transaction to be committed: dispatch it from a post-commit listener or send a message to the bus. A later failure would otherwise roll back a change that was already announced.
+- `apply()` runs in a transaction of its own. Throw `AiStaleChangeException` when the shop no longer matches `$change->before`. The transaction is rolled back, the approval is marked failed and its message is shown to the administrator. `AiToolFailedException` does the same. Any other exception also marks it failed, with a generic reason, and the detail goes to the application log.
+- Do not send anything out of the database from `apply()`, such as an e-mail, a message to a channel or a webhook. Wait for the transaction to be committed, by dispatching it from a post-commit listener or by sending a message to the bus. A later failure would otherwise roll back a change that was already announced.
 - `AiApprovedChange` gives you `approvalId`, `toolName`, `target`, the `arguments`, `before`, `after`, the `approverAdminId` and who proposed the change (`proposedBy`, an `AiActorType`).
 
 When the model calls a write tool, it receives:
@@ -271,11 +271,11 @@ final readonly class MerchantAssistant
 ```
 
 - `offer($context, $only)` returns an `AiToolOffer`: the `definitions` to give to `AiRequest::$tools`, the `context` to keep (it carries the list of the tools offered, frozen), and `lethalTrifecta` (see [Risks](#risks)).
-- `answer($calls, $context)` runs the tool calls of a response and returns the messages to send back, one per call. Use it rather than a loop of `call()`: every call gets its result, as the providers require, even a call that is refused.
+- `answer($calls, $context)` runs the tool calls of a response and returns the messages to send back, one per call. Use it rather than a loop of `call()`, because every call gets its result, as the providers require, even a call that is refused.
 - `call($call, $context)` runs one call and returns an `AiToolResult` with the `status`, the `content`, the `approvalId` of a proposal and the `logId`.
 - `describe()` lists the declared tools, for a screen or an audit.
 - Take the actor from `AiActorResolverInterface`, never from what the model wrote. For a usage of the `Public` or `Customer` audience the resolver gives the logged-in customer or else the visitor, never an administrator.
-- A context built with the public constructor is a context of the gateway: no token and no list of tools. `call()` or `answer()` on a context that did not come from `offer()`, or for a tool outside the list, answers `unknown_tool`.
+- A context built with the public constructor is a context of the gateway, with no token and no list of tools. `call()` or `answer()` on a context that did not come from `offer()`, or for a tool outside the list, answers `unknown_tool`.
 - A tool call does not count as an AI usage and has no cost. The next turn of the model counts tokens, budget and rate as usual. The log of the gateway and the log of the tools share the `correlationId`, so you can join them.
 - The usage must declare `AiCapability::Tools`, as for any tool.
 
@@ -295,7 +295,7 @@ Limits on the gateway side:
 
 - 8 tool calls are run per response. The following ones are answered `limited`.
 - 50 tool calls per `correlationId` in a sliding window of 15 minutes. Without a `correlationId` the limit applies to the actor and the usage together. Always pass a `correlationId`.
-- Bound the loop of your agent yourself, as in the example: the registry does not.
+- Bound the loop of your agent yourself, as in the example, because the registry does not.
 
 The result of a tool is delimited as untrusted content for the model, whatever the tool, because it can carry text written by a third party.
 
@@ -327,7 +327,7 @@ A model that holds three things at once can be turned against the shop by a text
 | `UntrustedContent` | Returns text a third party wrote: reviews, web pages, messages. |
 | `ExternalCommunication` | Sends something out of the shop: an e-mail, a message, a request to another system. |
 
-Declare the risks honestly. `AiToolOffer::$lethalTrifecta` is `true` when the tools of the offer together cover the three. The core signals the combination in the back office (the Tools together column of the Usages tab, the Trifecta badge next to a token in the MCP tokens tab) and never blocks it. The protection that remains is the approval of every change by a person.
+Declare the risks honestly. `AiToolOffer::$lethalTrifecta` is `true` when the tools of the offer together cover the three. The core signals the combination in the back office, in the Tools together column of the Usages tab and with the Trifecta badge next to a token in the MCP tokens tab. It never blocks it. The protection that remains is the approval of every change by a person.
 
 If your agent has such an offer, narrow it with `only`, or accept that every proposal must be read with care.
 
@@ -335,7 +335,7 @@ If your agent has such an offer, narrow it with `only`, or accept that every pro
 
 The registry works on the data of the shop, with the rights of an administrator, and public reads without personal data. It has no direct write.
 
-A tool that acts for the person who talks to the agent (add to the cart, a wish list, subscribe a visitor to the newsletter, prepare an order) stays in your module. Run it yourself with the real session of the visitor, like the `read_url` tool in [Calling an AI model from a module](./ai.md#tools). The gateway never runs a tool, so nothing obliges you to go through the registry.
+A tool that acts for the person who talks to the agent stays in your module. Adding to the cart or a wish list, subscribing a visitor to the newsletter and preparing an order are such actions. Run it yourself with the real session of the visitor, like the `read_url` tool in [Calling an AI model from a module](./ai.md#tools). The gateway never runs a tool, so nothing obliges you to go through the registry.
 
 ## Tools of the core
 

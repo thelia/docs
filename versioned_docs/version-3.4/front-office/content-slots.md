@@ -5,9 +5,9 @@ sidebar_position: 9
 
 # Content Slots
 
-Added in Thelia 3.2. A content slot is a named place in a theme that holds a list of links: the header menu, the footer links, the page a consent box points at. The theme asks for a slot by its code. It never names a content or a folder by its id.
+Added in Thelia 3.2. A content slot is a named place in a theme that holds a list of links, such as the header menu, the footer links or the page a consent box points at. The theme asks for a slot by its code. It never names a content or a folder by its id.
 
-The shop decides what a slot holds. By default the core fills it from folders and contents. A module, [TheliaCMS](/docs/features/pages-with-theliacms) for instance, can take a slot over without the theme changing a line.
+The shop decides what a slot holds. By default the core fills it from folders and contents. A module, [TheliaCMS](../features/pages-with-theliacms.md) for instance, can take a slot over without the theme changing a line.
 
 ```
 Theme template                       Core                         Resolvers
@@ -22,7 +22,7 @@ content_slot('footer_links')  ──►  ContentSlotService  ──►  highest 
 | Code | What it holds | Where the shop sets it |
 |------|---------------|------------------------|
 | `header_links` | The header menu entries, folders and contents, in order | `header_menu_items` configuration variable |
-| `footer_links` | The visible contents of one folder, in their position in it | `information_folder_id` configuration variable |
+| `footer_links` | The visible contents of one folder, in their position in it. Nothing while that folder is a draft or waits for its publication date | `information_folder_id` configuration variable |
 | `consent.<code>` | The content a consent links to, for instance `consent.terms_and_conditions` | The consent screen of the back office |
 
 A slot nobody owns, an unknown code included, is empty. A theme asking for it renders nothing and raises no error.
@@ -82,7 +82,7 @@ Always test `link.url`: an entry without a URL is a heading.
 
 ### From PHP
 
-A component can inject `Thelia\Core\Content\Slot\ContentSlotService` and pass the locale itself. The locale is a required argument: a slot reads the same from a console command or a worker as from a request.
+A component can inject `Thelia\Core\Content\Slot\ContentSlotService` and pass the locale itself. The locale is a required argument, so a slot reads the same from a console command or a worker as from a request.
 
 ```php
 use Thelia\Core\Content\Slot\ContentSlots;
@@ -99,7 +99,7 @@ The Flexy header builds its menu this way. A link that brings `children` is draw
 
 ## Configuring the native slots
 
-The core resolver reads two configuration variables. Edit them in the back office, or with [`thelia:config`](/docs/reference/cli/thelia_config).
+The core resolver reads two configuration variables. Edit them in the back office, or with [`thelia:config`](../reference/cli/thelia_config.md).
 
 ### `header_menu_items`
 
@@ -110,7 +110,7 @@ php Thelia thelia:config set header_menu_items "folder:2,content:1"
 ```
 
 - A reference to a missing or hidden folder or content is left out. So is anything that is not a reference.
-- A folder comes without children: the theme builds its menu from the folder id.
+- A folder comes without children. The theme builds its menu from the folder id.
 - A fresh install starts with an empty list. The demo data writes its Blog folder and its About us page.
 - A shop updated from 3.1 receives `folder:2,content:1`, keeping those of the two that exist. This is the header the Flexy theme showed until then.
 
@@ -120,7 +120,7 @@ The id of the folder whose visible contents form `footer_links`, in their positi
 
 ### The consent page
 
-The terms and conditions have one source: the content of the `terms_and_conditions` consent. The `terms_conditions_content_id` variable is deprecated. The update script copies it onto that consent when the consent names no content. The demo import still writes it for the 1.1 themes that read it, and it will be removed in the next major version. A theme should read `consent.terms_and_conditions`.
+The terms and conditions have one source, the content of the `terms_and_conditions` consent. The `terms_conditions_content_id` variable is deprecated. The update script copies it onto that consent when the consent names no content. The demo import still writes it for the 1.1 themes that read it, and it will be removed in the next major version. A theme should read `consent.terms_and_conditions`.
 
 ## Filling a slot from a module
 
@@ -155,9 +155,9 @@ The rules:
 - The core resolver sits at priority `-100`, so any module that declares a higher priority with `#[AsTaggedItem]` answers before it.
 - Take the locale from the argument, never from the request.
 
-[TheliaCMS](/docs/features/pages-with-theliacms) works this way. Its resolver (priority `100`) answers `header_links` and `footer_links` from the menus of the CMS as soon as a menu holds an entry. An empty menu returns `null`, which leaves the slot to the folders and contents of the shop. It does not answer the consent slots.
+[TheliaCMS](../features/pages-with-theliacms.md) works this way. Its resolver (priority `100`) answers `header_links` and `footer_links` from the menus of the CMS as soon as a menu holds an entry. An empty menu returns `null`, which leaves the slot to the folders and contents of the shop. It does not answer the consent slots.
 
 ## Related
 
-- [Theme hooks](/docs/front-office/theme-hooks): the other way a module reaches a theme, by injecting HTML.
-- [Checkout](/docs/features/checkout): consent boxes and the terms and conditions.
+- [Theme hooks](./theme-hooks.md): the other way a module reaches a theme, by injecting HTML.
+- [Checkout](../features/checkout.md): consent boxes and the terms and conditions.
