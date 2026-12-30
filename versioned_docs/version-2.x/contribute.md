@@ -109,20 +109,20 @@ php Thelia generate:sql --locales='de_DE,en_US,es_ES,fr_FR'
 ## How to contribute new or update Thelia translations
 
 Translations are contributed by Thelia users worldwide. The translation work is coordinated at [Crowdin](http://crowdin.com).  
-The Thelia project is located at [http://translate.thelia.net/](http://translate.thelia.net/).
+The Thelia project is located at [crowdin.com/project/thelia](https://crowdin.com/project/thelia).
 
-Translations for **non english** languages should only be done on [http://translate.thelia.net/](http://translate.thelia.net/), not in a Thelia development website and submitted to us with a pull request on GitHub.  
+Translations for **non english** languages should only be done on [crowdin.com/project/thelia](https://crowdin.com/project/thelia), not in a Thelia development website and submitted to us with a pull request on GitHub.  
 During the development stage, only english strings should be used inside Thelia and submitted with a pull request.  
 Prior to any release, Thelia maintainers will make an announcement and we'll have a couple of weeks
 of string freeze in order to give people time to complete the translations.
 Once translations are done, Thelia maintainers will integrate all translations in Thelia.
 
-If you want to contribute to translation or want to discuss specific translations, go to the [Thelia project page](http://translate.thelia.net/).
+If you want to contribute to translation or want to discuss specific translations, go to the [Thelia project page](https://crowdin.com/project/thelia).
 
 If you would like to help out with translating or adding a language that isn’t yet translated, here’s what to do:
 
-- Visit the [Thelia page](http://translate.thelia.net/).
+- Visit the [Thelia page](https://crowdin.com/project/thelia).
 - Sign up at  [Crowdin](http://crowdin.com) or log in if you already have an account.
 - On the Thelia project page, click the **Join Translation Project** button.
 - Choose the language you want to work on, or – in case the language doesn’t exist yet – request a new language by clicking on the **Contact** link of one of the managers of the project.
-- Then Select a file in the list and start translating. if you encounter any problems, please consult [Crowdin Knowledge Base](https://support.crowdin.com/) or open a [new discussion on Thelia project page](http://translate.thelia.net/project/thelia/discussions).
+- Then Select a file in the list and start translating. if you encounter any problems, please consult [Crowdin Knowledge Base](https://support.crowdin.com/) or open a [new discussion on Thelia project page](https://crowdin.com/project/thelia/discussions).
