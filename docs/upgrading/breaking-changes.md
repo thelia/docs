@@ -44,6 +44,12 @@ These changes ship in a minor release, which departs from the [compatibility pro
 - The front API can answer `3` in `outOfStockPolicy`, for an article ordered from the supplier at each sale. A theme that tells an article sold without limit by comparing the value with `1` accepts `3` too.
 - `/api/front` serves the products, categories and brands that are online. An offline one answers 404. `resources()` does not change.
 - The `customer`, `address` and `order` loops return no row when nobody is signed in and the template does not say whose rows it wants. Pass `current="false"` to `customer`, `customer="*"` or a customer id to `order`, and a customer id to `address`.
+- The hook `order-edit.delivery-module-bottom` loses its `module` argument and calls every module that listens to it, where it called only the carrier of the order. A module that relied on it compares `module_id` with its own id, otherwise it shows its block on the orders of other carriers.
+
+### Product sheet of the back office
+
+- An overridden product sheet of `default-twig` that still posts `price[]`, `quantity[]`, `reference[]`, `weight[]`, `sale_price[]` or `ean_code[]` is not saved, and the back office says so. Name each field by the id of its combination (`price[12]`), and drop `price_with_tax` and `sale_price_with_tax`.
+- The hooks `product.details-pricing-form`, `product.details-details-form` and `product.details-promotion-form` move into the unfolded line of the grid and receive the id of the combination in `pse`. Adapt a script of a module that looks for the old form around its block.
 
 ### Translations and PDF themes
 

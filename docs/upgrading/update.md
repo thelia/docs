@@ -71,6 +71,20 @@ composer update thelia/thelia-skeleton thelia/core thelia/setup thelia/config th
 Drop from the list any theme your project does not use, and add the themes you replaced
 them with.
 
+### Check the version you got
+
+```bash
+composer show thelia/core
+```
+
+If it is still the old one, your own `composer.json` probably requires a package in a version that the new release no longer accepts. Composer then keeps the shop on its current version, answers `Nothing to modify` and exits without an error. This command shows which packages hold it back, here for 3.5.0:
+
+```bash
+composer why-not thelia/thelia-skeleton 3.5.0 --locked
+```
+
+Raise the constraint of the ones your `composer.json` names, or remove the line, then run the update again.
+
 ## 2. Update the database
 
 A release can ship an SQL script that alters the schema, so new files on an old database
