@@ -5,7 +5,7 @@ sidebar_position: 2.5
 
 # Updating from 3.4 to 3.5
 
-This page lists what is specific to the move from 3.4 to 3.5, in the order you do it. The procedure itself (backup, Composer, database script, cache, assets, modules) is on [Update](./update.md). If you start from 3.3, apply [Updating from 3.3 to 3.4](./from-3.3-to-3.4.md) first. If your shop runs a release older than 3.4.8, also do the steps of the [patch releases of 3.4](./from-3.3-to-3.4.md#patch-releases-of-34) you skipped.
+This page lists what is specific to the move from 3.4 to 3.5, in the order you do it. The procedure itself (backup, Composer, database script, cache, assets, modules) is on [Update](./update.md). If you start from 3.3, apply [Updating from 3.3 to 3.4](./from-3.3-to-3.4.md) first. If your shop runs a release older than 3.4.9, also do the steps of the [patch releases of 3.4](./from-3.3-to-3.4.md#patch-releases-of-34) you skipped.
 
 ## Before the update
 
@@ -92,6 +92,7 @@ What a client has to send or hold:
 
 What answers another status:
 
+- An image or a document set as not visible answers 404 on `/api/front`, and the lists leave it out. If your application shows one, make it visible or read it through the admin API from your server. The copies of hidden documents leave the public cache, so a page or an e-mail that links to one stops working. See [Hidden images and documents](../front-office/product-media.md#hidden-images-and-documents).
 - An offline product, category or brand answers 404 on `/api/front`, and the lists leave it out. If your application lists the products of an offline category, put this category online or read it through the admin API from your server. If it shows past orders, take the title and the price from the order line.
 - Another customer's order or address answers 404 instead of 403 on `/api/front/account/orders/{id}` and `/api/front/account/addresses/{id}`. Deleting the default address answers 409.
 - A status change refused for lack of stock answers 409 instead of 500 on `PATCH /api/admin/orders/{id}`.
