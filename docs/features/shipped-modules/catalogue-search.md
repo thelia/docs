@@ -41,7 +41,7 @@ TntSearch needs no search server, since its indexes are SQLite files written by 
 | Thelia | TntSearch | How it plugs in |
 | --- | --- | --- |
 | 3.4 and earlier | 4.x | Through the search interface of the Flexy theme |
-| 3.5 | 5.0.0, [not released yet](https://github.com/thelia-modules/TntSearch/pull/40) | Through the [search contract of the core](#plug-in-another-search-engine) |
+| 3.5 | 5.0.0 | Through the [search contract of the core](#plug-in-another-search-engine) |
 
 The rest of this section describes the 4.x line.
 

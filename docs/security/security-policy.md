@@ -56,12 +56,13 @@ channel. Each release is:
 
 | Series | Branch | Supported | End of support |
 | --- | --- | --- | --- |
-| 3.4 | `3.4` | Yes, security fixes | None yet |
-| 3.3 | `3.3` | Critical security fixes only: update to 3.4 | With the 3.5.0 release |
-| 3.2 | `3.2` | No: update to 3.4 | 19 November 2026, with the 3.4.0 release |
-| 3.1 | `3.1` | No: update to 3.4 | 29 October 2026, with the 3.3.0 release |
-| 3.0 | None | No: update to 3.4 | 16 September 2026, with the 3.1.0 release |
-| 2.6 | `2.6` | No: update to 3.4 | 6 October 2026, with the 3.2.1 release |
+| 3.5 | `3.5` | Yes, security fixes | None yet |
+| 3.4 | `3.4` | Critical security fixes only: update to 3.5 | With the 3.6.0 release |
+| 3.3 | `3.3` | No: update to 3.5 | With the 3.5.0 release |
+| 3.2 | `3.2` | No: update to 3.5 | 19 November 2026, with the 3.4.0 release |
+| 3.1 | `3.1` | No: update to 3.5 | 29 October 2026, with the 3.3.0 release |
+| 3.0 | None | No: update to 3.5 | 16 September 2026, with the 3.1.0 release |
+| 2.6 | `2.6` | No: update to 3.5 | 6 October 2026, with the 3.2.1 release |
 | 2.5 and older | None | No | Ended |
 
 Support for Thelia 2.6 ended on 6 October 2026, and it gets no further security fix. To move a 2.6
@@ -118,8 +119,8 @@ runs in parallel, and a release is not held back waiting for a notification.
 ## Keeping your installation secure
 
 - Stay on the most recent release of your series, because security fixes only target the latest
-  release of each supported series. The 3.3 series gets critical fixes only, so plan the move to
-  3.4. The [release cycle](./release-cycle.md) page explains how long a series is supported.
+  release of each supported series. The 3.4 series gets critical fixes only, so plan the move to
+  3.5. The [release cycle](./release-cycle.md) page explains how long a series is supported.
 - Run [`composer audit`](https://getcomposer.org/doc/03-cli.md#audit) regularly or in your CI. It
   checks every installed package, Thelia included, against known security advisories.
 - Report anything suspicious privately, as described above.
