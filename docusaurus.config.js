@@ -89,22 +89,27 @@ module.exports = {
         docs: {
           sidebarPath: require.resolve('./sidebars.js'),
           editUrl: 'https://github.com/thelia/docs/edit/main/',
-          lastVersion: '3.4',
+          lastVersion: '3.5',
           versions: {
             current: {
               label: 'Next',
               path: 'next',
               banner: 'unreleased',
             },
-            '3.4': {
+            '3.5': {
               label: 'Thelia 3',
               path: '',
+              banner: 'none',
+            },
+            '3.4': {
+              label: 'Thelia 3.4',
+              path: '3.4',
               banner: 'none',
             },
             '3.3': {
               label: 'Thelia 3.3',
               path: '3.3',
-              banner: 'none',
+              banner: 'unmaintained',
             },
             '3.2': {
               label: 'Thelia 3.2',
