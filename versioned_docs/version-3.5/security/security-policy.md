@@ -58,7 +58,7 @@ channel. Each release is:
 | --- | --- | --- | --- |
 | 3.5 | `3.5` | Yes, security fixes | None yet |
 | 3.4 | `3.4` | Critical security fixes only: update to 3.5 | With the 3.6.0 release |
-| 3.3 | `3.3` | No: update to 3.5 | With the 3.5.0 release |
+| 3.3 | `3.3` | No: update to 3.5 | 31 December 2026, with the 3.5.0 release |
 | 3.2 | `3.2` | No: update to 3.5 | 19 November 2026, with the 3.4.0 release |
 | 3.1 | `3.1` | No: update to 3.5 | 29 October 2026, with the 3.3.0 release |
 | 3.0 | None | No: update to 3.5 | 16 September 2026, with the 3.1.0 release |
