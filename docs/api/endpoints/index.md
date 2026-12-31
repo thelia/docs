@@ -151,7 +151,7 @@ Paths below are under `/api/front/`.
 | `products`, `categories`, `brands`, `contents`, `folders` | read |
 | `product_sale_elements`, `product_sale_elements_product_image`, `product_sale_elements_product_video` | read |
 | `product_images`, `product_documents`, `product_videos` | read, plus `{id}/file` |
-| `category_images`, `category_documents`, `content_images`, `content_documents`, `module_images` | read, plus `{id}/file` |
+| `category_images`, `category_documents`, `brand_images`, `brand_documents`, `content_images`, `content_documents`, `module_images` | read, plus `{id}/file` |
 | `product_categories/{product}/categories/{category}`, `product_prices/{productSaleElements}/currencies/{currency}`, `product_associated_contents/{id}`, `content_folders/{content}/folders/{folder}`, `attribute_combinations/{productSaleElements}/attribute_av/{attributeAv}` | `GET` |
 | `product_association_types`, `product_associations`, `product_bundle_items` | read |
 | `attributes`, `attribute_avs`, `features`, `feature_avs`, `feature_products` | read |
