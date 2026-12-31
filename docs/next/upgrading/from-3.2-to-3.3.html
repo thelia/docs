@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="generator" content="Docusaurus v3.10.2">
 <title data-rh="true">Updating from 3.2 to 3.3 | Thelia Documentation</title><meta data-rh="true" name="viewport" content="width=device-width,initial-scale=1"><meta data-rh="true" name="twitter:card" content="summary_large_image"><meta data-rh="true" property="og:url" content="https://doc.thelia.net/docs/next/upgrading/from-3.2-to-3.3"><meta data-rh="true" property="og:locale" content="en"><meta data-rh="true" name="docusaurus_locale" content="en"><meta data-rh="true" name="docsearch:language" content="en"><meta data-rh="true" name="docusaurus_version" content="current"><meta data-rh="true" name="docusaurus_tag" content="docs-default-current"><meta data-rh="true" name="docsearch:version" content="current"><meta data-rh="true" name="docsearch:docusaurus_tag" content="docs-default-current"><meta data-rh="true" property="og:title" content="Updating from 3.2 to 3.3 | Thelia Documentation"><meta data-rh="true" name="description" content="This page lists what is specific to the move from Thelia 3.2 to 3.3. The procedure itself (backup,"><meta data-rh="true" property="og:description" content="This page lists what is specific to the move from Thelia 3.2 to 3.3. The procedure itself (backup,"><link data-rh="true" rel="icon" href="/img/favicon.png"><link data-rh="true" rel="canonical" href="https://doc.thelia.net/docs/next/upgrading/from-3.2-to-3.3"><link data-rh="true" rel="alternate" href="https://doc.thelia.net/docs/next/upgrading/from-3.2-to-3.3" hreflang="en"><link data-rh="true" rel="alternate" href="https://doc.thelia.net/docs/next/upgrading/from-3.2-to-3.3" hreflang="x-default"><link data-rh="true" rel="preconnect" href="https://AOX4BR07WS-dsn.algolia.net" crossorigin="anonymous"><script data-rh="true" type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Updating from 3.2 to 3.3","item":"https://doc.thelia.net/docs/next/upgrading/from-3.2-to-3.3"}]}</script><link rel="search" type="application/opensearchdescription+xml" title="Thelia Documentation" href="/opensearch.xml"><link rel="stylesheet" href="/assets/css/styles.3890d491.css">
-<script src="/assets/js/runtime~main.b9d754d2.js" defer="defer"></script>
+<script src="/assets/js/runtime~main.4ed37db5.js" defer="defer"></script>
 <script src="/assets/js/main.cd5f0e1d.js" defer="defer"></script>
 </head>
 <body>
@@ -166,7 +166,7 @@ mails through the mail server of the shop and replay exports and imports. Keep s
 private.</li>
 </ul>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="patch-releases-of-33">Patch releases of 3.3<a href="#patch-releases-of-33" class="hash-link" aria-label="Direct link to Patch releases of 3.3" title="Direct link to Patch releases of 3.3" translate="no">​</a></h2>
-<p>3.3.1 to 3.3.7 change no schema. Update the core and the themes together, run the update script,
+<p>3.3.1 to 3.3.8 change no schema. Update the core and the themes together, run the update script,
 then do what applies to your shop:</p>
 <ul>
 <li class=""><strong>3.3.1.</strong> An AI connection that reads its key from a <code>THELIA_AI_*</code> variable and calls a base URL
@@ -181,6 +181,10 @@ that use an API refresh token sign in once more. The core now requires API Platf
 remove any pin on 4.3.</li>
 <li class=""><strong>3.3.7.</strong> Run <code>php Thelia mail:check-messages</code>. It lists the messages edited in the back office
 that use something the TwigEngine module 1.1.9 refuses, and such a message is no longer sent.</li>
+<li class=""><strong>3.3.8.</strong> The update removes from the public cache the copies of the hidden documents and of the
+files replaced since. Move out of <code>public/cache/documents/</code> any file you placed there yourself
+before you update, and empty your CDN or reverse proxy if it keeps <code>/cache/documents/</code>. A page or
+an e-mail that links to a hidden document stops working.</li>
 </ul>
 <h2 class="anchor anchorTargetStickyNavbar_Vzrq" id="for-module-and-theme-developers">For module and theme developers<a href="#for-module-and-theme-developers" class="hash-link" aria-label="Direct link to For module and theme developers" title="Direct link to For module and theme developers" translate="no">​</a></h2>
 <p>The full list, with the exact signatures, is in the 3.3.0 section of
