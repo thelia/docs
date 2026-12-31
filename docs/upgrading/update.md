@@ -190,8 +190,8 @@ change or a module to update. Read the page for every minor version you cross, i
 
 - [Updating from 3.0 to 3.1](./from-3.0-to-3.1.md), patch releases 3.1.1 to 3.1.6 included.
 - [Updating from 3.1 to 3.2](./from-3.1-to-3.2.md), patch releases 3.2.1 to 3.2.5 included.
-- [Updating from 3.2 to 3.3](./from-3.2-to-3.3.md): the background jobs, the AI layer, behaviour changes and constructor changes for modules, patch releases 3.3.1 to 3.3.7 included.
-- [Updating from 3.3 to 3.4](./from-3.3-to-3.4.md): a long database script, new rights to grant, scheduled tasks, new settings and the prices that change, patch releases 3.4.1 to 3.4.8 included.
+- [Updating from 3.2 to 3.3](./from-3.2-to-3.3.md): the background jobs, the AI layer, behaviour changes and constructor changes for modules, patch releases 3.3.1 to 3.3.8 included.
+- [Updating from 3.3 to 3.4](./from-3.3-to-3.4.md): a long database script, new rights to grant, scheduled tasks, new settings and the prices that change, patch releases 3.4.1 to 3.4.9 included.
 - [Updating from 3.4 to 3.5](./from-3.4-to-3.5.md): the four themes to move with the core, an encryption key, new rights to grant and scheduled tasks.
 
 ## Recommendations

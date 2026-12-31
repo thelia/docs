@@ -140,6 +140,10 @@ A shop that crosses several of these releases at once does the steps of each.
   integration that writes the lines or the amounts of an order through the admin API needs the
   update access on `admin.order.edit`. When it sends `orderProducts`, it sends every line back,
   because a line left out is deleted, or answers 403 without that access.
+- **3.4.9.** The update removes from the public cache the copies of the hidden documents and of the
+  files replaced since. Move out of `public/cache/documents/` any file you placed there yourself
+  before you update, and empty your CDN or reverse proxy if it keeps `/cache/documents/`. See
+  [Hidden images and documents](../front-office/product-media.md#hidden-images-and-documents).
 
 ## For module and theme developers
 

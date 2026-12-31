@@ -168,7 +168,7 @@ group.
 
 ## Patch releases of 3.3
 
-3.3.1 to 3.3.7 change no schema. Update the core and the themes together, run the update script,
+3.3.1 to 3.3.8 change no schema. Update the core and the themes together, run the update script,
 then do what applies to your shop:
 
 - **3.3.1.** An AI connection that reads its key from a `THELIA_AI_*` variable and calls a base URL
@@ -183,6 +183,10 @@ then do what applies to your shop:
   remove any pin on 4.3.
 - **3.3.7.** Run `php Thelia mail:check-messages`. It lists the messages edited in the back office
   that use something the TwigEngine module 1.1.9 refuses, and such a message is no longer sent.
+- **3.3.8.** The update removes from the public cache the copies of the hidden documents and of the
+  files replaced since. Move out of `public/cache/documents/` any file you placed there yourself
+  before you update, and empty your CDN or reverse proxy if it keeps `/cache/documents/`. A page or
+  an e-mail that links to a hidden document stops working.
 
 ## For module and theme developers
 
